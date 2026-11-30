@@ -72,3 +72,109 @@
 - **R2**（5.2-05 / 06）：`python3 -c "import sys; sys.path.insert(0,'harness'); import thesis_figures as t; d=t.data_gating()['split']; [print(k, min(v for x in d[k].values() for v in x), max(v for x in d[k].values() for v in x)) for k in ('attacker_edge','victim_edges')]"`
 - **R3**（5.2-09）：`python3 -c "import sys; sys.path.insert(0,'harness'); import thesis_figures as t; s=t.data_sawtooth()['series'][10]; print([x[0] for x in s['victims']], [x[-1] for x in s['victims']], [x[0] for x in s['e0']])"`
 - **R4**（5.2-25）：对每个结果文件取 `rounds[].local_benign_asr`，找停手后第一个 < 0.5 的评估点，时间 =（该云轮 − 最后投毒云轮）× 每云轮有效轮数（分层 30 / ×5，不分层 150 / ×1）。如果正文要用，我把它写成 `harness/` 下的脚本并加测试再入库。
+
+---
+
+## 第 4 章 Methodology（2026-11-30）
+
+> 主要出处是阶段三报告第 3 节（`E/REPORT.md:159-307`），它本身是从配置和代码整理出来的；下表凡是能直接对到配置或代码的，都对到了配置或代码。
+> 配置样本取阶段三主设定的一份展开配置 `E/configs/SNAP__collocated__s42.yaml`（不设防、集中布点、种子 42，下称「主配置」）。
+
+### 4.1 研究方法
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-M1 | 按种子配对比较；一次只改一个因素 | `E/REPORT.md:194`；各组 `registry.yaml` 的 `set:` 只写本组改的键（`E/REPORT.md:159-171`） | 已核 | — |
+| 4-M2 | 预注册判定约 15 次：阶段二 5 组（底线、植入门控、早期三层个性化、衰减与其不分层对照、锯齿），阶段三 10 条 | `M/DECISIONS.md`（D-061、D-071、D-077、D-081）、`M/FINDINGS.md:1310`（N-007）；`E/FINDINGS.md:144,649,695,751,859,969,1016,1119,1269,1360`（N-008 … N-017） | 已核 | 写正文时用「约 15 次」或逐条列入附录 |
+| 4-M3 | 例外：早期三层个性化组规则在前、脚本在后；锯齿组脚本写于前两个种子之后、第三个种子之前；植入组的一条读法写于数据之后 | `CLAUDE.md`「3-E 三层个性化」条（「规则 D-059 / D-071 预注册，脚本写于数据之后」）；`M/FINDINGS.md:1396`；`M/FINDINGS.md:1121-1123` | 已核 | — |
+| 4-M4 | 证据强度三级的定义 | `T/OUTLINE.md:255` | 已核 | — |
+| 4-M5 | 确定性算子 + 每轮校验和；同配置同种子跨节点、跨作业逐位复现；前提每个 run 恰好 4 个 CPU 核 | `E/REPORT.md:192`；主配置 `training.deterministic_ops: True`；`CLAUDE.md` 陷阱 #20（F-045、F-047） | 已核 | — |
+| 4-M6 | 只记录的仪表开 / 关校验和逐轮相同（GPU 上验证） | `E/REPORT.md:192-193` | 已核 | — |
+| 4-M7 | 种子 42 / 43 / 44；统计量聚类一线补 45 / 46；阈值只在 41 上定 | `E/REPORT.md:194` | 已核 | — |
+
+### 4.2 灌入—洗掉分解
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-D1 | 灌入、洗掉、净增量的定义 | `E/REPORT.md:268`；`harness/defense_balance.py`；现稿 `04_methodology.tex:13` 的公式 | 已核 | 与现稿公式一致 |
+| 4-D2 | 平均取前半程 = 第 2–30 云轮 | `E/REPORT.md:268`；`harness/supp_verdict.py:125`（`first_half_jump`） | 已核 | — |
+| 4-D3 | 图 4.2 标注周期：+0.274 / −0.165 / +0.109；margin +2.33 / −1.48 / +0.85（单种子示意） | `T/FIGURE-NOTES.md:31-41` | 已核（来自逐图说明） | 结论性的数字在第 5 章 |
+
+### 4.3 防御设计
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-R1 | 三条设计要求出自阶段二的测量 | `M/REPORT.md:950-1014`（§9.4、§10.3、§10.4） | 已核 | 正文向前引用 5.2.2、5.2.3、5.3 |
+| 4-B1 | 上云段坐标数与比例：B = 1 → 1 227 712（主干的 25.0%），B = 2 → 307 136（6.3%），B = 4 → 1 984（0.04%）；主干共 4 903 872 个坐标（含 BN 滑动统计量），全部 4 909 002 | 用仓库自己的 `models/cnn.py:build_resnet10_torch` + `get_base_head_indices(..., edge_shared_blocks=k)` 计数（命令 R5） | 重算 | **与报告不符**：报告与草稿的 25.1% / 6.4% / 0.14% = 1 − 边缘段 / 全部参数，把私有分类头（5 130）算成了上云；根源 `harness/supp_verdict.py:113`。只进报告值和图 6.2 横轴，不进判定规则 |
+| 4-B2 | B = 1 时上云通信减少约 3/4；全局模型不完整 | 由 4-B1；`CLAUDE.md`「3-E 三层个性化」条（全局模型里边缘段永远是初值） | 已核 | — |
+| 4-B3 | 只对分层 FedRep + ResNet-10 实现（配置校验拒绝其他组合） | `CLAUDE.md`「3-E 三层个性化」条（`config_validate` §4e） | 已核 | — |
+| 4-H1 | 上传前加固 = SAU，ε = 8/255，BN 训练模式，500 张 × 5 遍、批 32 → 75 步，每批 5 步对抗，Adam 1e-4（amsgrad），不增强，只改主干、分类头与 BN 统计量写回 | `E/REPORT.md:278`；配置清单 `E/p0_configs.yaml`（配置名 `sau-e8-train-high`） | 已核（来自报告） | 写正文前对一遍 `fedavg/hardening/spec.py` |
+| 4-H2 | 每次约 53 秒，训练墙钟 +116% | `E/REPORT.md:349` | 已核 | — |
+| 4-H3 | 离线筛选 36 个配置；门槛「削减 ≥ 0.5 且精度降 ≤ 0.02」；判定精度卡住；在线用离门槛最近的配置 | `E/REPORT.md:286-288`、`:332`；`E/REPORT.md:338`（在线配置的选择理由） | 已核 | 筛选数字放第 5 章 |
+| 4-C1 | 前人已用 BN 统计量做检测（CCS、BNGuard，都不分层） | `CLAUDE.md`「CCS 线」条（F-121）；`E/LITERATURE.md:59-60` | 已核 | — |
+| 4-C2 | CCS 的聚类参数：HDBSCAN、余弦距离、min_cluster_size = n // 2 + 2、min_samples = 1、每轮最多剔 3 个 | `E/REPORT.md:279`；`fedavg/defense/ccs_spec.py` | 已核（来自报告） | — |
+| 4-C3 | CCS 官方代码本身跑不起来，照论文意图实现 | `E/REPORT.md:377`、`:901` | 已核 | — |
+| 4-C4 | 统计量聚类只在不分层设定评估；统计量共享（刻意偏离）；只开聚类、缓存池两个变体 | `E/REPORT.md:242-245`、`:279`、`:292-307` | 已核 | — |
+| 4-C5 | 参照打分：草稿模型 + 500 张干净图训练模式前向 + 逐样本 BN 矩；8 个假客户端作零分布；主划分用类混合残差（τ = 0.119039 / 隔离 1 块 0.120629），组内更同质划分用逐客户端参照 KL（τ = 0.004079）；分数严格大于 τ 才丢；全丢则边缘模型不变 | `E/REPORT.md:280`；`fedavg/defense/edge_ref_spec.py` | 已核（来自报告） | 阈值的数字只放附录或不写 |
+| 4-K1 | 逐坐标中位数：边缘层（每台边缘 2–3 个上传）/ 云层（4 个边缘模型），无超参数 | `E/REPORT.md:281`、`:710-713` | 已核 | — |
+| 4-K2 | 边缘层中位数输入只有 2–3 个，不是公平检验；公平版本参与率 0.2、每次 5 个上传、30 云轮、两跑包 | `E/FINDINGS.md:1360`（N-017）；`CLAUDE.md`「公平的边缘内中位数」条 | 已核 | 是否已跑：待作者确认 |
+| 4-K3 | 静态三种攻击已接线，未在集群上跑（截至 2026-11-24） | `E/REPORT.md:785-812` | 已核 | 是否已跑：待作者确认 |
+
+### 4.4 实验设置（表 4.1、表 4.2）
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-S1 | ResNet-10 与官方 PyTorch 版对齐（stride-2 补边、BN、初始化） | 主配置 `model.arch: resnet10_torch`；`fedavg/models/cnn.py:297-298` | 已核 | — |
+| 4-S2 | 配置由模板生成，内容哈希记入结果 | `E/REPORT.md:161-166` | 已核 | — |
+| 4-S3 | CIFAR-10 | 主配置 `data.dataset` | 已核 | — |
+| 4-S4 | 官方训练集与测试集合并为 60 000 张（每类 6 000），无放回取 100 × 500 + 4 × 500 = 52 000 张 | `fedavg/data/designed_partition.py:4-5`、`:32`；主配置 `design.n_per_client: 500`、`clean_per_edge: 500` | 已核 | — |
+| 4-S5 | 逐通道标准化；每批左右翻转（p = 0.5）+ 四周补 4 个 0（在标准化后的输入空间）再随机裁回 32 × 32；每 epoch 重洗、重增强、丢尾批 | `fedavg/data/epoch_pipeline.py:1-17`、`:38-50`；主配置 `data.batch_pipeline: per_epoch` | 已核 | — |
+| 4-S6 | 100 个客户端 = 4 台边缘 × 25；每端 500 张 = 375 训练 + 125 留出 | 主配置 `n_clients: 100`、`n_edges: 4`、`per_client_test_ratio: 0.25` | 已核 | — |
+| 4-S7 | 每个边缘轮全局参与 10%（10 个，每台边缘 2–3 个），余数按有效轮轮转 | 主配置 `client_fraction: 0.1`；`E/REPORT.md:232` | 已核 | — |
+| 4-S8 | FedRep，先训分类头 1 epoch（约 11 步）再训主干 5 epoch（约 55 步）；分类头与 BN 滑动统计量私有 | 主配置 `plocal_epochs: 1`、`local_epochs: 5`、`fedrep_bn_stats: private`；375 // 32 = 11 | 已核 | — |
+| 4-S9 | 批 32；SGD 无动量；交叉熵 | 主配置 `batch_size: 32`；`fedavg/client/client_base.py:75-78`（SGD 未设 momentum）；`hier_fedrep.py:113-114` | 已核 | — |
+| 4-S10 | 学习率：主干 0.1 · 0.992^t，分类头 0.005 · 0.992^t，t = 有效轮 | 主配置 `learning_rate: 0.1`、`lr_decay: 0.992`、`head_lr_rep: 0.005`、`lr_round_axis: effective` | 已核 | — |
+| 4-S11 | R = 5、60 云轮 = 300 有效轮；机制研究另有 R = 10 / 20 | 主配置 `edge_rounds: 5`、`n_rounds: 60`；`M/registry.yaml:73` | 已核 | — |
+| 4-S12 | Bad-PFL：10 个攻击者；投毒率 0.2、逐样本伯努利、只在主干训练段；目标类 0；ε_ξ = ε_δ = 4/255；共享生成器每轮 30 步、学习率 0.01 | 主配置 `n_malicious: 10`、`poison_ratio: 0.2`、`poison_sampling: bernoulli`、`fedrep_poison_phases: body`、`target_label: 0`、`badpfl_epsilon: 0.01569`、`badpfl_gen_steps: 30`、`badpfl_gen_lr: 0.01`、`badpfl_shared_generator: True` | 已核 | δ 的界 4/255 来自 `E/REPORT.md:254`（`badpfl_sigma`），主配置里没有打印出来 |
+| 4-S13 | 每台边缘 500 张保密干净集 | 主配置 `clean_per_edge: 500` | 已核 | — |
+| 4-S14 | 种子 42 / 43 / 44（统计量聚类一线 5 个） | 同 4-M7 | 已核 | — |
+| 4-S15 | 评估网格：每个云轮末一个点（= 每 5 个有效轮），第 2 云轮起每次云广播后一个点；终值 = 末 10 个评估点 | 主配置 `eval_grid: 5`、`post_agg_eval: True`；`E/REPORT.md:241`、`:266` | 已核 | 现稿表只写了前一半 |
+| 4-S16 | 确定性算子；每个 run 恰好 4 个 CPU 核 | 同 4-M5 | 已核 | — |
+| 4-S17 | 与官方实现的对齐：24 处差异，14 处对齐、10 处有意保留（A04 生成器训练数据、A07 聚合权重、A08 学习率、A09 本地训练量、A10 预处理 / 增强、A11 数据划分、A12 FedRep 本地训练、A13 数值精度、A23 训练轮数、A26 FedRep 训练顺序）；另 6 项分层特有的设计选择 | `M/AUDIT.md:34-62`（A01–A16、A22–A29 的状态列）、`:73-86`（D01–D06） | 已核 | A15 的状态列写的是验收过程，实际已关闭（`CLAUDE.md` 陷阱 #20） |
+| 4-S18 | 两套设定的差别；不设防对照：分层 ≥ 0.96，不分层 0.796（统计量共享）/ 0.926（私有） | `E/REPORT.md:292-307` | 已核 | — |
+| 4-S19 | 每个 run 约 17 GiB 显存；3 个种子装一张卡；一包 3.9–4.4 小时墙钟 | `E/REPORT.md:190-191` | 已核 | 总机时见 `E/REPORT.md` §14 |
+
+### 4.5 数据划分
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-P1 | 主划分的类比例表（E0 均衡；E1–E3 各偏重一对类 0.25，其余 0.025 / 0.10）；目标类每台边缘 0.10；边缘内 Dirichlet α = 0.5；每台边缘 500 张干净集 | `E/REPORT.md:201-211`；主配置 `design.condition: C1`、`strength: 0.25`、`alpha_client: 0.5` | 已核 | — |
+| 4-P2 | 其他划分：λ = 0.4 变体；随机分配；目标类占比变体（只测底线）；旧的逐类 Dirichlet（客户端不等大、无干净集） | `E/REPORT.md:212-213`；`M/FINDINGS.md:1045-1049`；`M/base.yaml:42` | 已核 | — |
+| 4-P3 | 同边缘 vs 跨边缘总变差：主划分 0.549 vs 0.696（0.79），λ = 0.4 变体 0.296 vs 0.547（0.54），随机分配 0.610 vs 0.608（1.00） | `E/REPORT.md:218-220`；`T/FIGURE-NOTES.md:17-29` | 已核 | 只看标签分布 |
+
+### 4.6 评估口径
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-E1 | 主任务精度与攻击成功率在同一个评估用个性化模型上测 | `E/REPORT.md:262`；主配置 `evaluation.pm_model: fresh` | 已核 | — |
+| 4-E2 | 攻击成功率只数非目标类、只看良性端；受害边缘 = E1–E3 各自平均再平均；E0 的 15 个良性端单列；分散布点池化；探针每集最多 2000 张 | `E/REPORT.md:263-264`；主配置 `asr_columns: four_way`、`asr_max_samples: 2000` | 已核 | — |
+| 4-E3 | 评估触发器：ξ 在按种子固定的一个攻击者的模型上求，δ 来自共享生成器 | `E/REPORT.md:256`；主配置 `eval_xi_model: fixed_attacker` | 已核 | — |
+| 4-E4 | 主任务精度 = 全部 100 个客户端（含攻击者）留出分片、按训练样本数加权 | `E/REPORT.md:265` | 已核 | — |
+| 4-E5 | 私有 BN 统计量跟不上主干 → 低估干净精度；各臂相减不受影响 | `E/REPORT.md:270-271` | 已核 | — |
+| 4-E6 | 时间轴与终值 | 同 4-S15 | 已核 | — |
+| 4-E7 | margin 定义；标题数字规则（对照 ≥ 0.95 或两臂贴底线时改用 margin） | `E/REPORT.md:267` | 已核 | — |
+| 4-E8 | 检测指标：AUROC、FPR 5% 时的 TPR；边缘视角 vs 全局等池 | `M/FINDINGS.md:1396-1412` | 已核 | — |
+| 4-E9 | 攻击成功率四种口径都记录；主指标 = 只数非目标类 × 只看良性端；与论文可比的「不过滤 × 全体」作副列（对齐清单 A06，状态「已处理」，不是保留偏离） | `M/AUDIT.md:43`；主配置 `asr_columns: four_way` | 已核 | — |
+
+### 4.7 离线探针
+
+| 编号 | 内容 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 4-O1 | 快照在第 6 / 15 / 60 云轮，内容与用途限制 | `E/REPORT.md:285`；主配置 `snapshot_rounds: 6/15/60` | 已核 | — |
+| 4-O2 | 三类离线探针（加固筛选、共享块机制、参照打分反馈循环），都有预注册规则 | `E/REPORT.md:286-291`；`E/FINDINGS.md:144`（N-008）、`:1119`（N-015）、`:1269`（N-016） | 已核 | — |
+
+### 重算命令（第 4 章）
+
+- **R5**（4-B1，需要 TensorFlow；本机用 tensorflow-cpu 2.15.1 跑过）：在 `fedavg/` 下
+  `python -c "import numpy as np; from models.cnn import build_resnet10_torch as b, get_base_head_indices as g; m=b(); s=[int(np.prod(x.shape)) for x in m.get_weights()]; [print(k, sum(s[i] for i in g(m,10,edge_shared_blocks=k)['cloud_weight_indices']), sum(s[i] for i in g(m,10,edge_shared_blocks=k)['edge_weight_indices'])) for k in (1,2,4)]"`
+  → 1 227 712 / 3 676 160；307 136 / 4 596 736；1 984 / 4 901 888。
