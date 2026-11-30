@@ -1,7 +1,7 @@
 \chapter{Adversarial Model--Backdoor Attack in \gls{FL}}
 \label{chapter:adversary}
 
-This chapter establishes the security settings adopted in the remainder of this thesis. \ref{sec:attack-surface} defines the categories of attacks under consideration. \ref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \ref{sec:attack-baselines} and \ref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \ref{sec: NONIIDBAck} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \ref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \ref{sec:adversary-model} and \ref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
+This chapter establishes the security settings adopted in the remainder of this thesis. \Cref{sec:attack-surface} defines the categories of attacks under consideration. \Cref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \Cref{sec:attack-baselines} and \cref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \Cref{sec: NONIIDBAck} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \Cref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \cref{sec:threat-model} and \cref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
 
 \section{The Attack Surface of \gls{FL}}
 \label{sec:attack-surface}
@@ -22,7 +22,7 @@ A second, orthogonal axis concerns where the adversary acts.
 
 \textbf{model poisoning}, the adversary may also manipulate the local training procedure or the uploaded update directly.
 
-In federated learning, attackers usually have full control over the targeted client, so they are assumed to have model poisoning capabilities, which is much stronger than pure data poisoning in centralized scenarios, and several attacks in \ref{sec:attack-baselines} depend on it.
+In federated learning, attackers usually have full control over the targeted client, so they are assumed to have model poisoning capabilities, which is much stronger than pure data poisoning in centralized scenarios, and several attacks in \cref{sec:attack-baselines} depend on it.
 
 This paper does not consider inference attacks, as these attacks aim to extract information from the updates to recover training data, which is orthogonal to the model integrity issues discussed here.
 
@@ -121,7 +121,7 @@ Neurotoxin    & any              & 3    & no  & backdoor decays after withdrawal
 \section{The Defence Landscape}
 \label{sec:defence-landscape}
 
-Below is an introduction to defense based on assumptions about how each type of defense distinguishes between benign and malicious updates. This organizational approach is deliberate: the arguments in sections \ref{sec: NONIIDBAck} are not due to poor design of any single mechanism, but rather, under the context studied in this paper, these assumptions themselves become untenable. 
+Below is an introduction to defense based on assumptions about how each type of defense distinguishes between benign and malicious updates. This organizational approach is deliberate: the arguments in \cref{sec: NONIIDBAck} are not due to poor design of any single mechanism, but rather, under the context studied in this paper, these assumptions themselves become untenable. 
 \subsection{Norm boundary and noise} \label{subsec:norm} 
 
 \textbf{Assumption: The norm of malicious updates is greater than that of positive updates. } Sun et al.\cite{sun2019can} Before aggregation, each update is clipped to a fixed $\ell_2$ boundary, and Gaussian noise can optionally be added, which is a weak form of differential privacy. This defense is low-cost, requires no client-to-client comparison, and can directly offset model replacement, since the impact of the attack comes entirely from magnitude. 
@@ -146,7 +146,7 @@ Below is an introduction to defense based on assumptions about how each type of 
 \gls{DeepSight} \cite{rieger2022deepsight} enriches the feature space rather than the process, clustering on three statistics simultaneously—pairwise cosine distances, normalized update energy of output layer neurons, and differences in client model predictions compared to the global model on random inputs—and accepts or rejects the entire cluster based on the proportion of members flagged as suspicious by a threshold classifier.
 
 
-\textbf{Failure mode. } This family is directly targeted by \gls{CerP}, which adds pairs of dissimilarities to attacker targets, thereby creating the diversity desired by defense. More fundamentally, the assumption here is a logical negation of the \ref{subsec:robust-agg} assumption: \gls{Krum} requires positive updates to be tightly clustered, while \gls{FoolsGold} requires them to be tightly clustered. Both are described as the nature of the same group. This is not a contradiction in the literature, but rather that both are agents of an unmeasured quantity, and section \ref{sec: NONIIDBAck} argues that heterogeneity determines which agent (if any) holds. subsection{Reference-based and symbol-based filtering} 
+\textbf{Failure mode. } This family is directly targeted by \gls{CerP}, which adds pairs of dissimilarities to attacker targets, thereby creating the diversity desired by defense. More fundamentally, the assumption here is a logical negation of the \cref{subsec:robust-agg} assumption: \gls{Krum} requires positive updates to be tightly clustered, while \gls{FoolsGold} requires them to be tightly clustered. Both are described as the nature of the same group. This is not a contradiction in the literature, but rather that both are agents of an unmeasured quantity, and \cref{sec: NONIIDBAck} argues that heterogeneity determines which agent (if any) holds. subsection{Reference-based and symbol-based filtering} 
 
 \subsection{Reference-Based and Sign-Based Filtering} \label{subsec:reference} 
 
@@ -154,7 +154,7 @@ Below is an introduction to defense based on assumptions about how each type of 
 
 \gls{FLTrust} \cite{cao2020fltrust} Suppose the server holds a small clean root dataset, calculates its own updates, and after normalizing all updates to the common amplitude, assigns each client a trust score, which is given by the ReLU-truncated cosine similarity between client and server updates. Robust Learning Rate Method \cite{ozdayi2021defending}. No external data is required: for each parameter dimension, it sums the received updated symbols. If the consistency is below the threshold, it reverses the learning rate symbol in that dimension, causing the minority's pulling direction to be actively canceled. 
 
-\textbf{Failure mode. } \gls{FLTrust}'s root dataset is a strong assumption, which happens to occur in scenarios where federated learning is chosen—where the server cannot obtain representative data. Worse still, under heterogeneity, trust scores measure similarity to the root distribution rather than benevolence, so honest clients whose data differs from the root distribution are systematically penalized—this is a structured, not random \gls{FPR}, thus a fairness issue in the sense of the \ref{subsec:metrics} section. The symbol-based approach inherits most assumptions at a single coordinate granularity in the \ref{subsec:robust-agg} section, while heterogeneity makes benign sign consistency the weakest. 
+\textbf{Failure mode. } \gls{FLTrust}'s root dataset is a strong assumption, which happens to occur in scenarios where federated learning is chosen—where the server cannot obtain representative data. Worse still, under heterogeneity, trust scores measure similarity to the root distribution rather than benevolence, so honest clients whose data differs from the root distribution are systematically penalized—this is a structured, not random \gls{FPR}, thus a fairness issue in the sense of the \cref{subsec:metrics} section. The symbol-based approach inherits most assumptions at a single coordinate granularity in the \cref{subsec:robust-agg} section, while heterogeneity makes benign sign consistency the weakest. 
 
 \subsection{Post-remittance} \label{subsec:posthoc} 
 
@@ -165,7 +165,7 @@ Below is an introduction to defense based on assumptions about how each type of 
 \section{Impacts of Heterogeneity and Hierarchy Architecture on Backdoor Defenses}
 \label{sec: NONIIDBAck}
 
-Each defense in \ref{sec:defence-landscape} is based on the claim that benign updates perform well as a group under some metric. Data heterogeneity fundamentally undermines this claim, and it does so through four different mechanisms.
+Each defense in \cref{sec:defence-landscape} is based on the claim that benign updates perform well as a group under some metric. Data heterogeneity fundamentally undermines this claim, and it does so through four different mechanisms.
 
 \textbf{Loss of separability.} 
 
@@ -173,7 +173,7 @@ Under \gls{IID} data, benign updates form tight clusters, and any deviation is i
 
 \textbf{Contradictory prescriptions.} 
 
-As discussed in \ref{subsec:similarity}, distance-based and similarity-based defenses require opposite properties of the benign group. Heterogeneity determines which approach is closer to the truth, and both extremes favor the attacker. When benign data is nearly homogeneous, benign updates look alike, and \gls{FoolsGold} will penalize them; when benign data is highly heterogeneous, benign updates are dispersed, and \gls{Krum} will discard them. There’s no regime where both families hold simultaneously, which explains why composite defenses like \gls{FLAME}  combine multiple statistics—and why attackers like those against \gls{CerP}, who regularize across all statistics, are so effective.
+As discussed in \cref{subsec:similarity}, distance-based and similarity-based defenses require opposite properties of the benign group. Heterogeneity determines which approach is closer to the truth, and both extremes favor the attacker. When benign data is nearly homogeneous, benign updates look alike, and \gls{FoolsGold} will penalize them; when benign data is highly heterogeneous, benign updates are dispersed, and \gls{Krum} will discard them. There’s no regime where both families hold simultaneously, which explains why composite defenses like \gls{FLAME}  combine multiple statistics—and why attackers like those against \gls{CerP}, who regularize across all statistics, are so effective.
 
 \textbf{Heterogeneity as camouflage.} 
 
@@ -181,7 +181,7 @@ Attackers don’t just have to tolerate heterogeneity; it can be hidden within i
 
 \textbf{Fairness. } 
 
-False positives caused by heterogeneity are not random distributions. They fall on clients whose data is least like the majority, usually representing minority groups or operating conditions with exceptions. Therefore, improving the defense against \gls{FPR} under heterogeneity is not only less accurate but also has discriminatory errors, silently replicating the exclusion behaviors it performs at the federal level into the model \cite{kairouz2021advances}. This is why section \ref{subsec:metrics} elevates \gls{FPR} to the main indicator, and also explains why this article reports its distribution rather than just its mean. In summary, these four mechanisms mean that if the heterogeneity of the underlying divisions is not specified, the performance of reporting defenses is informative. Therefore, the evaluation protocol in this paper explicitly treats heterogeneity as an experimental factor rather than fixing it.
+False positives caused by heterogeneity are not random distributions. They fall on clients whose data is least like the majority, usually representing minority groups or operating conditions with exceptions. Therefore, improving the defense against \gls{FPR} under heterogeneity is not only less accurate but also has discriminatory errors, silently replicating the exclusion behaviors it performs at the federal level into the model \cite{kairouz2021advances}. This is why \cref{subsec:metrics} elevates \gls{FPR} to the main indicator, and also explains why this article reports its distribution rather than just its mean. In summary, these four mechanisms mean that if the heterogeneity of the underlying divisions is not specified, the performance of reporting defenses is informative. Therefore, the evaluation protocol in this paper explicitly treats heterogeneity as an experimental factor rather than fixing it.
 
 
 \section{Implicit Defense and Break of \gls{PFL}}
@@ -257,7 +257,7 @@ The edge-shared part consists of the last $B$ residual blocks of the body,
 including their shortcut connections and the BN affine parameters
 $(\gamma,\beta)$ of those blocks. It is averaged within the edge in every edge
 round and is never uploaded to the cloud. By default $B=0$ and $\thedge$ is
-empty; the edge-shared-blocks defense (\cref{sec:edge-shared-blocks}) uses
+empty; the edge-shared-blocks defense (\cref{sec:Edge-shared-blocks}) uses
 $B\ge1$. The last residual block alone holds about 74.9\% of all parameters,
 so with $B=1$ only 25.1\% of the body is uploaded to the cloud.
 
@@ -293,7 +293,7 @@ entire body (the shared representation of FedRep).
 
 A sampled client first receives the current edge body
 $(\thc_e,\thedge_e)$ and combines it with its own private part $\thp_i$. It then
-performs the head-first alternating update of FedRep~\cite{Collins2021FedRep}:
+performs the head-first alternating update of FedRep~\cite{collins2021exploiting}:
 with the body frozen, it trains the private head for one epoch (about 11
 steps); with the head frozen, it trains the body for five epochs (about 55
 steps). Both phases use stochastic gradient descent without momentum, batch
@@ -307,7 +307,7 @@ so that the body learning rate is about $0.009$ at $t=300$. The client then
 uploads its body $(\thc_i,\thedge_i)$ together with its BN running statistics.
 
 \textbf{Aggregation. }
-Aggregation follows HierFAVG~\cite{Liu2020HierFAVG} applied to the shared
+Aggregation follows HierFAVG~\cite{liu2020client} applied to the shared
 parts only (\cref{sec:hierfavg}). Both levels weight by sample count; because
 every client holds the same number of samples in all our partitions, the
 weights are uniform and we write them as such. Let $S_{e,t}\subseteq\Ccal_e$
@@ -337,7 +337,7 @@ model. We therefore evaluate every client on its \emph{current personalized
 model}: the current body of its edge, $(\thc_e,\thedge_e)$, combined with the
 client's own head and BN statistics $\thp_i$. The \emph{last-trained
 personalized model}, which the client held after its most recent
-participation, is reported as a secondary column (\cref{sec:eval-protocol}).
+participation, is reported as a secondary column (\cref{sec:evaluation-protocol}).
 
 % ---------------------------------------------------------------------------
 % Figure: system schematic (replaces "Fig. 3.2, to be drawn")
@@ -431,7 +431,7 @@ with learning rate $0.01$, with architecture and initialization taken from the
 official implementation; $\xi$ is a single-step projected gradient descent
 perturbation from a random start, computed on the current personalized model
 of one fixed malicious client, as in the official
-code~\cite{Fan2025BadPFL} (\cref{sec:alignment}).
+code~\cite{fan2025bad} (\cref{sec:alignment}).
 % TODO: confirm in code that xi uses the *current* (not last-trained)
 % personalized model of the fixed malicious client.
 Apart from poisoning and training the generator, malicious clients follow the
@@ -443,7 +443,7 @@ The adversary knows the training protocol: FedRep, the three-tier topology and
 the aggregation period $R$. In the main experiments it is
 \emph{non-adaptive}: it does not know that a defense is deployed and does not
 tailor its trigger or updates to one. Kerckhoffs's
-principle~\cite{Kerckhoffs1883} asks that a defense be evaluated against an
+principle~\cite{kerckhoffs1883cryptographie} asks that a defense be evaluated against an
 adversary who knows it; our main results are therefore an \emph{optimistic}
 estimate for every defense. \Cref{sec:adaptive} discusses an adaptive
 counter-strategy for each defense, and a minimal adaptive adversary is run as a
@@ -459,7 +459,7 @@ of the attacker edge are reported separately from those of the victim edges.
 Under \emph{dispersed placement} $[3,3,2,2]$, every edge contains malicious
 clients, so no edge is free of the attacker. A third placement,
 $[9,1,0,0]$, probes the boundary of the threat model for the
-edge-shared-blocks defense (\cref{sec:threat-boundary}).
+edge-shared-blocks defense (\cref{fig:threat-boundary}).
 
 \textbf{Defender.}
 The defender is the set of edge servers, which we assume to be trusted. Each

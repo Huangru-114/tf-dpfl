@@ -2,9 +2,9 @@
 \label{chapter:methodology}
 
 
-This section introduces the three edge-side defenses to be evaluated. Their design follows three principles: the defense is enabled throughout training; it acts before cloud aggregation; and it does not rely on identifying poisoned clients within the edge. These three principles are determined by the system model in Section~\ref{sec:system-model} and the threat model in Section~\ref{sec:threat-model}, and their premises are examined in Chapter~\ref{sec:results}. The cloud can only observe the aggregation results at the edge layer; edge servers reside within institutional boundaries and execute before cloud aggregation; and the attacker can either concentrate in a single institution or be distributed.
+This section introduces the three edge-side defenses to be evaluated. Their design follows three principles: the defense is enabled throughout training; it acts before cloud aggregation; and it does not rely on identifying poisoned clients within the edge. These three principles are determined by the system model in Section~\ref{sec:system-model} and the threat model in Section~\ref{sec:threat-model}, and their premises are examined in Chapter~\ref{chapter:performance}. The cloud can only observe the aggregation results at the edge layer; edge servers reside within institutional boundaries and execute before cloud aggregation; and the attacker can either concentrate in a single institution or be distributed.
 
-These three principles favor detection-independent defenses, i.e., changing what is propagated out, or the extent to which the edge model carries a backdoor, regardless of which client is malicious. This is what this paper means by ``going beyond the anomaly detection and robust aggregation paradigm.'' According to the injection--washout decomposition \ref{sec:I_W-decomposicion}, the three defenses each have a point of action: the edge-level shared block \ref{sec:Edge-shared-blocks} keeps part of the backbone inside the institution to reduce injection; pre-upload hardening \ref{sec:Pre-upload-hardening} makes the edge model discard the backdoor before uploading, to shrink the net increment per period; statistics-reference filtering and statistics clustering \ref{sec:Detection-based-comparators} belong to the detection paradigm, attempting to remove malicious updates at the source, as a comparison. \ref{} describes the baselines.
+These three principles favor detection-independent defenses, i.e., changing what is propagated out, or the extent to which the edge model carries a backdoor, regardless of which client is malicious. This is what this paper means by ``going beyond the anomaly detection and robust aggregation paradigm.'' According to the injection--washout decomposition \cref{sec:I_W-decomposicion}, the three defenses each have a point of action: the edge-level shared block \cref{sec:Edge-shared-blocks} keeps part of the backbone inside the institution to reduce injection; pre-upload hardening \cref{sec:Pre-upload-hardening} makes the edge model discard the backdoor before uploading, to shrink the net increment per period; statistics-reference filtering and statistics clustering \cref{sec:Detection-based-comparators} belong to the detection paradigm, attempting to remove malicious updates at the source, as a comparison. \ref{} describes the baselines.
 
 
 \section{The Injection–Washing Decomposition}
@@ -14,15 +14,15 @@ $$\Delta_{\text{jump}}(k)=a_e^{+}(k)-a_e(k-1),\qquad W(k)=a_e^{+}(k)-a_e(k),\qqu
 
 \begin{figure}
     \centering
-    \includegraphics[width=0.8\linewidth]{fig4_2_decomposition.png}
+    \includegraphics[width=0.8\linewidth]{fig4_2_decomposition}
     \caption{Schematic of the injection–washing decomposition. (a) ASR; (b) margin. No defense, concentrated placement, seed 42, averaged over the three victim edges, first 15 cloud rounds. Vertical segments mark cloud aggregations; dots mark end-of-cloud-round evaluation points. Annotated at cloud round 11: injection +0.274, washing −0.165, net +0.109 (margin: +2.33 / −1.48 / +0.85). Single-seed illustration.}
-    \label{fig:4.1}
+    \label{fig:decomposition}
 \end{figure}
 
 \section{Edge-shared blocks}
 \label{sec:Edge-shared-blocks}
 
-The edge-level shared block is a structural extension of FedRep. FedRep divides the model into a shared backbone aggregated across all clients and a private classifier head kept locally at each client~\cite{fedrep}. This paper introduces a third level between them: several residual blocks at the end of the backbone are averaged only within an edge and are not uploaded to the cloud. Consequently, parameters are divided into three categories by aggregation scope: the cloud-uploaded part \(\theta^{\mathrm{c}}\), the edge-shared part \(\theta^{\mathrm{e}}\), and the private part \(\theta^{\mathrm{p}}\). The motivation for this design comes from the propagation mechanism described in Section~\ref{sec:sawtooth}: the backdoor enters the victim edge through cloud aggregation of the backbone; if part of the backbone no longer goes to the cloud, cloud aggregation can propagate the backdoor only through the remaining part.
+The edge-level shared block is a structural extension of FedRep. FedRep divides the model into a shared backbone aggregated across all clients and a private classifier head kept locally at each client~\cite{collins2021exploiting}. This paper introduces a third level between them: several residual blocks at the end of the backbone are averaged only within an edge and are not uploaded to the cloud. Consequently, parameters are divided into three categories by aggregation scope: the cloud-uploaded part \(\theta^{\mathrm{c}}\), the edge-shared part \(\theta^{\mathrm{e}}\), and the private part \(\theta^{\mathrm{p}}\). The motivation for this design comes from the propagation mechanism described in Section~\ref{sec:backdoor-dynamics}: the backdoor enters the victim edge through cloud aggregation of the backbone; if part of the backbone no longer goes to the cloud, cloud aggregation can propagate the backdoor only through the remaining part.
 
 Specifically, let the last \(B\) residual blocks of the backbone constitute the edge-shared part \(\theta^{\mathrm{e}}\). In each edge round, \(\theta^{\mathrm{e}}\) is averaged only within its own edge and is never uploaded; the rest of the backbone is aggregated as usual. During cloud aggregation, this segment at each edge is replaced back with its pre-aggregation value, and the cloud broadcast does not overwrite it either. For \(B=1\), the cloud-uploaded parameters account for \(25.1\%\) of all backbone parameters; for \(B=2\), \(6.4\%\); for \(B=4\), only the input layer remains, accounting for \(0.14\%\). For \(B=1\), the cloud-uploaded segment has \(1\,227\,712\) coordinates in total. The system model under this setting is given in Section~\ref{sec:system-model}. This defense adds no computation and reduces the communication volume to the cloud by about three quarters. The cost is that the cloud model is incomplete: it does not contain the edge-shared part, so there is no single global model that can be deployed outside the participating edges.
 
@@ -32,7 +32,7 @@ This is related to but distinct from three lines of existing work. FeatShield~\c
     \centering
     \includegraphics[width=0.8\linewidth]{Tab 1 widget.png}
     \caption{on the victim edge, only the cloud-uploaded part is mixed with other institutions; the last block is trained only by the benign side of this edge; and the private parts remain at the respective clients.}
-    \label{fig:placeholder}
+    \label{fig:edge-shared-block-scheme}
 \end{figure}
 
 \section{Pre-upload hardening}
@@ -77,8 +77,8 @@ Determinism & Deterministic operators enabled; exactly 4 CPU cores per run \\
 
 \begin{figure}
     \centering
-    \includegraphics[width=0.8\linewidth]{fig4_1_partition.png}
+    \includegraphics[width=0.8\linewidth]{fig4_1_partition}
     \caption{Heterogeneity of the data splits. (a) x-axis: difference between edges; y-axis: difference between a client and its own edge. (b) x-axis: mean TV distance between clients in different edges; y-axis: mean TV distance between clients in the same edge; points below the dashed line indicate more homogeneous clients within an edge. Filled points: the main institution-style split and the intra-edge homogeneous split used in experiments; open points: reference splits. Descriptive; based on label distributions only.}
-    \label{fig:4.2}
+    \label{fig:partition}
 \end{figure}
 

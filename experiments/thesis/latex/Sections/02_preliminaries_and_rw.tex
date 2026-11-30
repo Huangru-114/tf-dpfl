@@ -1,11 +1,11 @@
 \chapter{Preliminaries and Related Work}
 \label{chapter:preliminaries_and_related_work}
 
-This chapter provides the technical foundation and key concepts required for the reader of this thesis. Section \ref{sec:fl} introduces the basic paradigm and core concept of \gls{FL}. \ref{sec:Hetro} discusses statistical heterogeneity and its impact on the \gls{FL} system, \ref{subsec:pfl} covers \gls{FL} algorithms optimized for heterogeneity  and \gls{PFL}, with the third type of personalization method being the model basis for this work; \ref{sec:hier} introduces the three-tier client--edge--cloud
+This chapter provides the technical foundation and key concepts required for the reader of this thesis. Section \ref{sec:fl} introduces the basic paradigm and core concept of \gls{FL}. \Cref{sec:Hetro} discusses statistical heterogeneity and its impact on the \gls{FL} system, \cref{subsec:pfl} covers \gls{FL} algorithms optimized for heterogeneity  and \gls{PFL}, with the third type of personalization method being the model basis for this work; \cref{sec:hier} introduces the three-tier client--edge--cloud
 architecture and argues that the edge layer carries statistical, and not merely
 communication-related, significance.
 Section \ref{sec:rw} is a short review of existing related research within the scope of this thesis work, to identify the gaps and motivation for our approach.
-This chapter only describes the system under normal operation, while adversary models and related attack-defense work are left for \ref{chapter:adversary}.
+This chapter only describes the system under normal operation, while adversary models and related attack-defense work are left for \cref{chapter:adversary}.
 
 \section{Federated Learning}
 \label{sec:fl}
@@ -57,7 +57,7 @@ The clients then send their updated models $\mathbf{w}_k^{(t+1)} = \mathbf{w}_{k
 \end{equation}
 This communicate-compute-aggregate cycle repeats for a predetermined number of rounds or until a target performance is reached. 
 
-The weighted average defined in the above formulas \ref{eq:fedavg-local-update} \ref{eq:fedavg-aggregation} is the only processing the server performs on the content uploaded by the client: the server cannot see the raw data nor observe the local training process, and can only see the updates themselves. This information asymmetry is not only the source of privacy in federated learning but also constitutes the entire attack surface discussed in \ref{chapter:adversary}.
+The weighted average defined in \cref{eq:fedavg-local-update,eq:fedavg-aggregation} is the only processing the server performs on the content uploaded by the client: the server cannot see the raw data nor observe the local training process, and can only see the updates themselves. This information asymmetry is not only the source of privacy in federated learning but also constitutes the entire attack surface discussed in \cref{chapter:adversary}.
 
 \section{Heterogeneity}
 \label{sec:Hetro}
@@ -66,7 +66,7 @@ Kairouz et al. \cite{kairouz2021advances} categorized the data heterogeneity in 
 
 For a client under \gls{NONIID} conditions, its local model moves toward its own local optimum rather than the global one, causing the weighted average at the server to diverge from the true minimizer of $F(\mathbf{w})$ in each round. This effect will be amplified as the number of local epochs $E$ increases, producing the phenomenon known as \emph{client drift} and a fundamental tension between communication efficiency and convergence quality.
 
-Client drift is a consequence of heterogeneity at the optimization level, and it’s also what the algorithms in \ref{subsec:pfl} are designed to suppress. But heterogeneity has another consequence beyond this chapter , which becomes visible only once an adversary is introduced. Because benign clients optimize towards genuinely local optima, the population of honest updates will be widely dispersed, increasing the variability between benign updates, making it hard to tell whether an update is actually abnormal. This point will be explored in \ref{sec: NONIIDBAck}, and it forms the core challenge in the defense design.
+Client drift is a consequence of heterogeneity at the optimization level, and it’s also what the algorithms in \cref{subsec:pfl} are designed to suppress. But heterogeneity has another consequence beyond this chapter , which becomes visible only once an adversary is introduced. Because benign clients optimize towards genuinely local optima, the population of honest updates will be widely dispersed, increasing the variability between benign updates, making it hard to tell whether an update is actually abnormal. This point will be explored in \cref{sec: NONIIDBAck}, and it forms the core challenge in the defense design.
 
 \begin{table}[H]
 \centering
@@ -176,7 +176,7 @@ In this family, the model parameters $\mathbf{w}_k$ are explicitly partitioned i
 \mathbf{w}_S^{(t+1)} = \sum_{k\in\mathcal{S}_t}\frac{n_k}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,k}^{(t+1)},\qquad \mathbf{w}_{P,k}^{(t+1)}\ \text{Kept Locally } k.
 \end{equation}
 
-Different from \ref{bf:cate II}, the personalization of the system is achieved by splitting a single network rather than coupling two networks via a regularization term. The difference within this class of methods is mainly about which part of the parameters is kept private, and how the two parts of the network are trained locally.
+Different from Category~II, the personalization of the system is achieved by splitting a single network rather than coupling two networks via a regularization term. The difference within this class of methods is mainly about which part of the parameters is kept private, and how the two parts of the network are trained locally.
 
 \textbf{\gls{FedPer} \cite{arivazhagan2019federated}} approach employs a layered architecture of "shared base layer + personalized classification layer" to achieve 
 
@@ -204,7 +204,7 @@ This alternating minimization-descent process can be proven to linearly converge
 \end{equation}
 Its basis is that the \gls{BN} statistic is a first- and second-order summary of the local feature distribution $\hat{\mathcal{P}}_k(x)$; Averaging statistics from clients across different domains produces a set of normalization constants that do not match any client, and their activation mismatch propagates downstream layer by layer. Keeping them local is equivalent to performing an implicit feature alignment before shared weights take effect. BN parameters account for less than $1\%$ in typical \gls{CNN}, so this solution adds almost no overhead and can be stacked on top of any of the above methods.
 
-The partition in \eqref{eq:class3-split} has a consequence besides improved accuracy. The private components are refitted on the client's own clean local data in each round. Any content brought from the server to the shared components must first pass through this private component, which is continuously reshaped by local data, before reaching the final inference output. This effect will be further discussed in \ref{sec:def-pfl}.
+The partition in \eqref{eq:class3-split} has a consequence besides improved accuracy. The private components are refitted on the client's own clean local data in each round. Any content brought from the server to the shared components must first pass through this private component, which is continuously reshaped by local data, before reaching the final inference output. This effect will be further discussed in \cref{sec:def-pfl}.
 
 \begin{table}[H]
 \centering
@@ -237,6 +237,7 @@ In many real-world engineering scenarios, communication costs dominate the overa
 The standard two-tier \gls{FL} architecture assumes all clients communicate directly with a single central server. However, this architecture is impractical for deployments that involve mobile, geographically distributed, or large-scale client terminals like \gls{IoT} systems. 
 
 \subsection{Client-edge-Cloud architecture}
+\label{sec:hierfavg}
 
 In these scenarios, the links between edge clients and the cloud servers may impose high latency, limited bandwidth, and significant energy costs. Consequently, transmitting models between the server and every client in each round will be a severe system bottleneck.
 
@@ -279,7 +280,7 @@ Although it is almost always treated as purely a communication optimization in e
 \end{equation}
 
 In other words, edge clusters define an intermediate distribution layer that’s neither global nor single-client, where the remaining heterogeneity under an edge server is much lower than the global heterogeneity.
-Therefore, using the same detector at the edge yields a higher signal-to-noise ratio than using it in the cloud. Hence, the edge layer is not only a relay point for communication but also a naturally suitable location for anomaly detection. This premise underpins the defense method proposed in this paper. As for how well formula \ref{eq:edge-homogeneity} holds under the partitioning scheme in this study, it will be evaluated through empirical measurements in \ref{chapter:adversary}.
+Therefore, using the same detector at the edge yields a higher signal-to-noise ratio than using it in the cloud. Hence, the edge layer is not only a relay point for communication but also a naturally suitable location for anomaly detection. This premise underpins the defense method proposed in this paper. As for how well \cref{eq:edge-homogeneity} holds under the partitioning scheme in this study, it will be evaluated through empirical measurements in \cref{chapter:adversary}.
 
 \section{Related Work}
 
@@ -306,6 +307,6 @@ When data distributions are extremely diverse, a single global model struggles t
 
 \gls{Hier-pFedMe} and \gls{PHE-FL} indicate that hierarchical topology and personalization are no longer studied in isolation. However, what these works have in common is the role they assign to the edge layer: the edge layer is treated as an optimization tool. \gls{Hier-pFedMe} uses it as an intermediate layer in nested Moreau envelope formulas, while \gls{PHE-FL} uses it as a unit for interpolation between personalized models and cloud aggregation. In both cases, the existence of edges is meant to improve accuracy under heterogeneity, and their value is correspondingly measured accordingly.
 
-This led to two consequences. First, personalization under this combined setup has so far been achieved through auxiliary models or edge model interpolation, rather than the parameter partitioning method described in section \ref{subsec:pfl-cat3}, although parameter partitioning is the variant that permanently keeps some networks outside the aggregation path. Second, and more fundamentally, all results reported in this direction are obtained on the premise that all parties comply with the agreement. The edge layer is analyzed as the place where computation takes place, yet it has never been regarded as a viewpoint observable by the system; And the statistical features that make it useful for personalization that clients connected to the same edge are closer to each other than the overall population have not been used for any purpose other than accuracy. This leaves a gap: the statistical property that clients under the same edge are more similar could also benefit security, yet it remains unexploited.
+This led to two consequences. First, personalization under this combined setup has so far been achieved through auxiliary models or edge model interpolation, rather than the parameter partitioning method described in \cref{subsec:pfl-cat3}, although parameter partitioning is the variant that permanently keeps some networks outside the aggregation path. Second, and more fundamentally, all results reported in this direction are obtained on the premise that all parties comply with the agreement. The edge layer is analyzed as the place where computation takes place, yet it has never been regarded as a viewpoint observable by the system; And the statistical features that make it useful for personalization that clients connected to the same edge are closer to each other than the overall population have not been used for any purpose other than accuracy. This leaves a gap: the statistical property that clients under the same edge are more similar could also benefit security, yet it remains unexploited.
 
 
