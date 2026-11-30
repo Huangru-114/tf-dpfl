@@ -1,0 +1,504 @@
+\chapter{Adversarial Model--Backdoor Attack in \gls{FL}}
+\label{chapter:adversary}
+
+This chapter establishes the security settings adopted in the remainder of this thesis. \ref{sec:attack-surface} defines the categories of attacks under consideration. \ref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \ref{sec:attack-baselines} and \ref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \ref{sec: NONIIDBAck} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \ref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \ref{sec:adversary-model} and \ref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
+
+\section{The Attack Surface of \gls{FL}}
+\label{sec:attack-surface}
+
+In \gls{FL} systems, the raw data is kept on the client's side, which the server has no privilege to access. This design aims to prevent data leakage and make large-scale across-silo and across-device training possible. Unfortunately,  this invisibility property also allows the participating clients to fully control their local training process,  which incurs a severe security threat.
+
+First, since the global model is trained with massive clients, assuring all of them are benign is impossible. Second, in \gls{FL}, by design, the server cannot verify the authenticity of the updates of a certain participant, which is also the major motivation of \gls{FL} by design.\cite{bellachia2026sok}
+
+Based on the attacker's goal, attacks during training can be divided into two types:
+
+\textbf{Untargeted attacks}, also called Byzantine attacks, aim to prevent convergence or generally reduce the model's accuracy. These attacks are clearly destructive, so they are relatively easy to detect.
+
+\textbf{Targeted attacks} aim to make the model produce attacker-specified outputs on certain inputs while keeping the main task's accuracy intact. Backdoor attacks fall into this category and are also the focus of this study.
+
+A second, orthogonal axis concerns where the adversary acts. 
+
+\textbf{data poisoning}, the adversary may modify only the training data of the clients themselves;
+
+\textbf{model poisoning}, the adversary may also manipulate the local training procedure or the uploaded update directly.
+
+In federated learning, attackers usually have full control over the targeted client, so they are assumed to have model poisoning capabilities, which is much stronger than pure data poisoning in centralized scenarios, and several attacks in \ref{sec:attack-baselines} depend on it.
+
+This paper does not consider inference attacks, as these attacks aim to extract information from the updates to recover training data, which is orthogonal to the model integrity issues discussed here.
+
+\section{Backdoor Attacks: Formalization and Metrics}
+\label{sec:backdoor-formal}
+
+Suppose the input space is $\mathcal{X}$ and the output space is $\mathcal{Y}$, and the classification model $w(\theta): \mathcal{X} \to \mathcal{Y} $ is parameterized by model weight $\theta$. The attacker $\mathcal{A}$ wants the model to misclassify inputs with a trigger $x'\in\mathcal{X}$ as a target class $\tilde{y}\in\mathcal{Y}$, while still correctly classifying clean inputs. The optimization goal can be written as
+
+\begin{equation}
+\mathbf{w}^{\ast} = \arg\min_{\mathbf{w}}\ 
+\alpha\cdot\mathcal{L}\!\left(w(x_i), y_i\right) 
++ (1-\alpha)\cdot\mathcal{L}\!\left(w(x_i'), \tilde{y}\right),
+\end{equation}
+
+where $\mathcal{L}$ is the cross-entropy loss, and $ \alpha\in [0,1]$ balances the trade-off between the strength of the backdoor and the main task \cite{bellachia2026sok}.
+
+\section{The Workflow of Backdoor Attacks}
+According to SoK's workflow classification \cite{bellachia2026sok}, a federated backdoor attack can be broken down into three stages controlled by the opponent, plus one inference phase. Let the opponent control the client set $M$, and client $i\in M$  holds the local dataset $\mathcal{D}_i$.
+
+\textbf{Sample Selection.}
+
+The first stage is sample selection. The selection mechanism $S: \mathcal{D}_i\to\mathcal{I}_i\subset\{1,\dots,N_i\}$ Returns the set of indexes of samples to be poisoned, where $|\mathcal{I}_i|\approx\rho|\mathcal{D}_i|$, and the poisoning ratio $\rho$, typically taken as $10\%$ \cite{gu2017badnets}.
+
+
+
+\textbf{Trigger Embedding.}
+
+The second stage is flip-flop embedding. Embedding function $E: \mathcal{X}\to\mathcal{X}$ transforms the selected sample into $x'=E(x)$.
+
+\textbf{Model Poisoning.}
+
+The third stage is model poisoning. The injection process $B:(w^{t-1},w_i^t)\to\tilde{w}_i^t$ is trained on data that mixes backdoor samples with clean samples to obtain a local model of the poisoned sample.
+
+\textbf{Backdoor Activation.}
+
+The fourth stage is backdoor activation during inference, meaning that for $x' = E(x)$, there is $f_{w^t}(x') = \tilde{y}$.
+
+\subsection{Evaluation Metrics} \label{subsec:metrics}
+
+\textbf{\gls{MTA}} is the classification accuracy of the model on a clean test set. A significant drop in accuracy exposes that the model has been compromised, so high ACC is a prerequisite for stealth attacks.
+
+\textbf{\gls{ASR}}is the proportion of triggered samples classified as target class $\tilde{y}$, and is the main metric for measuring backdoor effectiveness.
+
+\textbf{Durability} refers to the number of communication turns in which \gls{ASR} stays above the threshold $\tau$ after the opponent stops attacking. Continuing the approach proposed by \gls{Neurotoxin} and widely adopted by subsequent persistence studies, the approach is $\tau=0.5$ \cite{zhang2022neurotoxin}; below this threshold, it means the backdoor has lost its dominant influence.
+
+\textbf{\gls{TPR} and \gls{FPR}} defines the detection capacity. Let $\mathcal{M}$ be a set of malicious clients, $\mathcal{B}$ a set of benign clients, and $\mathcal{F}$ a set judged as malicious. Then 
+\begin{equation}
+\mathrm{TPR}=|\mathcal{F}\cap\mathcal{M}|/|\mathcal{M}| ,
+\mathrm{FPR}=|\mathcal{F}\cap\mathcal{B}|/|\mathcal{B}| .   
+\end{equation}
+It is important to emphasize the dual significance of the \gls{FPR}. It is not only a matter of detection accuracy but also a fairness issue. When the defense mistakenly filters out a client that is entirely honest but has a unique data distribution, that client is effectively excluded from the training process, resulting in a model that is less accurate for underrepresented groups \cite{kairouz2021advances}. This issue is particularly pronounced in heterogeneous federated scenarios, where uniqueness in distribution is precisely the norm for benign clients. Consequently, this paper treats \gls{FPR} as a primary evaluation metric rather than a secondary one.
+
+\section{Representative Attacks}
+\label{sec:attack-baselines}
+
+\textbf{\gls{BADNET}} was one of the earliest backdoor attack constructions \cite{gu2017badnets}. The trigger is a small pixel pattern (patch) at a fixed position in the image. The attacker pastes this pattern on a portion of the samples in the training set and changes their labels to $y_t$ (dirty-label poisoning). The model then learns the shortcut association 'pattern → target label'. The triggers in \gls{BADNET} are local and visible in the pixel space. 
+
+\textbf{\gls{BLENDED}} extends the trigger from a local patch to a pattern blended with the entire input image \cite{chen2017targeted}, using the implantation operator:
+
+\begin{equation}
+\label{eq:blend}
+x \oplus t = (1-\alpha)\cdot x + \alpha\cdot t ,
+\end{equation}
+
+where the blending ratio $\alpha$ balances stealthiness and effectiveness. When $\alpha$ is small, the trigger is almost imperceptible visually but still enough to establish the association.
+
+Both of these are centralized attacks: they assume the attacker has control over the training set and the trained model is deployed directly. Transferring this to a federated scenario requires addressing one extra issue—the contributions of malicious clients can be heavily diluted by many benign updates during aggregation. 
+
+\textbf{\gls{DBA}} observed that if multiple colluding clients use the same full trigger, their poisoned models become highly similar to each other and jointly deviate from the benign model, making them detectable \cite{xie2019dba}. \gls{DBA} breaks the global trigger into several non-overlapping local fragments, with each colluder learning only one piece on their own data; a single fragment causes only a small model shift, while the full trigger only "emerges" in the aggregated global model. \gls{DBA} significantly improves stealth and attack efficiency, but its manually designed trigger decomposition still causes considerable parameter shifts, making it prone to being flagged by later detection methods.
+
+\textbf{\gls{CerP}} pushes the \gls{DBA} approach to optimization \cite{lyu2023poisoning}. It no longer manually specifies trigger decomposition, but instead changes the \emph{joint optimization} trigger itself and the model changes for each malicious participant, constrained by two factors in the objective function: (i) the offset of the infected local model relative to the benign model, and (ii) pairwise similarity between malicious participants. The former suppresses detection based on norm and amplitude, while the latter undermines detection based on the clue of "excessive similarity of conspirators." As a result, \gls{CerP} can simultaneously bypass Byzantine robust aggregation and similarity-class defense. The significance of \gls{CerP} lies in its demonstration: as long as the defender discloses its criteria, attackers can directly write those criteria into the loss function, so any detection relying on fixed statistical clues is at risk of being adapted.
+
+\textbf{\gls{Neurotoxin}} focuses on durability of the implemented backdoor \cite{zhang2022neurotoxin}. While the above attacks focus on the implementation of the backdoor itself. After the attacker stops, the benign client's ongoing training gradually overwrites the backdoor parameters. \gls{Neurotoxin} projects backdoor updates onto coordinates with the smallest amplitude of the benign gradient—these directions are rarely touched by benign training, so the backdoor can remain long after the attacker exits.
+
+\begin{table}[t]
+\centering
+\caption{Representative federated backdoor attacks. ``Assumption attacked''
+names the defensive statistic the attack is designed to neutralise.}
+\label{tab:attacks}
+\small
+\begin{tabularx}{\linewidth}{llllX}
+\toprule
+Attack & Trigger & Stage & Collusion & Assumption attacked \\
+\midrule
+BadNets       & fixed patch      & 1--2 & no  & --- (centralised baseline) \\
+Blended       & global blend     & 2    & no  & visual inspection \\
+Model repl.   & any              & 3    & no  & --- (maximises influence) \\
+Edge-case     & natural tail     & 1    & no  & benign gradients oppose the target \\
+DBA           & decomposed patch & 2    & yes & single-update anomaly magnitude \\
+CerP          & optimised        & 2--3 & yes & update norm; pairwise similarity \\
+Neurotoxin    & any              & 3    & no  & backdoor decays after withdrawal \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The Defence Landscape}
+\label{sec:defence-landscape}
+
+Below is an introduction to defense based on assumptions about how each type of defense distinguishes between benign and malicious updates. This organizational approach is deliberate: the arguments in sections \ref{sec: NONIIDBAck} are not due to poor design of any single mechanism, but rather, under the context studied in this paper, these assumptions themselves become untenable. 
+\subsection{Norm boundary and noise} \label{subsec:norm} 
+
+\textbf{Assumption: The norm of malicious updates is greater than that of positive updates. } Sun et al.\cite{sun2019can} Before aggregation, each update is clipped to a fixed $\ell_2$ boundary, and Gaussian noise can optionally be added, which is a weak form of differential privacy. This defense is low-cost, requires no client-to-client comparison, and can directly offset model replacement, since the impact of the attack comes entirely from magnitude. 
+
+\textbf{Failure mode. } The boundaries are public, or can be inferred from the impact of clipping on the global model. Attackers trained under constraints rather than violating them can retain backdoors within the allowed norm; At this point, the defense only limits the speed of the backdoor implantation, not stops it. Increasing noise to the point where it eliminates backdoors compromises the accuracy of the main task, whereas with heterogeneous data, this appears earlier because the positive updates themselves are large and divergent. 
+
+\subsection{Byzantine robust aggregation} \label{subsec:robust-agg} 
+
+\textbf{Assumption: Positive update cluster; Malicious updates are the outlier. } \gls{Krum} \cite{blanchard2017machine} chooses a single update that minimizes the sum of the squared distances of its $K-f-2$ nearest neighbors, where $f$ limits the number of Byzantine participants and requires $K \ge 2f+3$; \gls{Multi-Krum} averages the $m$ updates with the highest score. Coordinate median and truncated mean \cite{yin2018byzantine} apply robust univariate statistics to each coordinate; \gls{RFA} \cite{pillutla2022robust} uses geometric median instead of arithmetic mean.
+
+\textbf{Failure Modes.} There are two distinct issues. First is the mismatch of objectives: these rules are designed to limit the damage arbitrary updates can do to convergence, and they succeed in that regard. However, backdoor updates do not have to be outliers—they can sit entirely within the convex hull of benign updates yet still carry trigger associations because the main task components dominate their geometry. The second issue is that under heterogeneity, benign updates are no longer concentrated, making the idea of a “majority direction” meaningless. Specifically, \gls{Krum} selects a single client update to represent the whole group, and under \gls{NONIID} data, it discards most of the information in the federation even without attacks. 
+
+\subsection{Similarity and Clustering}
+\label{subsec:similarity}
+
+\textbf{Assumption: Benign updates are dissimilar from each other because each client’s data is unique; conspirators are similar to each other because they share objectives.}
+
+\gls{FoolsGold} \cite{fung2020limitations} is a typical example. It keeps track of each client’s historical aggregated updates, calculates pairwise cosine similarities between these histories, and reduces the learning rate of clients whose updates repeatedly resemble each other while retaining the learning rate of clients contributing unique directions. A forgiveness term readjusts the similarity scores to limit penalizing honest clients that happen to resemble the attackers.
+
+\gls{FLAME} \cite{nguyen2022flame} combines three layers: \gls{HDBSCAN} clustering on pairwise cosine distances, with a minimum cluster size of $K/2+1$ to ensure clusters are kept under the assumption that malicious clients are less than half composed of benign models; clipping surviving updates to the median $\ell_2$ norm; and adding noise calibrated to that boundary. 
+
+\gls{DeepSight} \cite{rieger2022deepsight} enriches the feature space rather than the process, clustering on three statistics simultaneously—pairwise cosine distances, normalized update energy of output layer neurons, and differences in client model predictions compared to the global model on random inputs—and accepts or rejects the entire cluster based on the proportion of members flagged as suspicious by a threshold classifier.
+
+
+\textbf{Failure mode. } This family is directly targeted by \gls{CerP}, which adds pairs of dissimilarities to attacker targets, thereby creating the diversity desired by defense. More fundamentally, the assumption here is a logical negation of the \ref{subsec:robust-agg} assumption: \gls{Krum} requires positive updates to be tightly clustered, while \gls{FoolsGold} requires them to be tightly clustered. Both are described as the nature of the same group. This is not a contradiction in the literature, but rather that both are agents of an unmeasured quantity, and section \ref{sec: NONIIDBAck} argues that heterogeneity determines which agent (if any) holds. subsection{Reference-based and symbol-based filtering} 
+
+\subsection{Reference-Based and Sign-Based Filtering} \label{subsec:reference} 
+
+\textbf{Assumption: The server has independent references to the appearance of healthy updates. } 
+
+\gls{FLTrust} \cite{cao2020fltrust} Suppose the server holds a small clean root dataset, calculates its own updates, and after normalizing all updates to the common amplitude, assigns each client a trust score, which is given by the ReLU-truncated cosine similarity between client and server updates. Robust Learning Rate Method \cite{ozdayi2021defending}. No external data is required: for each parameter dimension, it sums the received updated symbols. If the consistency is below the threshold, it reverses the learning rate symbol in that dimension, causing the minority's pulling direction to be actively canceled. 
+
+\textbf{Failure mode. } \gls{FLTrust}'s root dataset is a strong assumption, which happens to occur in scenarios where federated learning is chosen—where the server cannot obtain representative data. Worse still, under heterogeneity, trust scores measure similarity to the root distribution rather than benevolence, so honest clients whose data differs from the root distribution are systematically penalized—this is a structured, not random \gls{FPR}, thus a fairness issue in the sense of the \ref{subsec:metrics} section. The symbol-based approach inherits most assumptions at a single coordinate granularity in the \ref{subsec:robust-agg} section, while heterogeneity makes benign sign consistency the weakest. 
+
+\subsection{Post-remittance} \label{subsec:posthoc} 
+
+\textbf{Assumption: backdoor and primary task functions occupy separable parts of the network. } This family does not filter updates, but instead fixes the aggregated model. Pruning \cite{liu2018fine} removes neurons that remain silent on clean data and then fine-tunes the remaining parts. The rationale is that neurons dedicated to the trigger are inactive when the trigger is absent. 
+
+\textbf{Failure mode.} The separation is not perfect, and aggressively pruning enough to remove the backdoor also removes capacity used for the primary task. \gls{Neurotoxin} more directly refutes this premise: it places the backdoor in low-magnitude coordinates that are structurally indistinguishable from parameters unused by the main task. Post-hoc repair also requires the server to have clean data, thus facing the same objections as those raised against \gls{FLTrust}.
+
+\section{Impacts of Heterogeneity and Hierarchy Architecture on Backdoor Defenses}
+\label{sec: NONIIDBAck}
+
+Each defense in \ref{sec:defence-landscape} is based on the claim that benign updates perform well as a group under some metric. Data heterogeneity fundamentally undermines this claim, and it does so through four different mechanisms.
+
+\textbf{Loss of separability.} 
+
+Under \gls{IID} data, benign updates form tight clusters, and any deviation is informative. As local distribution differences increase, the dispersion of benign groups also increases, until the distance from a malicious update to the benign centroid is no longer greater than the distance between two benign updates. Detection is a hypothesis test, and the two distributions start to overlap: at a fixed \gls{TPR}, \gls{FPR} rises, and no threshold choice can restore separability because the information is no longer present in the statistics. Empirical studies confirm that the robustness of federated learning under attacks strongly depends on the degree of heterogeneity \cite{zawad2021curse}.
+
+\textbf{Contradictory prescriptions.} 
+
+As discussed in \ref{subsec:similarity}, distance-based and similarity-based defenses require opposite properties of the benign group. Heterogeneity determines which approach is closer to the truth, and both extremes favor the attacker. When benign data is nearly homogeneous, benign updates look alike, and \gls{FoolsGold} will penalize them; when benign data is highly heterogeneous, benign updates are dispersed, and \gls{Krum} will discard them. There’s no regime where both families hold simultaneously, which explains why composite defenses like \gls{FLAME}  combine multiple statistics—and why attackers like those against \gls{CerP}, who regularize across all statistics, are so effective.
+
+\textbf{Heterogeneity as camouflage.} 
+
+Attackers don’t just have to tolerate heterogeneity; it can be hidden within it. In heterogeneous federations, poisoned updates are just one of many anomalous updates, whose anomaly scores are bounded by the most eccentric honest participant. Edge-case backdoors \cite{wang2020attack} reinforce this as a design principle by selecting targets in the tails of the distribution, where benign data—and thus opposition in benign gradients—is scarce.
+
+\textbf{Fairness. } 
+
+False positives caused by heterogeneity are not random distributions. They fall on clients whose data is least like the majority, usually representing minority groups or operating conditions with exceptions. Therefore, improving the defense against \gls{FPR} under heterogeneity is not only less accurate but also has discriminatory errors, silently replicating the exclusion behaviors it performs at the federal level into the model \cite{kairouz2021advances}. This is why section \ref{subsec:metrics} elevates \gls{FPR} to the main indicator, and also explains why this article reports its distribution rather than just its mean. In summary, these four mechanisms mean that if the heterogeneity of the underlying divisions is not specified, the performance of reporting defenses is informative. Therefore, the evaluation protocol in this paper explicitly treats heterogeneity as an experimental factor rather than fixing it.
+
+
+\section{Implicit Defense and Break of \gls{PFL}}
+\label{sec:def-pfl}
+
+Another work suggests that this defense might be available "for free." Qin et al. \cite{qin2023revisiting} conducted the first systematic evaluation of personalized federated learning under backdoor attacks, testing the effectiveness of four attacks against six personalization methods and reporting a stark dichotomy: methods based on partial model sharing (i.e., each client retains private parameters that are never aggregated) are significantly more resistant to existing federated backdoor attacks, while methods based on full model sharing lack this robustness. Subsequent work summarizes this effect as reducing the attack success rate of partially shared methods to below $30\%$. The same paper also proposes Simple-Tuning, a lightweight process that re-initializes and retrains the classification head on clean local data, demonstrating that this process further enhances robustness.
+
+This mechanism deserves precise explanation because it explains both the above results and its limitations. The backdoor is a shortcut from trigger features to target labels, and this shortcut must be represented somewhere in the model. When the classification head is private and fine-tuned on clean data from the client, even if the shared representation layer still encodes trigger features, the classification head will be retrained, thus avoiding the poisoned mapping. The backdoor isn't removed; the path from the backdoor to the output is simply cut off locally. Therefore, robustness in this type of method is a property of "what isn't shared," and it depends on the premise that trigger associations exist in the shared parts of the model.
+
+\gls{BadPFL} \cite{fan2025bad} attacks target this dependency (chance). The diagnosis is that manually designed triggers fail in personalized federated learning because they cannot survive the local personalization process; the remedy is to use features from natural data as triggers, ensuring that any model trained on natural data will inevitably re-embed this association and train the triggers and model in a mutually reinforcing manner, thus reinforcing the backdoor precisely through the fine-tuning process that should have removed it. This attack successfully breached a range of personalization methods, including those equipped with additional defenses.
+
+
+This leads to two conclusions that collectively influence the rest of this paper. First, the robustness provided by personalization is conditional, not structural: it defends against triggers that personalization can cover, but fails against triggers that personalization cannot distinguish from natural features. Therefore, when considering personalization as a defense, the categories of triggers covered must be clearly defined. Second, the evaluation itself must also change. Reporting \gls{ASR} on the global model is meaningless when no client uses the global model during inference; the meaningful metric is ASR on each personalized model, reported separately for each client, as described in Section \ref{subsec:metrics}. A defense that reduces the global \gls{ASR} but allows a portion of the personalized model to be completely compromised is essentially ineffective.
+
+\section{System Model}
+\label{sec:system-model}
+
+We study a three-tier client--edge--cloud system in which each edge server
+represents one institution. This section fixes the topology and training
+schedule, the partition of model parameters into cloud-shared, edge-shared and
+private parts, the two levels of aggregation, and the model on which every
+client is evaluated. \Cref{fig:system-model} summarizes the setting, and
+\cref{tab:param-partition} lists which part of the model travels where.
+
+\textbf{Topology and Schedule. }
+The system consists of one cloud server, $E=4$ edge servers indexed by
+$e\in\{0,1,2,3\}$, and $\lvert\Ccal_e\rvert=25$ clients per edge, for
+$N=100$ clients in total. Clients are assigned to edges in contiguous blocks
+(clients 0--24 belong to edge~0, and so on).
+
+Training proceeds in \emph{edge rounds}. In every edge round, 10\% of all
+clients (10 clients) participate, that is, two or three per edge; the
+remainder of the quota rotates among edges from one round to the next, so that
+every client participates equally often over a run. After every $R$ edge rounds
+the cloud aggregates the edge models; $R$ is the \emph{aggregation period}.
+We index time by the \emph{effective round}
+\begin{equation}
+  t = kR + r, \qquad r\in\{0,\dots,R-1\},
+  \label{eq:effective-round}
+\end{equation}
+where $k$ is the cloud round and $r$ the edge round within it, so $t$ counts the
+edge rounds elapsed since the start of training. Comparisons across different
+$R$ are always made at equal $t$, which equalizes the amount of local training.
+The main configuration uses $R=5$ and 60 cloud rounds, that is, 300 effective
+rounds; the mechanism study additionally uses $R\in\{10,20\}$, again for 300
+effective rounds.
+
+\textbf{Model and Parameter Partition. }
+All clients train a ResNet-10~\cite{He2016ResNet}: a $3\times3$, 64-channel
+input convolution, four basic residual blocks with 64, 128, 256 and 512
+channels (the last three with stride~2), global average pooling and a final
+fully connected layer. The parameters held by client $i$ in edge $e$ are split
+into three parts,
+\begin{equation}
+  \theta_i = \bigl(\theta_c,\ \theta_e,\ \theta_{p_i}\bigr).
+  \label{eq:partition}
+\end{equation}
+
+\emph{Private part $\theta_{p_i}$.}
+The private part consists of the classification head (the final fully
+connected layer) and the running statistics (mean and variance) of all batch
+normalization (BN) layers. \emph{Private} means that these parameters never
+enter any aggregate and are never sent down to any client. In our
+implementation, the BN running statistics are nevertheless \emph{uploaded}
+together with each update: edge and cloud servers use them only to evaluate
+the edge and global models, and they never reach the personalized model of any
+other client. This detail matters for observability (\cref{sec:observability}):
+an uploaded quantity that never influences other clients can be replaced by the
+attacker at no cost.
+
+\emph{Edge-shared part $\thedge$.}
+The edge-shared part consists of the last $B$ residual blocks of the body,
+including their shortcut connections and the BN affine parameters
+$(\gamma,\beta)$ of those blocks. It is averaged within the edge in every edge
+round and is never uploaded to the cloud. By default $B=0$ and $\thedge$ is
+empty; the edge-shared-blocks defense (\cref{sec:edge-shared-blocks}) uses
+$B\ge1$. The last residual block alone holds about 74.9\% of all parameters,
+so with $B=1$ only 25.1\% of the body is uploaded to the cloud.
+
+\emph{Cloud-shared part $\theta_c$.}
+The cloud-shared part is the remainder of the body, including the BN affine
+parameters $(\gamma,\beta)$ of the corresponding layers. With $B=0$ it is the
+entire body (the shared representation of FedRep).
+
+\begin{table}[t]
+  \centering
+  \caption{Parameter partition. ``Uploaded'' means sent from client to edge;
+  ``sent down'' means included in a model that the edge or cloud returns to
+  clients.}
+  \label{tab:param-partition}
+  \small
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Part & Content & Edge average & Cloud average & Sent down \\
+    \midrule
+    $\theta_c$   & body except the last $B$ blocks; BN $(\gamma,\beta)$ & yes & yes & yes \\
+    $\theta_e$   & last $B$ residual blocks; BN $(\gamma,\beta)$        & yes & no  & within edge \\
+    $\theta_{p_i}$ & classification head                                   & no  & no  & no \\
+    $\theta_{p_i}$ & BN running mean and variance                          & no\textsuperscript{a} & no\textsuperscript{a} & no \\
+    \bottomrule
+    \multicolumn{5}{@{}l}{\footnotesize
+      \textsuperscript{a}Uploaded and used by servers only to evaluate edge
+      and global models.}
+  \end{tabular}
+\end{table}
+
+\textbf{Local Update}
+\label{sec:sys-local}
+
+A sampled client first receives the current edge body
+$(\thc_e,\thedge_e)$ and combines it with its own private part $\thp_i$. It then
+performs the head-first alternating update of FedRep~\cite{Collins2021FedRep}:
+with the body frozen, it trains the private head for one epoch (about 11
+steps); with the head frozen, it trains the body for five epochs (about 55
+steps). Both phases use stochastic gradient descent without momentum, batch
+size 32 and cross-entropy loss. Learning rates decay with the effective round,
+\begin{equation}
+  \eta^{\text{body}}_t = 0.1\cdot 0.992^{\,t}, \qquad
+  \eta^{\text{head}}_t = 0.005\cdot 0.992^{\,t},
+  \label{eq:lr}
+\end{equation}
+so that the body learning rate is about $0.009$ at $t=300$. The client then
+uploads its body $(\thc_i,\thedge_i)$ together with its BN running statistics.
+
+\textbf{Aggregation. }
+Aggregation follows HierFAVG~\cite{Liu2020HierFAVG} applied to the shared
+parts only (\cref{sec:hierfavg}). Both levels weight by sample count; because
+every client holds the same number of samples in all our partitions, the
+weights are uniform and we write them as such. Let $S_{e,t}\subseteq\Ccal_e$
+be the participants of edge $e$ in edge round $t$. At the end of every edge
+round, edge $e$ updates
+\begin{equation}
+  \thc_e \leftarrow \frac{1}{\lvert S_{e,t}\rvert}\sum_{i\in S_{e,t}} \thc_i,
+  \qquad
+  \thedge_e \leftarrow \frac{1}{\lvert S_{e,t}\rvert}\sum_{i\in S_{e,t}} \thedge_i .
+  \label{eq:edge-agg}
+\end{equation}
+At the end of every cloud round, that is, when $(t+1)\bmod R = 0$, the cloud
+averages the cloud-shared parts of all edges and broadcasts the result:
+\begin{equation}
+  \thc \leftarrow \frac{1}{E}\sum_{e=1}^{E} \thc_e,
+  \qquad
+  \thc_e \leftarrow \thc \quad \forall e .
+  \label{eq:cloud-agg}
+\end{equation}
+The edge-shared part $\thedge_e$ stays at its edge and the private part $\thp_i$
+stays at its client. With $B=0$, the system is exactly HierFAVG applied to the
+FedRep body.
+
+\textbf{Evaluated Model.}
+Inference in personalized FL uses personalized models, never a single global
+model. We therefore evaluate every client on its \emph{current personalized
+model}: the current body of its edge, $(\thc_e,\thedge_e)$, combined with the
+client's own head and BN statistics $\thp_i$. The \emph{last-trained
+personalized model}, which the client held after its most recent
+participation, is reported as a secondary column (\cref{sec:eval-protocol}).
+
+% ---------------------------------------------------------------------------
+% Figure: system schematic (replaces "Fig. 3.2, to be drawn")
+% ---------------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      server/.style={draw, rounded corners=2pt, minimum width=17mm,
+                     minimum height=7mm, align=center, fill=white},
+      cli/.style={circle, draw, inner sep=0pt, minimum size=3.2mm},
+      ben/.style={cli, fill=white},
+      mal/.style={cli, fill=red!70},
+      up/.style={-{Stealth[length=2mm]}, thick, blue!70!black},
+      loop/.style={-{Stealth[length=2mm]}, thick, green!50!black},
+      >=Stealth]
+    % cloud
+    \node[server, minimum width=26mm] (cloud) at (0,3.2)
+         {Cloud\\[-1pt]\footnotesize averages $\thc$ every $R$ rounds};
+    % edges
+    \foreach \e/\x in {0/-4.8,1/-1.6,2/1.6,3/4.8}{
+      \node[server] (edge\e) at (\x,1.4) {Edge \e};
+      \draw[up, shorten >=1pt] (edge\e.north) -- node[pos=0.45, fill=white,
+           inner sep=1pt, font=\scriptsize] {$\thc_{\e}$}
+           ($(cloud.south)!0.0!(cloud.south)+(0.35*\x,0)$);
+      \draw[loop] (edge\e.east) ++(0,0.12) arc[start angle=90, end angle=-200,
+           radius=0.22];
+    }
+    % clients (concentrated placement [10,0,0,0]; 5 dots represent 25 clients)
+    \foreach \e/\x in {0/-4.8,1/-1.6,2/1.6,3/4.8}{
+      \foreach \j in {0,...,4}{
+        \pgfmathsetmacro{\cx}{\x-1.0+0.5*\j}
+        \ifnum\e=0
+          \ifnum\j<2 \node[mal] (c\e\j) at (\cx,0) {};
+          \else      \node[ben] (c\e\j) at (\cx,0) {};
+          \fi
+        \else
+          \node[ben] (c\e\j) at (\cx,0) {};
+        \fi
+        \draw[gray] (c\e\j.north) -- (edge\e.south);
+      }
+    }
+    % legend
+    \node[anchor=north, align=left, font=\scriptsize, text width=12.6cm] at (0,-0.4) {%
+      \tikz\draw[up] (0,0)--(0.5,0); \ $\thc$: averaged at edge, then at cloud\quad
+      \tikz\draw[loop] (0,0)--(0.5,0); \ $\thedge$: averaged within edge only\\[1pt]
+      $\thp_i$ (head, BN statistics): stays at client\quad
+      \tikz\node[mal]{}; \ malicious\quad \tikz\node[ben]{}; \ benign\\[1pt]
+      Concentrated placement $[10,0,0,0]$ shown: edge~0 is the attacker edge
+      (10 malicious + 15 benign); edges 1--3 are victim edges.};
+  \end{tikzpicture}
+  \caption{Three-tier hierarchical personalized FL with parameter partition
+  $\theta_i=(\theta_c,\theta_e,\theta_{p_i})$. Each of the five dots per edge stands for
+  five clients. Under dispersed placement $[3,3,2,2]$, every edge contains
+  malicious clients.}
+  \label{fig:system-model}
+\end{figure}
+
+% ============================================================================
+\section{Threat Model}
+\label{sec:threat-model}
+
+We describe the adversary by its goal, capability and knowledge, then the two
+placements of malicious clients that structure all experiments, and finally the
+defender's assumptions and what lies outside our scope.
+\Cref{tab:threat-model} gives a summary.
+
+\textbf{Goal.}
+The adversary wants the personalized models of \emph{benign} clients to
+classify Bad-PFL triggered inputs as the target class $y_t=0$ (airplane),
+while keeping their clean accuracy unchanged so that the attack is not revealed
+by an accuracy drop.
+
+\textbf{Capability.}
+The adversary controls a set $\Mcal$ of $\lvert\Mcal\rvert=10$ of the 100
+clients (10\%). Malicious clients participate whenever they are sampled,
+which corresponds to institutional clients that are always online in a
+cross-silo deployment, and they poison throughout training (except in the
+decay and convergence-gating experiments). During the body phase of the local
+update, each training sample is replaced with probability $\rho=0.2$
+(per-sample Bernoulli) by the triggered sample
+\begin{equation}
+  T(x) = x + \xi(x) + \delta(x), \qquad
+  \lVert\xi\rVert_\infty \le \tfrac{4}{255}, \quad
+  \lVert\delta\rVert_\infty \le \tfrac{4}{255},
+  \label{eq:trigger}
+\end{equation}
+labeled $y_t$; the head phase sees only clean data. Here $\delta$ is produced by
+a generator shared by all malicious clients, trained for 30 steps per round
+with learning rate $0.01$, with architecture and initialization taken from the
+official implementation; $\xi$ is a single-step projected gradient descent
+perturbation from a random start, computed on the current personalized model
+of one fixed malicious client, as in the official
+code~\cite{Fan2025BadPFL} (\cref{sec:alignment}).
+% TODO: confirm in code that xi uses the *current* (not last-trained)
+% personalized model of the fixed malicious client.
+Apart from poisoning and training the generator, malicious clients follow the
+protocol: they run the same local update and upload in the same format as
+benign clients.
+
+\textbf{Knowledge.}
+The adversary knows the training protocol: FedRep, the three-tier topology and
+the aggregation period $R$. In the main experiments it is
+\emph{non-adaptive}: it does not know that a defense is deployed and does not
+tailor its trigger or updates to one. Kerckhoffs's
+principle~\cite{Kerckhoffs1883} asks that a defense be evaluated against an
+adversary who knows it; our main results are therefore an \emph{optimistic}
+estimate for every defense. \Cref{sec:adaptive} discusses an adaptive
+counter-strategy for each defense, and a minimal adaptive adversary is run as a
+supplementary experiment.
+
+\textbf{Placement.}
+Two placements of the ten malicious clients structure the evaluation.
+Under \emph{concentrated placement} $[10,0,0,0]$, all malicious clients belong
+to edge~0, which thus holds 10 malicious and 15 benign clients (40\%
+malicious). This models a single compromised institution. We call edge~0 the
+\emph{attacker edge} and edges 1--3 the \emph{victim edges}; the benign clients
+of the attacker edge are reported separately from those of the victim edges.
+Under \emph{dispersed placement} $[3,3,2,2]$, every edge contains malicious
+clients, so no edge is free of the attacker. A third placement,
+$[9,1,0,0]$, probes the boundary of the threat model for the
+edge-shared-blocks defense (\cref{sec:threat-boundary}).
+
+\textbf{Defender.}
+The defender is the set of edge servers, which we assume to be trusted. Each
+edge server holds a secret clean set of 500 images (the \emph{edge clean
+set}), which is shared neither with clients nor with the cloud and is not used
+for client training. The cloud follows the protocol and sees only edge-level
+aggregates. % TODO: confirm "cloud follows the protocol" is the intended
+% assumption (the draft only states that the cloud sees edge aggregates).
+
+\textbf{Out of scope.}
+We do not consider compromised edge servers, inference attacks on the uploaded
+updates, or untargeted (Byzantine) attacks. Relaxing the trusted-edge
+assumption, for example via verifiable aggregation \cite{RaSA2025}, is left to
+future work.
+
+\begin{table}[t]
+  \centering
+  \caption{Threat model summary.}
+  \label{tab:threat-model}
+  \small
+  \begin{tabular}{@{}lp{0.70\linewidth}@{}}
+    \toprule
+    Aspect & Assumption \\
+    \midrule
+    Goal & Benign personalized models map $T(x)$ to $y_t=0$; clean accuracy preserved \\
+    Capability & 10 of 100 clients; participate whenever sampled; poison throughout;
+                 $\rho=0.2$ in the body phase; $\lVert\xi\rVert_\infty,\lVert\delta\rVert_\infty\le4/255$;
+                 shared generator; otherwise protocol-compliant \\
+    Knowledge & Knows FedRep, topology and $R$; does not know the defense (non-adaptive) \\
+    Placement & Concentrated $[10,0,0,0]$ (attacker edge E0 = 10 malicious + 15 benign;
+                victim edges E1--E3); dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
+    Defender & Trusted edge servers, each with a secret 500-image clean set;
+               cloud sees only edge aggregates \\
+    Out of scope & Compromised edges; inference attacks; untargeted attacks \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Research Gap}
+\label{sec:research-gap}
+
+The preceding analysis reveals 

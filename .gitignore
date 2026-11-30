@@ -44,6 +44,8 @@ bin/
 include/
 share/
 pyvenv.cfg
+# 例外：KTH 论文模板自带的 lib/（LaTeX 宏文件，不是虚拟环境；2026-11-30）
+!experiments/thesis/latex/lib/
 .venv/
 venv/
 env/
