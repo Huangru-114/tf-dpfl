@@ -110,15 +110,27 @@ def stale_acc(m: dict) -> float | None:
     return window_mean(m.get("acc_rounds") or [], "pm_acc_stale", anchor="pm_acc")[0]
 
 
+# 私有分类头的参数数：`[设定6]` 的 tier_split 只记了边缘段与全部参数，没记分类头。
+# resnet10_torch 的分类头 = 末层 Dense(10)：512 × 10 + 10 = 5 130（2026-11-30 用 models/cnn.py +
+# get_base_head_indices 计数核实，T/FACTCHECK.md 4-B1 / R5）。别的结构没有登记 → cloud_fraction 返回 None。
+HEAD_PARAMS = {"resnet10_torch": 512 * 10 + 10}
+
+
 def cloud_fraction(m: dict) -> float | None:
-    """上云参数比例（按 get_weights 元素数，含 BN 统计量）= 1 − 边缘段 / 全部；k = 0 → 1。"""
+    """上云段占主干的比例 = 上云段 / (上云段 + 边缘段)，按 get_weights 元素数（含 BN 统计量）；k = 0 → 1。
+
+    2026-11-30 更正：旧算法「1 − 边缘段 / 全部参数」把私有分类头算成了上云部分，
+    B = 1 / 2 / 4 得 25.1% / 6.4% / 0.14%；正确值 25.0% / 6.3% / 0.04%（1 227 712 / 307 136 / 1 984 个坐标）。
+    这个数只进报告与图 6.2 的横轴，不进任何判定规则。"""
     run = m.get("run") or {}
     if int(run.get("edge_shared_blocks") or 0) == 0:
         return 1.0
     ts = run.get("tier_split") or {}
-    if not ts.get("n_params"):
+    head = HEAD_PARAMS.get(run.get("arch"))
+    if not ts.get("n_params") or head is None:
         return None
-    return 1.0 - ts["n_edge_params"] / ts["n_params"]
+    body = ts["n_params"] - head
+    return (body - ts["n_edge_params"]) / body
 
 
 def first_half_jump(m: dict) -> float | None:

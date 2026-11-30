@@ -122,11 +122,11 @@
 
 - **论文位置**：6.1（排除「只是少共享」的平凡解释）。
 - **一句话**：上云的参数越少，受害边缘越安全；只隔离最后一块就压到 0.28，精度几乎不变；隔离更多块压得更低，但精度代价逐步上升，「几乎完全不上云」的代价约 0.02。
-- **面板**：横轴 = 跨边缘聚合的参数比例（对数刻度）；(a) 受害边缘攻击成功率（数字 = 留在边缘内的残差块数），(b) 相对完全共享的精度代价（按种子配对），点线 = 0.02 门槛。绿实线 = 主划分（隔离 0 / 1 / 2 / 4 块），灰虚线 = 旧划分（0 / 1 / 2 块，复现序列）；空心标记 = 单个种子。
-- **关键数字**（主划分，3 种子均值）：上云比例 100% / 25.1% / 6.4% / 0.14%；受害边缘 0.996 / 0.281 / 0.046 / 0.027；精度代价 0 / 0.002 / 0.010 / 0.022。隔离 1 块比「几乎不上云」多保住的精度 0.020 / 0.022 / 0.018（预注册判定 `inconclusive`：种子 44 差一点没到 0.02）。出处：F-130。
+- **面板**：横轴 = 跨边缘聚合的**主干**参数比例（上云段 / 主干，对数刻度）；(a) 受害边缘攻击成功率（数字 = 留在边缘内的残差块数），(b) 相对完全共享的精度代价（按种子配对），点线 = 0.02 门槛。绿实线 = 主划分（隔离 0 / 1 / 2 / 4 块），灰虚线 = 旧划分（0 / 1 / 2 块，复现序列）；空心标记 = 单个种子。
+- **关键数字**（主划分，3 种子均值）：上云段占主干 100% / 25.0% / 6.3% / 0.04%（2026-11-30 更正：旧值 25.1% / 6.4% / 0.14% 把私有分类头算成了上云，F-140；横轴下限因此放到 0.02%）；受害边缘 0.996 / 0.281 / 0.046 / 0.027；精度代价 0 / 0.002 / 0.010 / 0.022。隔离 1 块比「几乎不上云」多保住的精度 0.020 / 0.022 / 0.018（预注册判定 `inconclusive`：种子 44 差一点没到 0.02）。出处：F-130。
 - **数据来源**：块数扫描组（备查：TBS，3 种子）+ 不设防对照（SNAP）+ 旧划分的三臂（备查：G6）；数据函数 `data_sharing_depth`（数 = `harness/supp_verdict.py` 的报告）。
 - **强度与注意**：预注册判定 `inconclusive` → 正文写数字、不写方向（「多保住 0.018–0.022」，不说「有意义」也不说「隔离是免费的」）。精度只在客户端本地分布上测，可能低估共享的价值（按类精度没有记录）。
-- **英文图注草稿**：*Trade-off of the sharing depth. Horizontal axis: share of parameters aggregated across edges (log scale); numbers in (a) give the residual blocks kept within each edge. (a) Attack success rate in the victim edges; (b) accuracy cost relative to full sharing, paired by seed (dotted: 0.02 threshold). Green: institution-style partition; grey dashed: earlier Dirichlet partition. Open markers are individual seeds.*
+- **英文图注草稿**：*Trade-off of the sharing depth. Horizontal axis: share of backbone parameters aggregated across edges (log scale); numbers in (a) give the residual blocks kept within each edge. (a) Attack success rate in the victim edges; (b) accuracy cost relative to full sharing, paired by seed (dotted: 0.02 threshold). Green: institution-style partition; grey dashed: earlier Dirichlet partition. Open markers are individual seeds.*
 - **改图入口**：`plot_sharing_depth`；划分的颜色线型在 `thesis_style.PARTITION`。
 
 ## 图 6.3 威胁边界：一个内鬼 — `fig6_3_threat_boundary`
