@@ -1,4 +1,4 @@
-# 论文写作规范（2026-11-30 起草，待作者确认）
+# 论文写作规范（2026-11-30 起草；第五节第 1 条「自称」已由作者确认，其余待确认）
 
 > 用途：改写和新写论文正文时的统一规则。来源是作者提供的 4 篇往届学位论文（同一课题组，考官都是 Panos Papadimitratos，2026 年 1 月），
 > 下面每条规则后面括号里注明是从哪篇、哪一页归纳出来的，方便你自己翻原文核对。
@@ -56,8 +56,27 @@ Research Questions → Research Methodology → Scope and Delimitations → Ethi
 
 ## 五、语态、时态、措辞
 
-1. **自称**：文档本身叫 **"this thesis"**（4 篇都用，各 8–53 次）；做了什么用 **"we"**（Hexu、Zainab、Hugo 都用；只有 LLM 全书避免 "we"）。
-   **不用 "this paper"**（现稿 11 处）。——【待作者确认：如果你偏好全书不用 "we"，告诉我，改成被动语态】
+1. **自称（作者 2026-11-30 确认：写法一）**
+   - **做了什么用 "we" / "our"**："we trained …"、"our partition …"。单人作者也用 "we"，这是课题组的常规写法。
+   - **论文本身叫 "this thesis"**："This thesis studies …"、"In this thesis, we …"。可以和 "we" 连用（Zainab 的写法）。
+   - **"I" / "my" 只用在致谢**（"I would like to thank …"）。正文不用。
+   - **不用 "this paper"**（现稿 11 处）。"this work" / "this study" 也统一改成 "this thesis"（现稿共 3 处），一个东西只用一个名字。
+   - **"the author(s)" 只指被引论文的作者**（"The authors of [27] …"），不能用来自称：4 篇里出现的 "the author(s)" 全部是这个用法。
+   - 依据（正文从第 1 章起、不含参考文献；2026-11-30 统计）：
+
+     | | 正文词数 | we | our | I（代词） | this thesis | 致谢 |
+     |---|---|---|---|---|---|---|
+     | Zainab | 约 1.3 万 | 75 | 9 | 几乎没有 | 49 | I / my |
+     | LLM | 约 1 万 | 0 | 1 | 0 | 25 | I / my |
+     | Hexu | 约 1.4 万 | 83 | 23 | 0 | 11 | I / my |
+     | Hugo | 约 2.9 万 | 115 | 49 | 0 | 5 | I / my |
+     | 现稿（改写前） | 约 1.5 万 | 13 | 12 | 0 | 4（+ this paper 11、this work / study 3） | 模板占位 |
+
+   - 原文例句：*"In this thesis, we explore the possibility of automating this manual process …"*（Zainab）；
+     *"Given our limited computational resources, we therefore chose not to tune batch size in this study."*（Hexu；注意它也混用了 "this study"，我们不学这一点）；
+     *"our system includes a historian database, so we created rules for SQL injections …"*（Hugo）。
+     LLM 是唯一全书不用 "we" 的一篇（"This thesis aims to …"、"The models are evaluated in half-precision …"），本文**不采用**这种写法。
+   - 被动语态仍然可以用，但只在动作的执行者不重要时用（"The models are evaluated on held-out data"），不要为了避开 "we" 而写被动句。
 2. **时态**：描述图表与结论用一般现在时（"Figure 5.3 shows"）；描述做过的实验步骤用一般过去时（"The attackers stopped poisoning after …"）。
 3. **有保留的措辞只用在真的没有直接证据的地方**；有预注册判定支持的结论直接陈述，不要层层加 "may / might / could"。
 4. 不用夸张或空泛的形容词（"significantly"只在做过显著性判断时用；不用 "crucial / remarkable / novel" 之类）。
