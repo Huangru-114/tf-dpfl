@@ -197,7 +197,7 @@ comparators, the clean set of the edge.
     Edge-shared blocks (proposed) & Cloud aggregation: last $B$ blocks stay in the edge
       & What leaves the edge (injection) & $B\in\{1,2,4\}$ & Hierarchical \\
     Pre-upload hardening (proposed) & Edge server, end of each cloud round, before upload
-      & What leaves the edge (injection) & \gls{SAU}, $\epsilon=8/255$, 75 steps & Hierarchical \\
+      & What leaves the edge (injection) & \gls{SAU}, $\epsilon_{\mathrm{SAU}}=8/255$, 75 steps & Hierarchical \\
     Statistics clustering (comparator) & Clients (adversarial training) and server (clustering)
       & What enters the edge model (source) & \gls{HDBSCAN} on uploaded \gls{BN} statistics & Flat \\
     Reference filtering (comparator) & Edge server, each edge round
@@ -272,107 +272,145 @@ while the purpose here is to limit what can cross institutional boundaries.
 \subsection{Pre-Upload Hardening}
 \label{sec:Pre-upload-hardening}
 
-At the end of every cloud round, before uploading, every edge server applies one
-round of adversarial unlearning to its edge model, using its own 500 clean images.
-The uploaded models should then carry less backdoor. The edge is the natural
-place for this step: it is trusted, it holds clean data, and it acts before the
-cloud aggregates, which satisfies D1 and D2. The step does not need to know
-which clients are malicious, or even whether the edge hosts any, which satisfies
-D3; all four edge servers apply it in the same way.
+From the first cloud round on, each edge server applies one round of adversarial
+unlearning to a copy of its edge model at the end of the cloud round, before
+uploading, using its own 500 clean images. The cloud aggregates the hardened
+copies, and the edge keeps its own model unchanged. The uploaded models should
+then carry less backdoor. The edge server is trusted, holds clean data, and acts
+before the cloud aggregates, which satisfies D1 and D2. The step does not need to
+know which clients are malicious, or even whether the edge hosts any, which
+satisfies D3. All four edge servers apply it in the same way.
 
-\textbf{Objective.}
+\textbf{Shared adversarial unlearning.}
 We use \gls{SAU}~\cite{wei2023sau}, in the implementation of
 BackdoorBench~\cite{wu2022backdoorbench}. \gls{SAU} purifies a model with a small
 clean set by unlearning \emph{shared} adversarial examples, inputs that are
 adversarial both for the model being purified and for the original model. Let
-$f_\theta$ be the edge model being hardened and $f_{\mathrm{ref}}$ a frozen copy
-of the edge model before hardening, the \emph{reference model}. Because an edge
-server aggregates only the body, it has no trained classification head of its
-own; we therefore fit a temporary linear head on the penultimate features of the
-reference model over the clean set, train it together with the body during
-hardening, and discard it afterwards. For a clean batch $(x,y)$, the inner step
-searches a perturbation $p$ with $\lVert p\rVert_\infty\le\epsilon$ that maximizes
+$f_\theta$ be the edge model being hardened and $f_{\mathrm{pre}}$ a frozen copy
+of the edge model before hardening. Because an edge server aggregates only the
+body, it has no trained classification head of its own. We therefore fit a
+temporary linear head on the penultimate features of $f_{\mathrm{pre}}$ over the
+clean set, train it together with the body during hardening, and discard it
+afterwards. For a clean batch $(x,y)$, the inner step searches a perturbation $u$
+with $\lVert u\rVert_\infty\le\epsilon_{\mathrm{SAU}}$ that maximizes
 \begin{equation}
-  \frac{\beta_1}{2}\Bigl[\ell_{\mathrm{CE}}\bigl(f_\theta(x+p),y\bigr)
-        + \ell_{\mathrm{CE}}\bigl(f_{\mathrm{ref}}(x+p),y\bigr)\Bigr]
-  - \beta_2\,\mathrm{JS}\bigl(f_\theta(x+p)\,\big\|\,f_{\mathrm{ref}}(x+p)\bigr),
+  \frac{\omega_1}{2}\Bigl[\ell_{\mathrm{CE}}\bigl(f_\theta(x+u),y\bigr)
+        + \ell_{\mathrm{CE}}\bigl(f_{\mathrm{pre}}(x+u),y\bigr)\Bigr]
+  - \omega_2\,\mathrm{JS}\bigl(f_\theta(x+u)\,\big\|\,f_{\mathrm{pre}}(x+u)\bigr),
   \label{eq:sau-inner}
 \end{equation}
 where $\ell_{\mathrm{CE}}$ is the cross-entropy and $\mathrm{JS}$ the
 Jensen--Shannon divergence. Each term is summed only over the samples on which it
-has not yet been achieved: a model whose prediction already differs from its
-clean prediction contributes no cross-entropy term, and samples that are already
+has not yet been achieved. A model whose prediction already differs from its
+clean prediction contributes no cross-entropy term. Samples that are already
 shared adversarial examples contribute no divergence term. The perturbation is
-thus pushed to fool both models and to make them agree on the wrong class. Let
-$p^\star$ be the result and
-$\hat y^{\mathrm{ref}} = \arg\max_k f_{\mathrm{ref}}(x+p^\star)_k$ the class the
-reference model assigns to the perturbed input. The outer step updates $\theta$
+thus pushed to fool both models and to make them agree on the wrong class.
+
+Let $u^\star$ be the result and
+$\hat y^{\mathrm{pre}} = \arg\max_k f_{\mathrm{pre}}(x+u^\star)_k$ the class that
+$f_{\mathrm{pre}}$ assigns to the perturbed input. The outer step updates $\theta$
 to minimize
 \begin{equation}
-  \lambda_1\,\ell_{\mathrm{CE}}\bigl(f_\theta(x),y\bigr)
-  \;-\; \lambda_3\,\log\Bigl(1 - f_\theta\bigl(x+p^\star\bigr)_{\hat y^{\mathrm{ref}}}\Bigr),
+  \lambda_{\mathrm{cl}}\,\ell_{\mathrm{CE}}\bigl(f_\theta(x),y\bigr)
+  \;-\; \lambda_{\mathrm{sh}}\,\log\Bigl(1 - f_\theta\bigl(x+u^\star\bigr)_{\hat y^{\mathrm{pre}}}\Bigr),
   \label{eq:sau-outer}
 \end{equation}
-where the second term is counted only on samples for which $p^\star$ is
-adversarial for the reference model, that is, $\hat y^{\mathrm{ref}}\neq y$ and
-$\hat y^{\mathrm{ref}}$ differs from the reference model's prediction on $x$. It
-drives the hardened model away from the wrong class that the reference model
-assigns, so that a perturbed input is either classified correctly or classified
-differently by the two models. \Cref{alg:hardening} summarizes one hardening
-step.
+where the second term is counted only on samples for which $u^\star$ is
+adversarial for $f_{\mathrm{pre}}$. This requires $\hat y^{\mathrm{pre}}\neq y$,
+and $\hat y^{\mathrm{pre}}$ must differ from the prediction of $f_{\mathrm{pre}}$
+on $x$. The term drives the hardened model away from the wrong class that
+$f_{\mathrm{pre}}$ assigns, so that a perturbed input is either classified
+correctly or classified differently by the two models. \Cref{alg:hardening}
+summarizes one hardening.
 
 \textbf{Hyperparameters.}
-We use $\epsilon=8/255$ (in pixel units, converted to the standardized input
-space), a step size equal to $\epsilon$, five steps per batch starting from
-$p=\epsilon$, $\beta_1=0.01$, $\beta_2=1$, $\lambda_1=\lambda_3=1$ (the
-BackdoorBench term for plain adversarial cross-entropy has weight zero), and
-Adam with learning rate $10^{-4}$ (AMSGrad variant). \gls{BN} layers run in
-training mode, that is, with batch statistics. One hardening step makes five
-passes over the 500 clean images in batches of 32, dropping the last incomplete
-batch, which gives 75 updates; the clean images are not augmented. Only the
-trainable variables of the body change; the head and the \gls{BN} running
-statistics of the edge model are written back unchanged. Unlike the official
-code, we keep perturbed inputs within the valid pixel range. One hardening step
-takes about 53 seconds, which increases the training wall-clock time by 116\%.
+\Cref{tab:hardening-hyper} lists the hyperparameters, which follow the
+BackdoorBench implementation. Unlike the official code, we keep perturbed inputs
+within the valid pixel range. One hardening takes about 53 seconds, which
+increases the training wall-clock time by 116\%.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hyperparameters of the pre-upload hardening.}
+  \label{tab:hardening-hyper}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}L{0.30\linewidth}L{0.62\linewidth}@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Perturbation radius $\epsilon_{\mathrm{SAU}}$ & $8/255$ (pixel units, converted to the standardized input space) \\
+    Inner step & five steps per batch; step size $\epsilon_{\mathrm{SAU}}$; start at $u=\epsilon_{\mathrm{SAU}}$ \\
+    Inner weights $\omega_1,\omega_2$ & $0.01$, $1$ \\
+    Outer weights $\lambda_{\mathrm{cl}},\lambda_{\mathrm{sh}}$ & $1$, $1$ (the BackdoorBench weight on plain adversarial cross-entropy is $0$) \\
+    Optimizer & Adam, learning rate $10^{-4}$, AMSGrad \\
+    \gls{BN} layers & training mode (batch statistics) \\
+    Data & 500 clean images, five passes, batches of 32 (last incomplete batch dropped), 75 updates in total; no augmentation \\
+    Variables changed & trainable variables of the body only; head and \gls{BN} running statistics written back unchanged \\
+    Input range & perturbed inputs kept within the valid pixel range (the official code does not) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \begin{algorithm}[t]
-  \caption{Pre-upload hardening at edge $e$, at the end of every cloud round.}
+  \caption{Pre-upload hardening at edge $e$, at the end of each cloud round, from
+  the first cloud round on.}
   \label{alg:hardening}
   \begin{algorithmic}[1]
     \REQUIRE edge body after the last edge round of the cloud round; edge clean
              set $D_e$ of 500 images
-    \STATE $f_{\mathrm{ref}} \gets$ frozen copy of the edge model
+    \STATE $f_{\mathrm{pre}} \gets$ frozen copy of the edge model
     \STATE fit a temporary linear head on the penultimate features of
-           $f_{\mathrm{ref}}$ over $D_e$
+           $f_{\mathrm{pre}}$ over $D_e$
     \FOR{pass $=1,\dots,5$}
       \FOR{each batch $(x,y)$ of 32 images of $D_e$, in shuffled order}
-        \STATE $p^\star \gets$ five signed-gradient steps on \cref{eq:sau-inner}
-               from $p=\epsilon$, each projected onto
-               $\lVert p\rVert_\infty\le\epsilon$
-        \STATE update the body and the temporary head with one Adam step on
-               \cref{eq:sau-outer}
+        \STATE $u^\star \gets$ five signed-gradient steps on the inner objective
+               from $u=\epsilon_{\mathrm{SAU}}$, each projected onto
+               $\lVert u\rVert_\infty\le\epsilon_{\mathrm{SAU}}$
+        \STATE update the body and the temporary head with one Adam step on the
+               outer objective
       \ENDFOR
     \ENDFOR
     \STATE discard the temporary head; restore the head and the \gls{BN} running
            statistics of the edge model
-    \STATE upload the hardened body to the cloud
+    \STATE upload the hardened body to the cloud; the edge keeps its own
+           unhardened model
   \end{algorithmic}
 \end{algorithm}
 
 \textbf{How the configuration was chosen.}
 We chose the configuration offline, on saved model snapshots
-(\cref{sec:offline-probes}), from 36 candidates: adversarial training with
-\gls{PGD}~\cite{madry2018towards}, \gls{TRADES}~\cite{zhang2019trades},
-\gls{SAU}, and adversarial training targeted at the class that a small
-perturbation reaches most easily, each with two \gls{BN} modes (batch statistics
-or frozen running statistics) and two budgets (one pass with five adversarial
-steps per batch, or five passes with ten; \gls{SAU} always uses five), plus clean fine-tuning as a control
-that shows how much of an effect is due to adversarial examples at all. A
-pre-registered rule (a decision rule fixed before the runs were submitted) required
-a configuration to cut the next injection into the victim edges by at least half while lowering clean accuracy by at most $0.02$. No
-candidate met both conditions, and the online runs use the candidate closest to
-them, \gls{SAU} with $\epsilon=8/255$ and the larger budget. The screening results are reported in
-\cref{sec:edge-Side-defenses}.
+(\cref{sec:offline-probes}), from the 36 candidates in
+\cref{tab:hardening-candidates}. A pre-registered rule (a decision rule fixed
+before the runs were submitted) required a configuration to cut the next
+injection into the victim edges by at least half while lowering clean accuracy by
+at most $0.02$. No candidate met both conditions. The online runs use the
+candidate that cut the injection while lowering clean accuracy the least:
+\gls{SAU} with $\epsilon_{\mathrm{SAU}}=8/255$ and the larger budget. The
+screening results are reported in \cref{sec:edge-Side-defenses}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The 36 candidates screened offline. Each variant is run with two
+  \gls{BN} modes (batch statistics or frozen running statistics) and two budgets
+  (low: one pass with five adversarial steps per batch; high: five passes with
+  ten; \gls{SAU} always uses five steps, so its two budgets differ only in the
+  number of passes).}
+  \label{tab:hardening-candidates}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}L{0.46\linewidth}L{0.30\linewidth}r@{}}
+    \toprule
+    Objective & Variants & Candidates \\
+    \midrule
+    \gls{PGD} adversarial training~\cite{madry2018towards} & $\epsilon=4/255$, $8/255$ & 8 \\
+    \gls{TRADES}~\cite{zhang2019trades} & regularization weight $1$, $6$ & 8 \\
+    \gls{SAU} (BackdoorBench) & $\epsilon_{\mathrm{SAU}}=8/255$, $51/255$ & 8 \\
+    Targeted adversarial training (class reached most easily by a small perturbation) & --- & 4 \\
+    Clean fine-tuning (control, no adversarial examples) & --- & 8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Detection-Based Comparators}
 \label{sec:Detection-based-comparators}
