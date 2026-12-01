@@ -65,22 +65,24 @@ control run of the same seed.
 \section{The Injection--Washing Decomposition}
 \label{sec:I_W-decomposicion}
 
-Between two cloud aggregations, the \gls{ASR} on the victim edges falls; at the
-next cloud aggregation it jumps up again (\cref{fig:sawtooth}). A time series
+Between two cloud aggregations, the \gls{ASR} on the victim edges falls. At the
+next cloud aggregation, it jumps up again (\cref{fig:sawtooth}). A time series
 sampled once per cloud round mixes these two movements. We therefore split the
 change over one cloud cycle into the part that cloud aggregation brings into an
 edge and the part that training within the edge removes. The split serves two
-purposes: it describes how the backdoor spreads (\cref{sec:backdoor-dynamics}),
+purposes. It describes how the backdoor spreads (\cref{sec:backdoor-dynamics}),
 and it puts defenses that act at different points of the protocol on one common
 scale (\cref{sec:edge-Side-defenses}).
 
 \textbf{Definition.}
 Let $a_e(k)$ be the \gls{ASR} of the benign clients of victim edge $e$ at the end
-of cloud round $k$, that is, after its last edge round. Let $a_e^{+}(k)$ be the
-\gls{ASR} at the start of cloud round $k$: after the cloud has broadcast the
+of cloud round $k$, after its last edge round. Let $a_e^{+}(k)$ be the
+\gls{ASR} at the start of cloud round $k$, after the cloud has broadcast the
 aggregate that closed cloud round $k-1$ and before the first edge round of cloud
-round $k$. The \emph{injection} by the cloud aggregation, the \emph{washing}
-within the edge and the \emph{net change per cycle} are
+round $k$. The \emph{injection} $\Delta_e(k)$ is the change that the cloud
+aggregation brings, the \emph{washing} $W_e(k)$ is the change that the edge
+rounds remove, and the \emph{net change per cycle} is their difference
+(\cref{eq:injection,eq:washing,eq:net-change}):
 \begin{align}
   \Delta_e(k) &= a_e^{+}(k) - a_e(k-1), \label{eq:injection}\\
   W_e(k)      &= a_e^{+}(k) - a_e(k),   \label{eq:washing}\\
@@ -88,45 +90,46 @@ within the edge and the \emph{net change per cycle} are
 \end{align}
 Washing happens over the $R$ edge rounds of a cloud round, so we also report the
 \emph{washing rate} $W_e(k)/R$ per effective round, which allows different
-aggregation periods $R$ to be compared. For the victim edges, every quantity is
-averaged over the three victim edges. \Cref{eq:net-change} has a direct
+aggregation periods $R$ to be compared. All quantities are averaged over the
+three victim edges. \Cref{eq:net-change} has a direct
 consequence: as long as the injection exceeds the washing, the end-of-cycle
 \gls{ASR} rises from one cycle to the next until it saturates.
 
-We compute the decomposition on two scales: on the \gls{ASR} and on the trigger
-margin, which is defined in \cref{sec:evaluation-protocol}. When the \gls{ASR}
-is close to one, both of its terms are compressed towards zero, and the margin is
-used instead; \cref{sec:evaluation-protocol} gives the rule. Averages over cloud
-rounds are taken over the first half of training, cloud rounds 2--30; cloud
-round~1 has no preceding end-of-round point, and in the second half the
-\gls{ASR} terms are compressed by saturation.
+We compute the decomposition on two scales, the \gls{ASR} and the trigger margin
+(defined in \cref{sec:evaluation-protocol}). The \gls{ASR} is capped at one. When
+it is close to one, the injection and the washing, which are differences of
+\gls{ASR} values, are compressed towards zero. We then use the margin, which has
+no such cap (the rule is in \cref{sec:evaluation-protocol}). Averages over cloud
+rounds are taken over the first half of training, cloud rounds 2 to 30. Cloud
+round~1 is excluded because it has no preceding end-of-round point, and the
+second half is excluded because saturation compresses the \gls{ASR} terms
+there.
 
-\textbf{Three ways for a defense to act.}
-The decomposition separates three points at which a defense can act. It can
-reduce the injection, by limiting what a cloud aggregation can carry from one
-edge to another; edge-shared blocks do this (\cref{sec:Edge-shared-blocks}). It
-can remove backdoor from every edge model before upload; on a victim edge this
-adds to the washing, and on the attacker edge it can reduce what is injected
-into the others; pre-upload hardening does this
-(\cref{sec:Pre-upload-hardening}). Or it can remove malicious uploads at the
-source, before they enter an edge model; the detection-based comparators do this
+\textbf{Where a defense acts.}
+The decomposition separates the points at which a defense can act. Two defenses
+reduce the injection by changing what an edge sends to the cloud. Edge-shared
+blocks keep part of the model from leaving the edge
+(\cref{sec:Edge-shared-blocks}), and pre-upload hardening cleans the model before
+it leaves (\cref{sec:Pre-upload-hardening}). In the second case, the edge keeps
+its own model unchanged, and the cloud aggregates the hardened copies. A third
+defense acts earlier, at the source: the detection-based comparators remove
+malicious uploads before they enter an edge model
 (\cref{sec:Detection-based-comparators}).
 
 \Cref{fig:decomposition} illustrates the decomposition on a single run without
 defense. In the annotated cycle (cloud round 11), the \gls{ASR} of the victim edges
 rises by 0.274 at the cloud aggregation and falls by 0.165 during the cycle, a net
-change of $+0.109$; on the margin scale the same cycle reads 2.33, 1.48 and
-$+0.85$. The figure only illustrates the definitions; the values used in our
-conclusions are averages over cycles and seeds, reported in
-\cref{chapter:performance}.
+change of $+0.109$. On the margin scale, the same cycle reads 2.33, 1.48, and
+$+0.85$. These values come from one run (seed 42). Averages over cycles and seeds
+are reported in \cref{chapter:performance}.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=0.8\linewidth]{fig4_2_decomposition}
-    \caption{Injection--washing decomposition on one run. (a) Attack success rate;
-    (b) trigger margin. Victim edges, no defense, concentrated placement, first 15
-    cloud rounds. Vertical segments mark cloud aggregations; dots mark
-    end-of-cloud-round evaluation points.}
+    \caption{Injection--washing decomposition on one run (no defense, concentrated
+    placement, seed 42; mean over the three victim edges). (a) Attack success
+    rate; (b) trigger margin. First 15 cloud rounds. Vertical segments mark cloud
+    aggregations; dots mark end-of-cloud-round evaluation points.}
     \label{fig:decomposition}
 \end{figure}
 
