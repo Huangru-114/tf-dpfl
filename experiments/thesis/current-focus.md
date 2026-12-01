@@ -51,7 +51,8 @@
 | 日期 | 作者手上的版本 | 内容 |
 |---|---|---|
 | 2026-11-30 | `6a9291b` | 作者最初上传的 Overleaf 源码（原样导入） |
-| 2026-11-30 | `00a1431` | 阶段 A 机械修复 + 上云比例修正后的整包（作者已用它新建 Overleaf 项目）—— **下一次修订对照用 `--since 00a1431`** |
+| 2026-11-30 | `00a1431` | 阶段 A 机械修复 + 上云比例修正后的整包（作者已用它新建 Overleaf 项目） |
+| 2026-12-01 | `ba6e44a` | 第 4 章第一稿：发了全文与对照 PDF；让作者覆盖上传 `Sections/04_methodology.tex`、`05_evaluation.tex`、`00_preamble.tex`、`00_acronyms.tex`、`main.bib`，并在 Overleaf 删掉 `Tab 1 widget.png` —— **下一次修订对照用 `--since ba6e44a`**（作者确认上传后） |
 
 ### 1.4 两个工具（都只在临时目录编译，不碰仓库源码）
 
@@ -101,7 +102,7 @@
 | `cba2cb9` | 第 4 章提纲 + `FACTCHECK.md` 第 4 章 58 条 |
 | `00a1431` | **上云比例更正**（`E/FINDINGS.md` F-140）：25.1% / 6.4% / 0.14% → 25.0% / 6.3% / 0.04%（旧算法把私有分类头算成上云）；`harness/supp_verdict.py`、判定输出（标签不变）、图 6.2、报告、逐图说明、第 3 / 4 章正文 |
 | `142ca39` | `harness/thesis_pdf.py`（全文 / 修订对照 PDF） |
-| （第二个会话） | **第 4 章正文第一稿**：`04_methodology.tex` 整章重写；第 5 章删空节 Evaluation Protocol；前言加 `\needsinput` 占位宏；8 条文献；6 个缩写；删截图；`FACTCHECK.md` 第 4 章新增 14 行；`STYLE.md` 术语表；提纲记作者回答 |
+| `ba6e44a` | **第 4 章正文第一稿**：`04_methodology.tex` 整章重写；第 5 章删空节 Evaluation Protocol；前言加 `\needsinput` 占位宏；8 条文献；6 个缩写；删截图；`FACTCHECK.md` 第 4 章新增 14 行；`STYLE.md` 术语表；提纲记作者回答 |
 
 ## 五、已知问题与待办（没有做的）
 
