@@ -3,6 +3,8 @@
 > **新会话先读本文件**，再按需读：写作规范 `STYLE.md`、第 4 章提纲 `outlines/ch4-methodology.md`、5.2 提纲 `outlines/ch5-backdoor-dynamics.md`、
 > 事实核对表 `FACTCHECK.md`。旧的总纲 `OUTLINE.md`（8 章版）与图表方案 `FIGURES.md` / `FIGURE-NOTES.md` 仍有效，但**章节结构以本文件为准**（7 章）。
 > 阶段三（实验）的交接在 `experiments/defense/edge-native/current-focus.md`，与本文件分开。
+> **4 篇参考论文**（2026-12-01 作者重新上传）：本地放在 `reference-theses/`（PDF + 带页码标记的纯文字 + README），**没有提交**——推送被自动权限检查以「敏感信息外泄」拦下（别人的论文、部分未公开发表），等作者决定。没入库时新会话要请作者再传一次，`tests/test_thesis_style_profile.py` 的原文检查会跳过。
+> 写作风格的量化标尺在 `STYLE.md` 第八节（`harness/thesis_style_profile.py` 量出来的），审稿用 `REVIEW-CHECKLIST.md`。
 > ⚠️ 用户要求：文档和回复里不用不加解释的缩写、编号、专有名词；用户偏好把前因后果讲清楚。
 > ⚠️ 用户对上一轮「直接生成成段正文」的结果很不满意（叙述方式、段落组织都差）→ **一律先出段落级提纲，作者审过才写正文**（第一节）。
 
@@ -78,6 +80,7 @@
 | 文件 | 状态 | 等作者的 |
 |---|---|---|
 | `outlines/ch4-methodology.md`（33 段，7 节） | 作者已回复（提纲开头记了回答）→ **正文第一稿已写进 `latex/Sections/04_methodology.tex`** | 作者改写 / 反馈；三项材料（正文里三个红色占位框） |
+| `REVIEW-CHECKLIST.md` + `reviews/ch4-review-1.md`（2026-12-01） | 以 4 篇参考论文为标尺的审稿检查表；第 4 章第 1 轮审稿意见（必改 5 / 应改 10 / 可改 6；正文没改） | 作者看意见，决定改哪些；**必改 M1**（上传前加固在灌入—洗掉框架里的位置与定义、代码、数据都不符）要作者拍板怎么重组 4.2 末段 |
 | `outlines/ch5-backdoor-dynamics.md`（5.2 节试点，12 段） | 已发给作者，暂停（先做第 4 章） | ① 持久性指标报不报（新算的数在 `FACTCHECK.md` 5.2-25）② margin 的定义放哪（第 4 章提纲建议放 4.6，这一问基本被它取代）③ 分不分小节 ⑤ 正文写法 |
 
 **第 4 章第一稿（2026-11-30 第二个会话）**：约 5 700 词、PDF 第 33–53 页（21 页，比提纲目标 14–18 页长；可删的候选：4.3.4 的 CCS 实现细节、4.7、偏离表的理由列）。
