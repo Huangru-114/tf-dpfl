@@ -213,45 +213,61 @@ comparators, the clean set of the edge.
 
 FedRep divides the model into a body that all clients share and a classification
 head that each client keeps~\cite{collins2021exploiting}. Edge-shared blocks keep
-the last $B$ residual blocks of the body inside the edge: they form the
-edge-shared part $\thedge$ of the parameter partition in
-\cref{eq:partition}, which is averaged within the edge in every edge round
-(\cref{eq:edge-agg}) and never uploaded to the cloud
-(\cref{tab:param-partition,fig:system-model}). In our implementation, the cloud
-aggregation restores the edge-shared part of every edge to its value before the
-aggregation, and the cloud broadcast does not overwrite it. With $B=0$ the part is
-empty and the system is the FedRep baseline. The motivation comes from the
-propagation mechanism of \cref{sec:backdoor-dynamics}: the backdoor enters a
-victim edge through cloud aggregation of the body. If part of the body no longer
-crosses the cloud, cloud aggregation can carry the backdoor only through the
-remaining part, and the last blocks of a victim edge are trained only by the
-benign clients of that edge.
+the last $B$ residual blocks of the body inside the edge. These blocks form the
+edge-shared part $\thedge$ of the parameter partition in \cref{eq:partition}. It is
+averaged within the edge in each edge round (\cref{eq:edge-agg}) and never
+uploaded to the cloud (\cref{tab:param-partition,fig:system-model}).
+
+In our implementation, the cloud aggregation restores the edge-shared part of each
+edge to its value before the aggregation. Apart from the initial model, the cloud
+broadcast does not overwrite it. With $B=0$ the part is empty and the system is
+the FedRep baseline.
+
+The motivation comes from the propagation mechanism of
+\cref{sec:backdoor-dynamics}. The backdoor enters a victim edge through cloud
+aggregation of the body. If part of the body no longer crosses the cloud, cloud
+aggregation can carry the backdoor only through the remaining part. In addition,
+the last blocks of a victim edge are trained only by the benign clients of that
+edge.
 
 \textbf{Size and cost.}
-The last residual block alone holds 75.0\% of the body. With $B=1$, the part that
-is still uploaded to the cloud has 1\,227\,712 of the 4\,903\,872 coordinates of
-the body, that is, 25.0\%; with $B=2$ it is 6.3\%; and with $B=4$ only the input
-convolution remains, 0.04\% of the body. (The counts include the \gls{BN} running
-statistics of each part.) The defense adds no computation and, with $B=1$,
-reduces the volume uploaded to the cloud by about three quarters. Its cost is that
-the cloud no longer holds a complete model: the global model contains the
-edge-shared part only at its initial value, so there is no single global model
-that could be deployed outside the participating edges. We implemented the
-defense for hierarchical FedRep with ResNet-10 only.
+The last residual block alone holds 75.0\% of the body.
+\Cref{tab:edge-shared-size} shows the part that is still uploaded to the cloud for
+$B=1$, 2, and 4. The defense adds no computation and, with $B=1$, reduces the
+volume uploaded to the cloud by about three quarters. Its cost is that the cloud no
+longer holds a complete model. The global model contains the edge-shared part only
+at its initial value, so there is no single global model that could be deployed
+outside the participating edges. We implemented the defense for hierarchical
+FedRep with ResNet-10 only.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Part of the body that is still uploaded to the cloud (out of
+  4\,903\,872 coordinates; the counts include the \gls{BN} running statistics).}
+  \label{tab:edge-shared-size}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}rrr@{}}
+    \toprule
+    $B$ & Uploaded coordinates & Share of the body \\
+    \midrule
+    1 & 1\,227\,712 & 25.0\% \\
+    2 & 307\,136 & 6.3\% \\
+    4 & 1\,984 (input convolution only) & 0.04\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \textbf{Relation to existing work.}
-Edge-shared blocks are related to, but distinct from, three lines of work.
-FeatShield~\cite{Tan2025FeatShield} lets each client keep a complete private
-feature extractor and aligns it with a global one; edge-shared blocks let part of
-the body belong to one institution, while the clients of that institution still
-pool their data through it. FLVaccin~\cite{FLVaccin2026} isolates clients
-adaptively by depth and round and rejects bodies whose validation trend
-deteriorates; edge-shared blocks are static and need no detection. Edge-level
-personalization methods in hierarchical \gls{FL} (\cref{sec:rw}) share
-parameters within an edge to improve accuracy; here the purpose is to limit what
-can cross institutional boundaries. Ordered by the granularity of isolation,
-edge-shared blocks lie between FeatShield (an extractor per client) and FedRep
-(one body shared by all).
+Edge-shared blocks are related to two recent defenses that isolate parts of the
+model, but they isolate by institution and need no detection.
+FeatShield~\cite{Tan2025FeatShield} keeps on each client a local feature extractor
+that is never aggregated, and aligns it with the global extractor.
+FLVaccin~\cite{FLVaccin2026} quarantines clients adaptively by depth and round in
+a hierarchy, and its root rejects a backbone whose validation trend deteriorates.
+Edge-shared blocks are static, and all clients of an institution still pool their
+data through the shared part. Edge-level personalization methods in hierarchical
+\gls{FL} (\cref{sec:rw}) share parameters within an edge to improve accuracy,
+while the purpose here is to limit what can cross institutional boundaries.
 
 \subsection{Pre-Upload Hardening}
 \label{sec:Pre-upload-hardening}
