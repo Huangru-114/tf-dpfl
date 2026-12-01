@@ -498,31 +498,10 @@ statistics-clustering comparator.
 \textbf{Coordinate-wise median.} The coordinate-wise
 median~\cite{yin2018byzantine} replaces the average either at the edge layer, over
 the two or three uploads of an edge round, or at the cloud layer, over the four
-edge models; it has no hyperparameters. With two or three inputs, the edge-layer
-median is not a fair test of robust aggregation: the median of two values is
-their mean. A fair version raises participation to 20\%, so that every edge
-aggregates five uploads per edge round, and compares no defense with the
-edge-layer median under dispersed placement with one edge-shared block, for 30
-cloud rounds and one seed.
-\needsinput{Has the fair edge-layer median (participation 20\%) been run on the
-cluster? If yes, the result files; the text above then stays and the result goes
-to Chapter~5. If not, this paragraph moves to the limitations.}
-
-\textbf{Weaker attacks.} To ask whether the propagation we measure is specific to
-Bad-PFL, three static attacks (\cref{sec:attack-baselines}) are connected to the
-same training pipeline: BadNets~\cite{gu2017badnets} with a $3\times3$ white square
-in the bottom-right corner, Blended~\cite{chen2017targeted} with a fixed image
-blended at $\alpha=0.2$, and DBA~\cite{xie2019dba} with four local patches of
-$1\times6$ pixels, assigned to the ten attackers in groups of 3, 3, 2 and 2 and
-evaluated with the combined 24-pixel trigger. All three poison batch by batch
-with the same per-sample Bernoulli sampling ($\rho=0.2$) as Bad-PFL, add the
-trigger after data augmentation, and share the attackers, target class and
-schedule of the Bad-PFL runs, so that only the trigger differs. We do not use the
-hundredfold scaling of updates of the original DBA, which is a separate attack
-component (model replacement).
-\needsinput{Have the static attack baselines (BadNets, Blended, DBA) been run on
-the cluster (four-round pilot and full runs)? If yes, the result files. If not,
-this paragraph moves to the limitations.}
+edge models. It has no hyperparameters. With two or three inputs, the edge-layer
+median is not a fair test of robust aggregation, because the median of two values
+is their mean. We report it as an ineffective baseline at this size
+(\cref{sec:baselines}) and did not run a version with more uploads per aggregation.
 
 % ============================================================================
 \section{Experimental Setup}
