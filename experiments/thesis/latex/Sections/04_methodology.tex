@@ -137,50 +137,52 @@ are reported in \cref{chapter:performance}.
 \section{Edge-Side Defenses}
 \label{sec:defense-design}
 
-This section first derives what an edge-side defense must satisfy
-(\cref{sec:design-requirements}). It then describes the two defenses that this
-thesis proposes, edge-shared blocks (\cref{sec:Edge-shared-blocks}) and
-pre-upload hardening (\cref{sec:Pre-upload-hardening}); the two detection-based
-defenses that we use as comparators (\cref{sec:Detection-based-comparators}); and
-the baselines (\cref{sec:defense-baselines}). \Cref{tab:defense-overview}
-summarizes all of them.
+This section derives three requirements for an edge-side defense
+(\cref{sec:design-requirements}) and describes the defenses that we evaluate
+(\cref{tab:defense-overview}): the two that this thesis proposes, the two
+detection-based comparators, and the baselines.
 
 \subsection{Design Requirements}
 \label{sec:design-requirements}
 
 The measurements of Phase~2 constrain what a defense placed at the edge can
-achieve. We state the constraints as three requirements and give for each the
-measurement it comes from.
+achieve. We state the constraints as three requirements, D1 to D3, and each
+points to the measurement that it rests on (\cref{chapter:performance}).
 
-\emph{(R1) The defense is on from the first round.}
-The benign clients of the attacker edge are compromised as soon as poisoning
-starts, at whatever stage of training it starts (\cref{sec:backdoor-dynamics}).
-There is no early period in which the model is too immature to learn the
-backdoor and no late period in which it is too stable to do so; a defense that is
-switched on only at some stage leaves the other stages open.
+\begin{enumerate}[label=\emph{D\arabic*.}, leftmargin=3.2em]
+  \item \emph{The defense is on from the first round.}
+        At each of the five starting points that we tested (effective rounds 20
+        to 180), the benign clients of the attacker edge were compromised as soon
+        as poisoning started (\cref{sec:backdoor-dynamics}). Implantation did
+        not depend on how far training had progressed. A defense that is
+        switched on only at some stage therefore leaves the other stages open.
+  \item \emph{The defense acts before cloud aggregation.}
+        The backdoor reaches the victim edges through cloud aggregation. Training
+        within an edge washes part of it out between two aggregations, but less
+        than the next aggregation brings in (\cref{sec:backdoor-dynamics}). The
+        edge server is trusted, holds clean data, and acts before the cloud
+        aggregates (\cref{sec:threat-model}).
+  \item \emph{The defense does not depend on recognizing the attacker within
+        the edge.}
+        For a single upload, the edge view gives no detection advantage over an
+        equally large random sample of all uploads (\cref{sec:observability}).
+        The strongest signal that we found, the norm of the uploaded \gls{BN}
+        statistics, separates malicious uploads. These statistics, however, do
+        not enter the model of any victim, so an adaptive attacker could change
+        them at no cost to the attack. This last point is an inference from the
+        code, and we did not test adaptive attackers.
+\end{enumerate}
+\needsinput{Ask the supervisor whether to run an experiment that tests whether an
+adaptive attacker can forge the norm of the uploaded BN statistics at no cost to
+the attack. Only the supervisor can approve it. Until then, the last two
+sentences of D3 stay as an inference.}
 
-\emph{(R2) The defense acts before cloud aggregation.}
-The backdoor reaches the victim edges through cloud aggregation, and training
-within an edge washes part of it out between two aggregations, but less than the
-next aggregation brings in (\cref{sec:backdoor-dynamics}). The last point at
-which an institution controls what leaves it, and what it accepts, is its own
-edge server before the cloud aggregates.
-
-\emph{(R3) The defense does not depend on recognizing the attacker within the
-edge.}
-For a single upload, the edge view gives no detection advantage over an
-equally large random sample of all uploads, and the strongest signal, the norm
-of the uploaded \gls{BN} statistics, can be forged at no cost
-(\cref{sec:observability}).
-
-The three requirements agree with the assumptions of \cref{sec:threat-model}:
-the edge servers are trusted, they act before the cloud aggregates, and each
-holds a secret clean set of 500 images. They favor defenses that do not try to
-decide which client is malicious, but change what an edge model carries or what
-leaves the edge. The two defenses that this thesis proposes are of this kind.
-The detection-based comparators test whether (R3) can be relaxed after all when
-the edge uses resources that Phase~2 did not use: the \gls{BN} statistics that
-come with every upload and the edge clean set.
+These requirements favor defenses that do not try to decide which client is
+malicious, but change what leaves the edge. The two defenses that this thesis
+proposes are of this kind. The detection-based comparators test whether D3 can be
+relaxed after all when the edge uses information that Phase~2 did not use: the
+uploaded \gls{BN} statistics as a whole, not only their norm, and, for one of the
+comparators, the clean set of the edge.
 
 \begin{table}[htbp]
   \centering
@@ -188,20 +190,20 @@ come with every upload and the edge clean set.
   \label{tab:defense-overview}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.17\linewidth}L{0.21\linewidth}L{0.13\linewidth}L{0.21\linewidth}L{0.15\linewidth}@{}}
+  \begin{tabular}{@{}L{0.16\linewidth}L{0.18\linewidth}L{0.20\linewidth}L{0.19\linewidth}L{0.15\linewidth}@{}}
     \toprule
-    Defense & Acts at & Term acted on & Main parameters & Setting \\
+    Defense & Acts at & Point of action & Main parameters & Setting \\
     \midrule
     Edge-shared blocks (proposed) & Cloud aggregation: last $B$ blocks stay in the edge
-      & Injection & $B\in\{1,2,4\}$ & Hierarchical \\
-    Pre-upload hardening (proposed) & Edge server, end of every cloud round, before upload
-      & Washing; attacker edge's upload & \gls{SAU}, $\epsilon=8/255$, 75 steps & Hierarchical \\
+      & What leaves the edge (injection) & $B\in\{1,2,4\}$ & Hierarchical \\
+    Pre-upload hardening (proposed) & Edge server, end of each cloud round, before upload
+      & What leaves the edge (injection) & \gls{SAU}, $\epsilon=8/255$, 75 steps & Hierarchical \\
     Statistics clustering (comparator) & Clients (adversarial training) and server (clustering)
-      & Source & \gls{HDBSCAN} on uploaded \gls{BN} statistics & Flat \\
-    Reference filtering (comparator) & Edge server, every edge round
-      & Source & Threshold from a development run & Hierarchical \\
+      & What enters the edge model (source) & \gls{HDBSCAN} on uploaded \gls{BN} statistics & Flat \\
+    Reference filtering (comparator) & Edge server, each edge round
+      & What enters the edge model (source) & Threshold from a development run & Hierarchical \\
     Coordinate-wise median (baseline) & Edge or cloud aggregation
-      & Source & None & Hierarchical \\
+      & Source (edge level); injection (cloud level) & None & Hierarchical \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -258,9 +260,9 @@ At the end of every cloud round, before uploading, every edge server applies one
 round of adversarial unlearning to its edge model, using its own 500 clean images.
 The uploaded models should then carry less backdoor. The edge is the natural
 place for this step: it is trusted, it holds clean data, and it acts before the
-cloud aggregates, which satisfies (R1) and (R2). The step does not need to know
+cloud aggregates, which satisfies D1 and D2. The step does not need to know
 which clients are malicious, or even whether the edge hosts any, which satisfies
-(R3); all four edge servers apply it in the same way.
+D3; all four edge servers apply it in the same way.
 
 \textbf{Objective.}
 We use \gls{SAU}~\cite{wei2023sau}, in the implementation of
@@ -359,7 +361,7 @@ them, \gls{SAU} with $\epsilon=8/255$ and the larger budget. The screening resul
 \subsection{Detection-Based Comparators}
 \label{sec:Detection-based-comparators}
 
-Requirement (R3) rests on Phase~2, which found no detection advantage for the
+Requirement D3 rests on Phase~2, which found no detection advantage for the
 edge in the geometry of the updates or in a functional score. The edge has two
 resources that Phase~2 did not use: the \gls{BN} running statistics that come
 with every upload (\cref{tab:param-partition}), and its clean set. The two
