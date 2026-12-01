@@ -1,4 +1,4 @@
-# 交接 —— 论文写作（2026-11-30）：**下一步 = 第 4 章 Methodology：等作者回复提纲里的材料与问题，然后写正文**
+# 交接 —— 论文写作（2026-11-30）：**第 4 章 Methodology 第一稿已写完（全部由 Claude 起草）→ 下一步 = 等作者改写 / 反馈 + 发来三项材料（占位框）**
 
 > **新会话先读本文件**，再按需读：写作规范 `STYLE.md`、第 4 章提纲 `outlines/ch4-methodology.md`、5.2 提纲 `outlines/ch5-backdoor-dynamics.md`、
 > 事实核对表 `FACTCHECK.md`。旧的总纲 `OUTLINE.md`（8 章版）与图表方案 `FIGURES.md` / `FIGURE-NOTES.md` 仍有效，但**章节结构以本文件为准**（7 章）。
@@ -10,16 +10,16 @@
 
 ## 〇、新会话开场
 
-1. **分支**：本线的全部工作在 `claude/eloquent-faraday-b9kmop`（到本交接提交为止）。`origin/main` 停在 `88647eb`（本线开始之前），**不含**这里的任何东西。
+1. **分支**：本线的全部工作在 `claude/eloquent-faraday-b9kmop`（到本交接提交为止）。`origin/main` 现在是 `e2dfe16`（作者合并了 PR #10，只到本分支的 `9c4ec06`），**不含**论文导入（`6a9291b`）之后的任何东西。
    新会话被分配了别的分支名时，先从 `origin/claude/eloquent-faraday-b9kmop` 拉，**不要从 main 分**（否则丢掉本线的工作）；
    `CLAUDE.md` 要求「叠在别的分支上」须用户明确同意 —— 开场先问用户一句。是否把这条分支合进 main 由用户定（`CLAUDE.md` 有「阶段三做完前不合并」的旧规则，但 main 之前已被快进过一次）。
 2. **环境**：2026-11-30 已存为用户的个人云环境 **`tf-dpfl`**（安装脚本自动装 XeLaTeX / biber / latexdiff / 字体，并在 `/opt/venv311` 建带 TensorFlow 的测试 venv）。
-   **这个脚本还没在全新容器上验证过**（只在本会话的容器里完整跑通）：新会话开场先 `which xelatex latexdiff` 与 `/opt/venv311/bin/python -c 'import tensorflow'`，
+   **2026-11-30 第二个会话在全新容器上验证过：脚本生效**（xelatex / latexdiff / biber / STIX 字体 / `/opt/venv311` 的 TensorFlow 2.15.1 都在）。以后新会话仍建议开场先查 `which xelatex latexdiff` 与 `/opt/venv311/bin/python -c 'import tensorflow'`，
    缺什么就按第六节手动装，并告诉用户脚本哪一步没生效。会话没跑在 `tf-dpfl` 环境上时，同样按第六节手搭（约 15 分钟）。
 3. **测试基线**（Python 3.11 venv + tensorflow-cpu 2.15.1 + wandb，`TFDPFL_PY=/opt/venv311/bin/python bash run_l1.sh`）：
    **2752 passed / 2 failed / 31 skipped / 3 xfailed**（2026-11-30 交接提交前实测；2 条 = 陷阱 #4 `test_neurotoxin_mask`，一直存在；含 `test_thesis_pdf.py` 里一次真编译的冒烟测试）。
    不装 TF 时是 2411 passed / 63 skipped / 3 xfailed（不含 `test_thesis_pdf.py`、`test_supp_verdict.py` 新加的 3 条）。
-4. **LaTeX 编译**：`python3 harness/thesis_pdf.py build --out scratch/thesis.pdf` → 88 页、0 个错误、0 个未定义文献、6 个未定义交叉引用（第五节第 1 条）。
+4. **LaTeX 编译**：`python3 harness/thesis_pdf.py build --out scratch/thesis.pdf` → 111 页、0 个错误、0 个未定义文献、3 个未定义交叉引用（第五节第 1 条；2026-11-30 第二个会话后实测，原 88 页 / 6 个）。
 
 ## 一、定下来的工作流程
 
@@ -76,10 +76,15 @@
 
 | 文件 | 状态 | 等作者的 |
 |---|---|---|
-| `outlines/ch4-methodology.md`（33 段，7 节） | 已发给作者，**作者说先完成第 4 章** | 材料 3 项、拍板 6 项（下面）；作者回过之后按 1.1 写正文 |
+| `outlines/ch4-methodology.md`（33 段，7 节） | 作者已回复（提纲开头记了回答）→ **正文第一稿已写进 `latex/Sections/04_methodology.tex`** | 作者改写 / 反馈；三项材料（正文里三个红色占位框） |
 | `outlines/ch5-backdoor-dynamics.md`（5.2 节试点，12 段） | 已发给作者，暂停（先做第 4 章） | ① 持久性指标报不报（新算的数在 `FACTCHECK.md` 5.2-25）② margin 的定义放哪（第 4 章提纲建议放 4.6，这一问基本被它取代）③ 分不分小节 ⑤ 正文写法 |
 
-**第 4 章等作者回复的**（提纲第五、六节）：
+**第 4 章第一稿（2026-11-30 第二个会话）**：约 5 700 词、PDF 第 33–53 页（21 页，比提纲目标 14–18 页长；可删的候选：4.3.4 的 CCS 实现细节、4.7、偏离表的理由列）。
+结构 = 提纲第一节 + 三处增补：4.3.1 末尾的防御一览表；4.4.1 与官方实现的对齐（`sec:alignment`）+ 10 项有意偏离表；4.5 的「划分 → 用在哪」表（`tab:split-map`）。新画竖排研究流程图（TikZ，图 4.1）；删掉截图 `Tab 1 widget.png`；第 5 章的空节 Evaluation Protocol 挪成 4.6。
+用语按第 3 章锁定：**current personalized model**（不是 evaluation personalized model，`STYLE.md` 已改）、body（不是 backbone）。
+**等作者的**：① 4.1 与 4.3.1 是论证性的段落（按作者要求也由我起草了），请重点改写；② 三个占位框：阶段一复现的数字与没复现的两处（4.4.1）、静态三种攻击是否已跑（4.3.5）、公平的边缘内中位数是否已跑（4.3.5）。
+
+**第 4 章作者回复前的问题（已全部回复，留档）**（提纲第五、六节）：
 - 材料：① 阶段一（官方代码、不分层）复现的数字或图（仓库里只记着「复现了，两处没复现」）；② 攻击基线（BadNets / Blended / DBA）在集群上跑了没有；③ 公平的边缘内中位数（参与率 0.2 的两跑包）跑了没有。
 - 拍板：① 评估口径从第 5 章挪到 4.6（建议挪）② 节的顺序保留「先设计、后设置」（建议保留）③ 要不要新画研究流程图 ④ 「协议重建的教训」放第 6 章有效性威胁 + 附录（建议）
   ⑤ 4.3.2 的截图 `Tab 1 widget.png` 换成正式示意图还是删 ⑥ 正文写法（建议 4.4–4.7 我起草、4.1 和 4.3.1 作者写）。
@@ -96,15 +101,17 @@
 | `cba2cb9` | 第 4 章提纲 + `FACTCHECK.md` 第 4 章 58 条 |
 | `00a1431` | **上云比例更正**（`E/FINDINGS.md` F-140）：25.1% / 6.4% / 0.14% → 25.0% / 6.3% / 0.04%（旧算法把私有分类头算成上云）；`harness/supp_verdict.py`、判定输出（标签不变）、图 6.2、报告、逐图说明、第 3 / 4 章正文 |
 | `142ca39` | `harness/thesis_pdf.py`（全文 / 修订对照 PDF） |
+| （第二个会话） | **第 4 章正文第一稿**：`04_methodology.tex` 整章重写；第 5 章删空节 Evaluation Protocol；前言加 `\needsinput` 占位宏；8 条文献；6 个缩写；删截图；`FACTCHECK.md` 第 4 章新增 14 行；`STYLE.md` 术语表；提纲记作者回答 |
 
 ## 五、已知问题与待办（没有做的）
 
-1. **未定义交叉引用 6 个**：5 个指向还没写的内容（`app:inconclusive`、`sec:adaptive`、`sec:alignment`、`sec:ethics`、`tab:split-map`）；
-   第 4 章开头一个空的 `\ref{}`（「?? describes the baselines」—— 指 4.3.4 检测式对照还是第 5 章 Baselines，**问过作者，还没答**）。
+1. **未定义交叉引用 3 个**（2026-11-30 第二个会话后；原 6 个）：`app:inconclusive`、`sec:adaptive`、`sec:ethics` 指向还没写的内容。
+   `sec:alignment`、`tab:split-map` 已由第 4 章提供；第 4 章开头空的 `\ref{}` 已改成指向 4.3.5 Baselines。
 2. **文献**：RaSA 的作者顺序与页码查不到（现写「Wang et al.」，DOI 10.1109/TIFS.2025.3559411，请作者在 IEEE Xplore 核对）；
    `main.bib` 里还有模板的示例条目（einstein2016、heisenberg2015 等）与 32 条从没被引用的条目；
-   第 4 章要补并核实：SAU、PGD 对抗训练（Madry）、TRADES、HDBSCAN、CCS（`E/LITERATURE.md:247` 有完整信息）、BNGuard、BackdoorBench、PFLlib（写攻击基线再补 CerP、IBA）。
-3. **现稿内容层面**：第 1 章空；题目 / 作者 / 导师 / 考官 / 学位 / 合作公司 / 致谢都是模板占位；前置部分还显示模板说明（`\engExpl` / `\sweExpl`）和 List of Listings；
+   第 4 章的 8 条已补（2026-11-30，在线核过）：SAU、Madry、TRADES、HDBSCAN、CCS、BNGuard、BackdoorBench、PFLlib。**两处没核实**：CCS 作者的名（只有姓 Cui / Wang / Chen / Wang / Fu，题目、页码 1061–1065 与 DOI 已核）；
+   BNGuard 的 MobiHoc 2025 会议身份查不到 → 按 arXiv:2509.13219 引（题目 *On the Out-of-Distribution Backdoor Attack for Federated Learning*）。请作者在 IEEE Xplore / ACM DL 核对。写攻击基线再补 CerP、IBA。
+3. **现稿内容层面**：第 3 章第 435 行的 TODO（ξ 用固定攻击者的 *current* 个性化模型）—— `E/REPORT.md` §3.6 证实是 current（新鲜）模型，可以删掉那条 TODO（第 3 章没动，等作者）；第 1 章空；题目 / 作者 / 导师 / 考官 / 学位 / 合作公司 / 致谢都是模板占位；前置部分还显示模板说明（`\engExpl` / `\sweExpl`）和 List of Listings；
    「this paper」11 处；washing / washout 混用；设置表里 "edge device"；第 4 章截图图。
 4. **分支整理**（与论文无关，作者知道）：8 条已合并的旧分支要删，但本会话推送权限只限本分支、删不了 → 作者在 GitHub 网页上删（列表见本会话记录：
    federated-learning-experiment-review-pt5j1b、exp3-topology-configs-q4m8x2、bad-pfl-attack-continue-rescd5、bad-pfl-attack-roadmap-7dt5ng、attack-pfl-orthogonalization-e3c3dd、repo-hub-refactor、serene-babbage-elJtx、old-main）；

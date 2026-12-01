@@ -98,7 +98,8 @@ Research Questions → Research Methodology → Scope and Delimitations → Ethi
 | 超出底线的量 | excess attack success rate | — |
 | 灌入 / 洗掉 / 净增量 | injection / washing / net change per cycle | washout（与 washing 二选一，现稿两个都用了） |
 | 灌入—洗掉分解 | injection–washing decomposition | — |
-| 评估用个性化模型（当前边缘主干 + 自己的分类头与批归一化统计量） | evaluation personalized model | fresh PM（内部名） |
+| 评估用个性化模型（当前边缘主干 + 自己的分类头与批归一化统计量） | current personalized model（第 3 章 `03_adversary.tex:337` 定义；2026-11-30 起按第 3 章锁定）；上次参与后的那个叫 last-trained personalized model | evaluation personalized model（旧表的写法，与第 3 章冲突）、fresh PM（内部名） |
+| 主干 / 分类头 | body / (classification) head（第 3 章用语） | backbone |
 | margin | trigger margin | — |
 | 主划分 / 组内更同质划分 / 随机分配 | institution-style partition / more homogeneous variant (λ = 0.4) / random assignment | C1、designed、equal_random（内部名） |
 | 预注册判定 | pre-registered decision rule（第 4 章方法节定义一次） | — |
