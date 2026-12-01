@@ -26,7 +26,7 @@ SEEDS = (42, 43, 44)
 def _m(*, seed=42, k=0, mpe=(10, 0, 0, 0), defense="none", layers=None, edge=(0.9, 0.5, 0.5, 0.5),
        mta=0.86, P=0.6, rounds=60, template="p2", ck_salt="", edge_ref_mode=None):
     """合成 metrics.json：每台边缘的 client_benign 全程恒定 = edge[e]，精度恒定 = mta。"""
-    run = {"seed": seed, "edge_shared_blocks": k, "malicious_per_edge": list(mpe), "defense": defense,
+    run = {"seed": seed, "edge_shared_blocks": k, "malicious_per_edge": list(mpe), "defense": defense, "arch": "resnet10_torch",
            "defense_layers": layers, "n_rounds": rounds, "alignment": {"template": template},
            "edge_ref_mode": edge_ref_mode,
            "tier_split": {"n_edge_params": 3_676_160, "n_params": 4_909_002} if k else None}
@@ -120,7 +120,7 @@ def test_d1_report_and_monotonicity_flag():
     r = V.judge_d1(k1=_seeds(k=1), k4=k4, k2=k2, k0=_seeds(k=0, edge=(1.0, 1.0, 1.0, 1.0)),
                    k1_ref=_seeds(k=1, defense="edge_ref", edge_ref_mode="observe"))
     assert r["monotone_V_k4_le_k2_le_k1"] == {"s42": True, "s43": True, "s44": False}
-    assert r["report"]["B=1"]["s42"]["cloud_fraction"] == round(1 - 3_676_160 / 4_909_002, 6)
+    assert r["report"]["B=1"]["s42"]["cloud_fraction"] == round(1_227_712 / (4_909_002 - 5_130), 6)   # 0.250356
     assert r["report"]["B=0"]["s42"]["cloud_fraction"] == 1.0
     assert r["report"]["B=1"]["s42"]["stale_acc"] == 0.89
 
@@ -285,3 +285,29 @@ def test_cli_writes_json(tmp_path):
     out = tmp_path / "v.json"
     assert V.main(["--only", "d2", "--out", str(out)]) == 0
     assert set(json.loads(out.read_text(encoding="utf-8"))) == {"preregistered", "d2"}
+
+
+def _frac(n_edge, k=1, arch="resnet10_torch"):
+    return V.cloud_fraction({"run": {"edge_shared_blocks": k, "arch": arch,
+                                     "tier_split": {"n_edge_params": n_edge, "n_params": 4_909_002}}})
+
+
+def test_cloud_fraction_is_cloud_segment_over_backbone():
+    """2026-11-30 更正（T/FACTCHECK.md 4-B1）：上云段 / 主干。数 = 仓库模型实测的上云段坐标数
+    1 227 712 / 307 136 / 1 984（B = 1 / 2 / 4），主干 = 全部 4 909 002 − 分类头 5 130。"""
+    body = 4_909_002 - 5_130
+    assert _frac(3_676_160) == 1_227_712 / body and round(_frac(3_676_160), 3) == 0.250
+    assert round(_frac(4_596_736, k=2), 3) == 0.063 and _frac(4_596_736, k=2) * body == 307_136
+    assert round(_frac(4_901_888, k=4), 4) == 0.0004 and _frac(4_901_888, k=4) * body == 1_984
+
+
+def test_cloud_fraction_old_formula_is_the_reverse_anchor():
+    """反向锚点：旧算法 1 − 边缘段 / 全部 给出报告里写过的 25.1% / 6.4% / 0.14% —— 新算法必须与它不同。"""
+    old = {k: 1 - e / 4_909_002 for k, e in ((1, 3_676_160), (2, 4_596_736), (4, 4_901_888))}
+    assert [round(old[1], 3), round(old[2], 3), round(old[4], 4)] == [0.251, 0.064, 0.0014]
+    assert all(abs(_frac(e, k=k) - old[k]) > 5e-4 for k, e in ((1, 3_676_160), (2, 4_596_736), (4, 4_901_888)))
+
+
+def test_cloud_fraction_unknown_arch_is_none():
+    assert _frac(3_676_160, arch="resnet10") is None and _frac(0, k=0, arch=None) == 1.0
+

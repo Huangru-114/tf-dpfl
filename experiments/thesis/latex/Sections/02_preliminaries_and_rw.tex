@@ -1,0 +1,312 @@
+\chapter{Preliminaries and Related Work}
+\label{chapter:preliminaries_and_related_work}
+
+This chapter provides the technical foundation and key concepts required for the reader of this thesis. Section \ref{sec:fl} introduces the basic paradigm and core concept of \gls{FL}. \Cref{sec:Hetro} discusses statistical heterogeneity and its impact on the \gls{FL} system, \cref{subsec:pfl} covers \gls{FL} algorithms optimized for heterogeneity  and \gls{PFL}, with the third type of personalization method being the model basis for this work; \cref{sec:hier} introduces the three-tier client--edge--cloud
+architecture and argues that the edge layer carries statistical, and not merely
+communication-related, significance.
+Section \ref{sec:rw} is a short review of existing related research within the scope of this thesis work, to identify the gaps and motivation for our approach.
+This chapter only describes the system under normal operation, while adversary models and related attack-defense work are left for \cref{chapter:adversary}.
+
+\section{Federated Learning}
+\label{sec:fl}
+
+With the rapid development of the \gls{IoT} and mobile computing, the amount of data generated globally every day is growing exponentially. The vast majority of the data comes from ubiquitous terminal devices like smartphones, wearable sensors, industrial controllers, and medical monitoring instruments. While these devices are continuously collecting information, which accumulates a massive amount of samples that can be used to train high-performance \gls{DL} models, much of this information is highly sensitive, like user behavior, health status, and geographic location.
+
+The centralized \gls{DL} paradigm requires the datasets to be transferred to a unified server; however, this faces three fundamental obstacles in engineering reality. The first is regulatory compliance. The EU \gls{GDPR} imposes strict conditions on the international transfer of personal data and requires a lawful basis for its processing, while regimes such as the \gls{CCPA} grant consumers rights over the collection, sale, and disclosure of their data. Both substantially raise the legal and financial cost of centralising raw user data, and violations carry significant penalties.
+
+Second, there is the bottleneck of communication bandwidth. Limited by \gls{WAN} bandwidth, continuously uploading massive amounts of raw data from terminal devices to the cloud is neither economical nor feasible from an engineering perspective. 
+
+Third, there is the issue of data sovereignty and user trust. Users are increasingly aware of their ownership of personal data, and in many scenarios in industries with sensitive data, such as sharing medical records between medical institutions and joint training of anti-fraud models between banks, data owners are unable to transfer data to third-party servers from a legal or commercial standpoint.
+
+To address these three challenges, the \gls{FL} paradigm was proposed by McMahan et al. \cite{mcmahan2017communication}, which structured a solution for these scenarios. Under \gls{FL}, each participant only shares model update information like weights or gradients trained on local data, while the original data remains on local devices. This design makes federated learning naturally compatible with practical constraints such as privacy protection, low-bandwidth communication, and data sovereignty, and has quickly become one of the most-watched research directions in the field of distributed \gls{ML}.
+
+\subsection{Problem Formulation of \gls{FL}}
+Formally,  with $K$ clients each holding a local dataset $\mathcal{D}_k$ of size $n_k$, with total dataset size $n = \sum_{k=1}^{K} n_k$. The global objective is to minimize:
+\begin{equation}\label{eq:fl-objective}
+  \min_{\mathbf{w}} F(\mathbf{w})
+  = \sum_{k=1}^{K} \frac{n_k}{n} F_k(\mathbf{w}),
+\end{equation}
+where $F_k$ is defined as the empirical loss of client $k$ on its private dataset.
+\begin{equation}\label{eq:fl-localloss}
+F_k(\mathbf{w}) = \frac{1}{n_k} \sum_{i \in \mathcal{D}_k}
+\ell(\mathbf{w}; x_i, y_i)
+\end{equation} 
+$\ell(\cdot)$ is the sample-by-sample loss function, like cross-entropy loss for classification tasks or mean squared error loss for regression tasks. With the data distribution at client $k$ as $\hat{\mathcal{P}}_k$, the objective above $F_k(\mathbf{w})$
+is equal to the minimization of the expected loss over the global mixture distribution $\hat{\mathcal{P}} = \sum_k \frac{n_k}{n}\hat{\mathcal{P}}_k$.
+\begin{equation}
+    F(\mathbf{w}) = \mathbb{E}_{(\mathbf{x},y)\sim\hat{\mathcal{P}}}\left[\ell(\mathbf{w};\mathbf{x},y)\right]
+\end{equation}
+
+\subsection{\gls{FEDAVG}}
+\textbf{\gls{FEDAVG}} is the foundational algorithm for \gls{FL} and serves as the most common baseline for subsequent algorithms in this field\cite{mcmahan2017communication}. To reduce communication cost, the selected clients do not communicate with the server every epoch. 
+
+In each communication round $t$, on the server side, the server selects a fraction of clients  $\mathcal{S}_t$ and broadcasts the current global model $\mathbf{w}^{(t)}$; On the client side, each selected client $k \in \mathcal{S}_t$  sets the received model as the initial model, and performs $E$ epochs of \gls{SGD} on its local data. For each local epoch, $\tau = 0, \dots, E-1$ the following update is performed:
+Writing $B$ for the mini-batch size, this amounts to
+$\tau_{\max} = E\lceil n_k/B\rceil$ local steps, each of the form
+\begin{equation}
+\label{eq:fedavg-local-update}
+\mathbf{w}_{k,\tau+1}^{(t)} = \mathbf{w}_{k,\tau}^{(t)}
+- \eta \nabla \tilde{F}_k\!\left(\mathbf{w}_{k,\tau}^{(t)}\right),
+\qquad \tau = 0,\dots,\tau_{\max}-1,
+\end{equation}
+where $\eta$ is the local learning rate, $\nabla \tilde{F}_k(\cdot)$ represents the stochastic gradient on local data mini-batch samples.
+The clients then send their updated models $\mathbf{w}_k^{(t+1)} = \mathbf{w}_{k,\tau_{\max}}^{(t)}$ back to the server to aggregate them via weighted averaging. The averaging weights are proportional to local dataset sizes, which are used to produce the next global model. 
+\begin{equation}
+\label{eq:fedavg-aggregation}
+\mathbf{w}^{(t+1)} = \sum_{k \in \mathcal{S}_t} \frac{n_k}{\sum_{j \in \mathcal{S}_t} n_j} \mathbf{w}_k^{(t+1)}.
+\end{equation}
+This communicate-compute-aggregate cycle repeats for a predetermined number of rounds or until a target performance is reached. 
+
+The weighted average defined in \cref{eq:fedavg-local-update,eq:fedavg-aggregation} is the only processing the server performs on the content uploaded by the client: the server cannot see the raw data nor observe the local training process, and can only see the updates themselves. This information asymmetry is not only the source of privacy in federated learning but also constitutes the entire attack surface discussed in \cref{chapter:adversary}.
+
+\section{Heterogeneity}
+\label{sec:Hetro}
+In centralized machine learning, one of the fundamental assumptions of the model optimization problem is that the data are \gls{IID}. But in \gls{FL}, each client collects data from its own local environment, reflecting different user behavior or system characteristics. Thus,  a distinguishing characteristic of \gls{FL} is that client data are typically \gls{NONIID} or statistically heterogeneous.
+Kairouz et al. \cite{kairouz2021advances} categorized the data heterogeneity in \gls{FL} into five primary forms(\ref{tab:data_heterogeneity}). They additionally note violations of independence across clients and dataset shift over time, which are outside the scope of this thesis.
+
+For a client under \gls{NONIID} conditions, its local model moves toward its own local optimum rather than the global one, causing the weighted average at the server to diverge from the true minimizer of $F(\mathbf{w})$ in each round. This effect will be amplified as the number of local epochs $E$ increases, producing the phenomenon known as \emph{client drift} and a fundamental tension between communication efficiency and convergence quality.
+
+Client drift is a consequence of heterogeneity at the optimization level, and it’s also what the algorithms in \cref{subsec:pfl} are designed to suppress. But heterogeneity has another consequence beyond this chapter , which becomes visible only once an adversary is introduced. Because benign clients optimize towards genuinely local optima, the population of honest updates will be widely dispersed, increasing the variability between benign updates, making it hard to tell whether an update is actually abnormal. This point will be explored in \cref{sec: NONIIDBAck}, and it forms the core challenge in the defense design.
+
+\begin{table}[H]
+\centering
+\caption{Types of Data Heterogeneity in Federated Learning\cite{kairouz2021advances}}
+\label{tab:data_heterogeneity}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.2cm}
+                              >{\raggedright\arraybackslash}p{3.6cm}
+                              >{\raggedright\arraybackslash}X
+                              >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Type} & \textbf{Formal Condition} & \textbf{What Varies} & \textbf{Example} \\
+\midrule
+Feature Distribution Skew (Covariate Shift)
+  & $P_i(x) \neq P_j(x)$, $P(y \mid x)$ shared
+  & Marginal feature distribution
+  & Different handwriting styles (stroke width, slant) across users \\[4pt]
+
+Label Distribution Skew (Prior Probability Shift)
+  & $P_i(y) \neq P_j(y)$, $P(x \mid y)$ shared
+  & Marginal label distribution
+  & Geo-specific labels, e.g., kangaroos only appear in Australian clients' data \\[4pt]
+
+Same Label, Different Features (Concept Drift)
+  & $P_i(x \mid y) \neq P_j(x \mid y)$, $P(y)$ shared
+  & Conditional feature distribution
+  & Images of homes or clothing vary by culture, climate, and living standards \\[4pt]
+
+Same Features, Different Label (Concept Shift)
+  & $P_i(y \mid x) \neq P_j(y \mid x)$, $P(x)$ shared
+  & Conditional label distribution
+  & Sentiment labels and next-word predictions vary by personal and regional preference \\[4pt]
+
+Quantity Skew (Unbalancedness)
+  & $|\mathcal{D}_i| \neq |\mathcal{D}_j|$
+  & Amount of local data
+  & Some clients hold orders of magnitude more training samples than others \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\section{Heterogeneity-Oriented Algorithms and Personalization}
+\label{subsec:pfl}
+
+To cope with the statistical heterogeneity challenge, numerous algorithms have been proposed. These methods can be categorized into three architectural classes based on \emph{which parameters leave the client}, since that determines both the degree of personalization achievable and the information available to a server-side defense.
+
+\textbf{Category I: Full-Parameter Standard Flow.}
+
+Methods in this category follow the same communication pattern as standard \gls{FEDAVG}: all model parameters are broadcast to selected clients, updated locally, and uploaded back to the server for aggregation. No parameters are kept permanently private, and no auxiliary local model exists outside the global one.
+
+\textbf{\gls{FedProx}} extends \gls{FEDAVG} by adding a proximal regularization term to each client's local objective~\cite{li2020federated}, each selected client solves a modified local subproblem:
+\begin{equation}\label{eq:fedprox-objective}
+  \min_{\mathbf{w}}\; F_k(\mathbf{w})
+  + \frac{\mu}{2}\left\|\mathbf{w} - \mathbf{w}^{(t)}\right\|^2,
+\end{equation}
+where $\mathbf{w}^{(t)}$ is the global model received from the server and $\mu > 0$
+is the proximal coefficient.
+This secondary penalty term prevents local solutions from straying too far from the server model, providing an implicit regularization for training under heterogeneity. The server-side aggregation method is the same as \gls{FEDAVG}. However, the proximal term only suppresses, rather than eliminates, inconsistencies between local and global optima: the local optima in the equation generally do not satisfy the first-order condition of the global objective, and the value of $\mu$ depends on a prior estimate of the level of heterogeneity.
+
+Follow-up work in the same direction includes methods like \gls{SCAFFOLD} \cite{karimireddy2020scaffold}, which introduces control variates to reduce variance, theoretically eliminating drift bias, but it doubles the communication per round and requires clients to maintain state across rounds. \gls{FedDyn} \cite{acar2021federated} dynamically modifies local objectives so that local and global optima align exactly at convergence.  \gls{FedNova} \cite{wang2020tackling} normalizes local update steps from the perspective of inconsistent objectives. These methods are not used as baselines in this paper, so we won't go into them further.
+
+All the methods described above are aiming to learn a unified global model $\mathbf{w}$ that performs well across all clients. However, in highly heterogeneous federated learning scenarios, a single global model often struggles to meet the personalized needs of all clients simultaneously: the optimal model for one client may differ fundamentally from the optimal model for another. This observation has spurred the research direction of \gls{PFL}.
+
+Instead of providing a uniform robust model for every client, the goal of \gls{PFL} is to learn a customized local model $\mathbf{w}_k$ for each client $k$ while leveraging cross-client collaborative knowledge, achieving optimal performance on the local data distribution $\hat{\mathcal{P}}_k$. 
+
+
+\textbf{Category II: \gls{PFL} method with client local auxiliary models.}
+\label{bf:cate II}
+Here each client maintains \emph{two} models: a global-shared model that participates in server aggregation, and a local private model that never leaves the client. The two models interact through regularization or meta-updates, but the private component is inaccessible to the server or other clients. Representative methods include:
+
+\textbf{\gls{pFedMe} \cite{t2020personalized}} employs the Moreau envelope to decouple the global model from the local personalized model. The local objective for client $k$ is formulated as the Moreau envelope of $f_k$ evaluated at the global model $\mathbf{w}$:
+\begin{equation}\label{eq:pfedme-envelope}
+F_k(\mathbf{w}) = \min_{\bm{\theta}_k} \left\{ f_k(\bm{\theta}_k) + \frac{\lambda}{2} \|\bm{\theta}_k - \mathbf{w}\|^2 \right\},
+\end{equation}
+where $\boldsymbol{\theta}_k$ is the client's \emph{personalized model} and $\lambda > 0$ is a regularization coefficient. In each round, the server broadcasts the global model $\mathbf{w}^{(t)}$ to selected clients. Each client sets $\mathbf{w}_{k,0}=\mathbf{w}^{(t)}$ and then alternates two operations for $R$ local rounds. It first solves the inner problem in \eqref{eq:pfedme-envelope} approximately, to a prescribed accuracy, by proximal gradient steps
+\begin{equation}\label{eq:pfedme-inner}
+\boldsymbol{\theta}_k \leftarrow \boldsymbol{\theta}_k
+- \eta_{\text{inner}} \left( \nabla f_k(\boldsymbol{\theta}_k)
++ \lambda (\boldsymbol{\theta}_k - \mathbf{w}_{k,r}) \right),
+\end{equation}
+and then moves its \emph{local} model towards the resulting personalized point,
+\begin{equation}\label{eq:pfedme-outer}
+\mathbf{w}_{k,r+1} = \mathbf{w}_{k,r}
+- \eta\lambda\left(\mathbf{w}_{k,r} - \hat{\boldsymbol{\theta}}_k\right).
+\end{equation}
+Only $\mathbf{w}_{k,R}$ is uploaded. The server then mixes the average of the received local models into the previous global model with a step size
+$\beta$:
+\begin{equation}\label{eq:pfedme-server}
+\mathbf{w}^{(t+1)} = (1-\beta)\,\mathbf{w}^{(t)}
++ \beta \frac{1}{|\mathcal{S}_t|}\sum_{k\in\mathcal{S}_t}\mathbf{w}_{k,R}.
+\end{equation}
+The personalized model $\boldsymbol{\theta}_k$ is retained locally and used for inference; it never leaves the client. \Gls{pFedMe} attains a quadratic speed-up for strongly convex objectives and a sublinear speed-up of order $2/3$ for smooth non-convex objectives, and outperforms \gls{FEDAVG} and \gls{Per-FedAvg}~\cite{fallah2020personalized} empirically.
+
+\textbf{\gls{Ditto} \cite{li2021ditto}} formulates personalization as a multi-task learning problem that simultaneously addresses fairness and robustness. Each client optimizes a personalized model $\boldsymbol{\theta}_k$ regularized toward a global model $\bar{\mathbf{w}}$ obtained via standard \gls{FEDAVG}:
+\begin{equation}
+\min_{\boldsymbol{\theta}_k} \; F_k(\boldsymbol{\theta}_k) + \frac{\lambda}{2} \|\boldsymbol{\theta}_k - \bar{\mathbf{w}}\|^2,
+\end{equation}
+where $\bar{\mathbf{w}}$ is the aggregated global model. The execution proceeds in two phases: first, standard \gls{FEDAVG} is run to obtain $\bar{\mathbf{w}}$; second, each client solves the above personalized objective locally. In practice, the two phases can be alternated iteratively, allowing the global and personalized models to influence each other. \gls{Ditto} is described as a ``lightweight personalization add-on'' that applies to both convex and non-convex objectives, and has been shown to outperform specialized fairness and robustness baselines. Critically, the personalized model $\boldsymbol{\theta}_k$ remains entirely local and is never transmitted.
+
+
+\textbf{Category III: \gls{PFL} method with private parameters or layers.}\label{subsec:pfl-cat3}
+
+In this family, the model parameters $\mathbf{w}_k$ are explicitly partitioned into shared parts $\mathbf{w}_s$ that follow the standard \gls{FEDAVG} style of training process, aggregated at the server. And private parts $\mathbf{w}_{p,k}$ that are permanently kept locally and never uploaded. The private part typically captures client-specific features, such as the classification head or batch normalization statistics.
+\begin{equation} \label{eq:class3-split}
+\mathbf{w}_S^{(t+1)} = \sum_{k\in\mathcal{S}_t}\frac{n_k}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,k}^{(t+1)},\qquad \mathbf{w}_{P,k}^{(t+1)}\ \text{Kept Locally } k.
+\end{equation}
+
+Different from Category~II, the personalization of the system is achieved by splitting a single network rather than coupling two networks via a regularization term. The difference within this class of methods is mainly about which part of the parameters is kept private, and how the two parts of the network are trained locally.
+
+\textbf{\gls{FedPer} \cite{arivazhagan2019federated}} approach employs a layered architecture of "shared base layer + personalized classification layer" to achieve 
+
+\begin{equation}
+    \min_{\mathbf{w}_S,\{\mathbf{w}_{P,k}\}}\ \sum_{k=1}^{K}\frac{n_k}{n}F_k\!\left(\mathbf{w}_S,\mathbf{w}_{P,k}\right).
+\end{equation}
+
+In every round $t$, the client receives the model base $\mathbf{w}_S^{(t)}$, then attach it to the kept model head $\mathbf{w}_{P,k}$ and performs $E$ epochs of \gls{SGD} on its dataset, jointly updates both part, but only uploads the base part $\mathbf{w}_S^{(t+1)}$. 
+
+This design is based on the idea that the lower layers of the model carry the features that can be shared across clients, while the \gls{NONIID} mainly represents the decision boundary that is connected to the head part. By keeping the head part at the client side without sharing, the contradictory decision boundaries will not be aggregated.
+
+\gls{FedPer} is architecture-agnostic, does not add local computation, and reduces uplink load according to head size. But it doesn't guarantee convergence, and the split depth needs to be tuned for each architecture and dataset. Also, because the base and head are updated jointly, under-fitted heads in early training can send noisy gradients back to the shared base.
+
+\textbf{\gls{FedRep}\cite{collins2021exploiting}} uses the same base-head model splitting method, but it replaces joint updates with alternating optimization scheduling and provides a clear explanation in terms of representation learning. The shared base is a low-dimensional representation $\phi:\mathbb{R}^d\to\mathbb{R}^{k}$($k\ll d$), where each client learns the private head $h_k$ on it, With the global optimization goal:
+\begin{equation}
+    \min_{\phi}\ \frac{1}{K}\sum_{k=1}^{K}\min_{h_k} F_k\!\left(h_k\circ\phi\right).
+\end{equation}
+
+In every round $t$, the client first freezes the received representation $\phi^{(t)}$, then performs $\tau_h$ epochs of \gls{SGD} on the head to approximately solve the inner minimization; then it freezes the updated head and updates the representations for $\tau_\phi$ epochs of \gls{SGD} on the representation. Only the updated representation $\phi^{(t+1)}$ will be uploaded.
+This alternating minimization-descent process can be proven to linearly converge to the true representations in a linear multitask setup, with a sample complexity per client of $k^2(d/K + \log k)$, while pure local training requires a complexity of order $d$. The trade-off is extra local computation.
+
+\textbf{\gls{FedBN}\cite{li2021fedbn}} declares all \gls{BN} layers as private, while the other parameters are aggregated according to \gls{FEDAVG}. The private state of the \gls{BN} layer contains both the affine parameters $\gamma_k, \beta_k$ and the running statistics $\mu_k, \sigma_k^2$, and client $k$ uses its own moments to normalize activations:  
+\begin{equation}
+    \mathrm{BN}_k(\mathbf{a}) = \gamma_k\odot\frac{\mathbf{a}-\mu_k}{\sqrt{\sigma_k^2+\epsilon}}+\beta_k.
+\end{equation}
+Its basis is that the \gls{BN} statistic is a first- and second-order summary of the local feature distribution $\hat{\mathcal{P}}_k(x)$; Averaging statistics from clients across different domains produces a set of normalization constants that do not match any client, and their activation mismatch propagates downstream layer by layer. Keeping them local is equivalent to performing an implicit feature alignment before shared weights take effect. BN parameters account for less than $1\%$ in typical \gls{CNN}, so this solution adds almost no overhead and can be stacked on top of any of the above methods.
+
+The partition in \eqref{eq:class3-split} has a consequence besides improved accuracy. The private components are refitted on the client's own clean local data in each round. Any content brought from the server to the shared components must first pass through this private component, which is continuously reshaped by local data, before reaching the final inference output. This effect will be further discussed in \cref{sec:def-pfl}.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of \gls{FL} Methods for \gls{NONIID} Data}
+\label{tab:fl_methods}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.0cm}
+                              >{\raggedright\arraybackslash}p{3.2cm}
+                              >{\raggedright\arraybackslash}X
+                              >{\raggedright\arraybackslash}X
+                              >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Category} & \textbf{Representative Methods} & \textbf{Uploaded Content} & \textbf{Extra Overhead vs. \gls{FEDAVG}} & \textbf{Main Targeted Skew} \\
+\midrule
+I. Full-Parameter Standard Flow & \gls{FedProx} & All parameters & None & Label / Quantity \\[4pt]
+
+II. Local Auxiliary Models & \gls{pFedMe}, \gls{Ditto} & All parameters of the global model & Extra local training; double memory & Label / Concept \\[4pt]
+
+III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\mathbf{w}_S$ & None \gls{FedPer} \gls{FedBN}; Extra local training \gls{FedRep} & Label (head) / Feature (\gls{BN}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hierarchical Federated Learning}
+\label{sec:hier}
+
+Communication remains one of the most significant bottlenecks in \gls{FL}. Model updates need to be repeatedly transmitted between clients and the central server, a process that often involves bandwidth-limited, high-latency, or unreliable networks.
+In many real-world engineering scenarios, communication costs dominate the overall training time, often exceeding local computation by several orders of magnitude \cite{konevcny2016federated}. Large deep learning models require the transmission of millions of parameters per round, which is extremely costly for mobile or \gls{IoT} clients with limited uplink bandwidth. Furthermore, network instability and intermittent connections can cause clients to drop out, further impacting convergence.
+
+The standard two-tier \gls{FL} architecture assumes all clients communicate directly with a single central server. However, this architecture is impractical for deployments that involve mobile, geographically distributed, or large-scale client terminals like \gls{IoT} systems. 
+
+\subsection{Client-edge-Cloud architecture}
+\label{sec:hierfavg}
+
+In these scenarios, the links between edge clients and the cloud servers may impose high latency, limited bandwidth, and significant energy costs. Consequently, transmitting models between the server and every client in each round will be a severe system bottleneck.
+
+To address this, Liu et al.\cite{liu2020client} proposed a three-tier hierarchical federated learning framework \gls{HierFAVG}, which introduces intermediate edge servers between clients and the cloud. The architecture comprises three layers:
+\begin{itemize}
+    \item \emph{Clients}, which hold local data and perform local model training;
+    \item \emph{Edge servers}, each coordinating a cluster of geographically 
+    proximate clients via low-latency \gls{LAN} links;
+    \item \emph{Cloud server}, which maintains the global model and coordinates 
+    all edge servers over the \gls{WAN}.
+\end{itemize}
+
+This topology geographically layers communication: high-frequency, low-bandwidth device updates are aggregated locally within the \gls{LAN} by edge servers, with only the edge aggregation results uploaded to the cloud server via the high-bandwidth backbone, thereby significantly reducing \gls{WAN} traffic.
+
+The training procedure operates on two nested communication loops. Denote $\mathcal{D}^{\ell}$ as the aggregated dataset under edge $l$, and $K$ as the total
+amount of local updates performed. In the inner loop, each edge server runs $k_1$ rounds of local aggregation: it broadcasts the current edge model to its assigned clients, collects their updated local models after one epoch of \gls{SGD}, and aggregates them via weighted averaging. After every $k_2$ inner rounds, the outer loop is triggered: all edge servers upload their intermediate models to the cloud, which performs a global weighted aggregation to produce the updated global model and redistributes it back to the edge servers. This two-level aggregation schedule is summarized as:
+
+\begin{equation}
+\mathbf{w}_i^{\ell}(k) =
+\begin{cases}
+\mathbf{w}_i^{\ell}(k-1) - \eta_t \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)
+& k \mid \kappa_1 \neq 0 \\[10pt]
+\dfrac{\displaystyle\sum_{i \in \mathcal{C}^{\ell}} |\mathcal{D}_i^{\ell}|
+\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
+{|\mathcal{D}^{\ell}|}
+& k \mid \kappa_1 = 0,\; k \mid \kappa_1\kappa_2 \neq 0 \\[10pt]
+\dfrac{\displaystyle\sum_{i=1}^{N} |\mathcal{D}_i^{\ell}|
+\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
+{|\mathcal{D}|}
+& k \mid \kappa_1\kappa_2 = 0
+\end{cases}
+\end{equation}
+
+\subsection{The Edge Layer as a Statistical Structure}
+
+Although it is almost always treated as purely a communication optimization in existing work, the edge layer's role is to reduce expensive wide-area network rounds. But edge partitioning also brings a statistical property. The client groups managed by edge servers are usually not divided randomly, but are determined by physical deployment: mobile devices covered by the same base station, \gls{IoT} nodes within the same campus, or medical institutions in the same area. These clients are geographically, environmentally, or organizationally adjacent, and therefore their data distribution is closer to each other than to the overall client population. Formally, if measured by some distribution distance $d(\cdot,\cdot)$ metric, there is usually 
+
+\begin{equation}\label{eq:edge-homogeneity}
+\mathbb{E}_{i,j\in\mathcal{C}^{\ell}}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right]\ \ll\ \mathbb{E}_{i,j\in[K]}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right].
+\end{equation}
+
+In other words, edge clusters define an intermediate distribution layer that’s neither global nor single-client, where the remaining heterogeneity under an edge server is much lower than the global heterogeneity.
+Therefore, using the same detector at the edge yields a higher signal-to-noise ratio than using it in the cloud. Hence, the edge layer is not only a relay point for communication but also a naturally suitable location for anomaly detection. This premise underpins the defense method proposed in this paper. As for how well \cref{eq:edge-homogeneity} holds under the partitioning scheme in this study, it will be evaluated through empirical measurements in \cref{chapter:adversary}.
+
+\section{Related Work}
+
+\label{sec:rw}
+
+Research in the field of federated learning can be traced along three main lines: optimization convergence under statistical heterogeneity, scalability of system architecture, and the integration of privacy protection mechanisms.
+
+\textbf{Heterogeneity-Oriented Optimization Algorithms.}
+
+\gls{FEDAVG} \cite{mcmahan2017communication} laid the foundation for the multi-round local update paradigm, but its convergence defects under non-independent and identically distributed data spurred a series of improvement works. \gls{FedProx} \cite{li2020federated} mitigates client drift through proximal constraints, but its regularization coefficients depend on prior estimates of the degree of heterogeneity. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} achieves variance reduction using the control variable method, theoretically eliminating drift bias, at the cost of doubling the communication load. \gls{FedDyn} \cite{acar2021federated} achieves global stationary alignment while maintaining constant communication overhead through dynamic gradient memory, but its robustness to differential privacy noise is unverified. \gls{FedNova} \cite{wang2020tackling} normalizes the number of local update steps from the perspective of goal inconsistency, providing another approach to alleviate heterogeneity.
+
+\textbf{Personalized Federated Learning.} 
+
+When data distributions are extremely diverse, a single global model struggles to meet the personalized needs of all clients. \gls{Per-FedAvg} \cite{fallah2020personalized} introduces a meta-learning paradigm to learn an initialization model that is easily adapted locally; \gls{pFedMe} \cite{t2020personalized} decouples global consensus and personalized fine-tuning through Moreau envelopes. At the system architecture level.
+
+
+\textbf{Hierarchical Federated Learning.}
+
+\gls{HierFAVG} \cite{liu2020client} pioneered the construction of a client-edge-cloud three-layer topology to reduce \gls{WAN} communication overhead. Subsequent work has extended this architecture from the perspectives of clustering and personalized hierarchical learning, but privacy protection has never been considered as a primary design constraint. Later, some works integrated this hierarchical structure and \gls{PFL}.
+
+\gls{Hier-pFedMe} \cite{liu2025hier} extended the \gls{PFL} method \gls{pFedMe} into the \gls{HierFAVG} style architecture. \gls{Hier-pFedMe} builds a three-level nested optimization problem based on the Moreau envelope, optimizing personalized models, edge models, and the global model separately. Experiments on heterogeneous datasets show that \gls{Hier-pFedMe} significantly outperforms several existing \gls{PFL} baselines in accuracy, proving its effectiveness in handling data heterogeneity and large-scale participants.
+
+\gls{PHE-FL} \cite{lee2026personalizing} addresses the issue of data heterogeneity at the edge layer in three-tier federated learning. With an edge personalization approach proposed, different edge servers have their own optimization objectives in practical deployments. This method constructs a cloud aggregation model excluding itself for each edge individually and uses a dynamic parameter to adaptively weight and merge the edge aggregation model with this cloud aggregation model based on the accuracy of the edge validation set, thereby generating a personalized edge model. Meanwhile, a dedicated test set is deployed at the edge to accurately reflect the data distribution of each edge. Experiments demonstrate that  \gls{PHE-FL} achieves higher accuracy with less fluctuation under various \gls{NONIID} scenarios at the edge compared to existing hierarchical federated learning methods, validating its effectiveness and robustness.
+
+\gls{Hier-pFedMe} and \gls{PHE-FL} indicate that hierarchical topology and personalization are no longer studied in isolation. However, what these works have in common is the role they assign to the edge layer: the edge layer is treated as an optimization tool. \gls{Hier-pFedMe} uses it as an intermediate layer in nested Moreau envelope formulas, while \gls{PHE-FL} uses it as a unit for interpolation between personalized models and cloud aggregation. In both cases, the existence of edges is meant to improve accuracy under heterogeneity, and their value is correspondingly measured accordingly.
+
+This led to two consequences. First, personalization under this combined setup has so far been achieved through auxiliary models or edge model interpolation, rather than the parameter partitioning method described in \cref{subsec:pfl-cat3}, although parameter partitioning is the variant that permanently keeps some networks outside the aggregation path. Second, and more fundamentally, all results reported in this direction are obtained on the premise that all parties comply with the agreement. The edge layer is analyzed as the place where computation takes place, yet it has never been regarded as a viewpoint observable by the system; And the statistical features that make it useful for personalization that clients connected to the same edge are closer to each other than the overall population have not been used for any purpose other than accuracy. This leaves a gap: the statistical property that clients under the same edge are more similar could also benefit security, yet it remains unexploited.
+
+

@@ -641,7 +641,8 @@ def plot_sharing_depth(d: dict):
                     ax.annotate(f"{k}", (x, y), xytext=(-4, 5), textcoords="offset points", ha="right",
                                 fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"])
         ax.set_xscale("log")
-        ax.set_xlim(7e-4, 1.6)
+        # 2026-11-30：上云比例改为「上云段 / 主干」后 B = 4 落在 0.04%（旧算法 0.14%）→ 横轴下限放到 0.02%
+        ax.set_xlim(2e-4, 1.6)
         ax.xaxis.set_major_locator(mticker.FixedLocator([1e-3, 1e-2, 1e-1, 1.0]))
         ax.xaxis.set_major_formatter(mticker.FixedFormatter(["0.1%", "1%", "10%", "100%"]))
         ax.xaxis.set_minor_locator(mticker.NullLocator())
@@ -650,7 +651,7 @@ def plot_sharing_depth(d: dict):
     TS.threshold(axes[0][1], 0.02, text="accuracy-cost threshold")
     axes[0][0].annotate("numbers: residual blocks\nkept within each edge", (0.04, 0.80), xycoords="axes fraction",
                         fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"])
-    fig.supxlabel("share of parameters aggregated across edges (log scale)", fontsize=TS.FS)
+    fig.supxlabel("share of backbone parameters aggregated across edges (log scale)", fontsize=TS.FS)
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles[::-1], labels[::-1], loc="outside upper center", ncol=2, fontsize=TS.FS_SMALL)
     for i, ax in enumerate(axes[0]):

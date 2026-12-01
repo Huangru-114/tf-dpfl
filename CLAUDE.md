@@ -599,6 +599,11 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
   - **公平的边缘内中位数 MEDF**（2026-11-24 深夜；D-142 / F-139 / 预注册 N-017，用户 11-24 确认）：MED 的边缘层中位数每次边缘聚合只有 2–3 个上传（参与率 0.1 × 25 端；2 个数的中位数 = 平均）→ 不是公平检验。
     MEDF = 参与率 0.2（每次 5 个上传）× 分散 × B=1 × 30 云轮 × {不设防, 边缘层中位数} × s42，`medf-prereg` 已放行；判定 `harness/medf_verdict.py`，守卫 `tests/test_medf_verdict.py` + `test_edge_native_registry.py`。
     ⚠ `defense.edge_harden` + `edge_shared_blocks > 0` 现在**不被拒绝**，但加固洗过的边缘段会被 `aggregate_edges` 丢掉（只加固了上云段）—— 要做这个组合先改语义 / 校验。
+  - **论文写作线**（2026-11-30 起；**交接 `experiments/thesis/current-focus.md`，新会话先读它**）：作者的 Overleaf 源码已导入 `experiments/thesis/latex/`（KTH 模板，XeLaTeX）。
+    7 章 = 课题组 6 章骨架 + Discussion；写作规范 `experiments/thesis/STYLE.md`（从作者给的 4 篇往届论文归纳；自称 "we" + "this thesis"）；
+    事实核对表 `experiments/thesis/FACTCHECK.md`（正文每个数字 → 仓库出处）；段落级提纲在 `experiments/thesis/outlines/`（**先提纲、作者审过才写正文**）。
+    工具：`harness/thesis_pdf.py build|diff`（全文 / 修订对照 PDF，发给作者看）、`harness/thesis_export.py`（Overleaf 导入包）。作者的 Overleaf 没有 Git 同步 → 每轮发改过的文件让作者覆盖上传。
+    上云比例更正（F-140）：隔离 B = 1 / 2 / 4 块时上云段占主干 **25.0% / 6.3% / 0.04%**（旧稿 25.1% / 6.4% / 0.14% 把私有分类头算成了上云；`harness/supp_verdict.py` 已改）。
 
 **留了接口但没有实现的**（不要以为它们能用）：
 - 主动防御（需要客户端配合的防御）：接口齐了（`BaseDefense.layers` /

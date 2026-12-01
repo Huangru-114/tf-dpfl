@@ -1,0 +1,178 @@
+\chapter{Performance Evaluation}
+\label{chapter:performance}
+
+
+
+% The evaluation protocol moved to Chapter 4 (Section "Evaluation Protocol and Metrics", label sec:evaluation-protocol).
+
+
+\section{Backdoor Dynamics}
+\label{sec:backdoor-dynamics}
+
+
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig5_1_floor}
+    \caption{Trigger floor. (a) The main partition uses all benign clients; poisoned (black solid line) and unpoisoned (gray dashed line, i.e., the floor), with the dotted line indicating the 0.3 criterion; (b) the floor of each edge device versus the target-class proportion of that edge (logarithmic x-axis, across partitions and seeds). Floor 0.04–0.10; single edge device 0.001–0.20. Pre-registered, 3 seeds.}
+    \label{fig:floor}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig5_3_sawtooth}
+    \caption{Sawtooth within a cloud period. (a) Full trajectory with one cloud aggregation every 10 edge rounds: blue is the victim edge, rising in a sawtooth pattern from about 0.05 to about 0.95; orange is the benign side of the attacker's edge, diluted at each cloud aggregation and then climbing back to about 1.0. (b)(c) Phase profiles within one cloud period (averaged over the first half), attack success rate and margin, with three lines for \(R=5\) / 10 / 20; the three lines cover different training phases, so their heights cannot be compared directly.}
+    \label{fig:sawtooth}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig5_4_decay}
+    \caption{Decay after the attacker leaves. (a) In the hierarchical setting, the victim edge (blue) and the benign side of the attacker's edge (orange); the gray dashed line is the floor; (b)(c) attack success rate and margin for all benign clients, hierarchical (black solid line) versus non-hierarchical (gray dashed line); the x-axis is the number of effective rounds after the attacker stops.}
+    \label{fig:decay}
+\end{figure}
+\section{Observability of backdoor}
+\label{sec:observability}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig5_5_observability}
+    \caption{Observability from the edge perspective. (a) Area under the curve for each detection metric (weight-update norm, cosine with all other updates, cosine with same-edge updates, functional score, batch-normalization statistics): filled markers denote the edge view, hollow circles the global view, marker shape indicates seed, and the dotted line is 0.7; (b) receiver operating characteristic (ROC) curves for the weight-update norm, with the edge view (solid line) and the global view (dashed line) almost overlapping. Norm: edge 0.87 / 0.74 / 0.74, global 0.85 / 0.71 / 0.74; cosine and functional score 0.51–0.62; batch-normalization statistics 0.905.}
+    \label{fig:observability}
+\end{figure}
+
+
+\section{Edge-Side Defenses}
+\label{sec:edge-Side-defenses}
+
+Under the main partition in \cref{sec:data-partition}, when the attacker is centralized, \(B=1\) reduces the attack success rate on the victim edge from 0.996 to 0.281, while accuracy changes from 0.868 to 0.867, as shown in \cref{tab:trigger_construction_victim_edge_asr}. Under the intra-group homogeneous partition, the results are similar: the attack success rate decreases from 0.911 to 0.302. After the main partition is enabled, the attack success rate on the victim edge varies considerably across the three seeds, namely 0.331, 0.197, and 0.315; its curve also rebounds in the final segment to about 0.35, so it cannot be regarded as having been fully suppressed, as shown in \cref{fig:edge-shared-block}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_1_edge_shared_block}
+    \caption{Training trajectories of the edge-level shared block, shown in four panels. The two rows correspond to two partitions (main / intra-group homogeneous), and the two columns correspond to the victim edge and the benign side of the attacker's edge; the gray solid line is the undefended setting, where the victim edge rises to 0.8–1.0 between effective rounds 50–100, and the green dashed line is the edge-level shared block, where the victim edge stays at 0.1–0.35; in the right column, both lines are close to 1.0.}
+    \label{fig:edge-shared-block}
+\end{figure}
+
+\Cref{tab:comparison_B_values} compares \(B\in\{0,1,2\}\). Paired by seed, \(B=1\) reduces the victim-edge attack success rate by \(0.527/0.488/0.557\) (mean \(0.524\), confidence interval \([0.488,0.557]\)), and \(B=2\) reduces it by \(0.733/0.540/0.918\) (mean \(0.730\), confidence interval \([0.540,0.918]\)). The accuracy cost on the evaluation personalized model is at most \(0.007\) for \(B=1\) and at most \(0.020\) for \(B=2\) (the worst seed is \(0.0197\), right at the threshold). For each percentage point of accuracy lost, \(B=1\) yields a reduction in attack success rate of about \(0.82\), and \(B=2\) about \(0.43\).
+
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\caption{Comparison of \(B\in\{0,1,2\}\).}
+\label{tab:comparison_B_values}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\(B\) & \shortstack{Benign side of attacker's edge\\(ASR; seed 1/2/3)} & \shortstack{Victim edge\\(ASR)} & \shortstack{Accuracy\\(evaluation personalized model)} & \shortstack{Accuracy\\(client's previous personalized model)} \\
+\midrule
+\(B=0\) & 0.978 / 0.970 / 1.000 & 0.794 / 0.657 / 0.995 & 0.868 / 0.873 / 0.875 & 0.907 / 0.906 / 0.913 \\
+\(B=1\) & 0.995 / 0.956 / 1.000 & 0.267 / 0.169 / 0.438 & 0.861 / 0.866 / 0.870 & 0.895 / 0.895 / 0.900 \\
+\(B=2\) & 0.999 / 0.918 / 1.000 & 0.061 / 0.117 / 0.078 & 0.849 / 0.853 / 0.863 & 0.878 / 0.878 / 0.887 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+Using a pre-registered white-box probe to examine the question of where the residual backdoor on the victim edge comes from. On the snapshot at cloud round 60, for each victim client, we re-solve \(\xi\) (the white-box trigger) on its own personalized model used for evaluation, and compare it with the evaluation trigger adopted in the main column (i.e., \(\xi\) solved on the attacker's model) in a client-paired manner (Table 5.10). If the backdoor had already been propagated to the victim edge via cloud aggregation, and only the perturbation solved on the attacker's model failed to transfer, then the white-box trigger should be markedly stronger. The empirical results are exactly the opposite: the white-box trigger's attack success rate is slightly lower (differences of \(-0.072\), \(-0.011\), and \(-0.068\), all with absolute values less than 0.10), so it is judged as “backdoor not propagated in.” This rules out the explanation that “the backdoor already exists and only trigger transfer failed”; the residual on the victim edge is exactly the portion of the backdoor that was actually propagated in, consistent with the judgment that “the last block not going to the cloud intercepts cross-edge propagation.” It should be noted that this probe covers only cloud round 60, centralized trigger placement, and single-step white-box perturbation, and the scope of the conclusion is limited accordingly.
+
+% Requires \usepackage{booktabs}
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\caption{Trigger construction and victim-edge attack success rate.}
+\label{tab:trigger_construction_victim_edge_asr}
+\begin{tabular}{@{}p{0.60\linewidth}p{0.34\linewidth}@{}}
+\toprule
+Trigger construction & Victim-edge attack success rate (seed 1 / 2 / 3) \\
+\midrule
+Evaluation trigger (main column: \(\xi\) solved on the attacker model + generator perturbation) & 0.401 / 0.272 / 0.410 \\
+White-box trigger (\(\xi\) solved on the victim's own model + generator perturbation) & 0.329 / 0.261 / 0.342 \\
+Generator perturbation \(\delta\) only & 0.243 / 0.218 / 0.207 \\
+\(\xi\) only (victim model / attacker model) & 0.122 / 0.107 / 0.170; 0.114 / 0.086 / 0.160 \\
+No trigger & 0.016 / 0.015 / 0.024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_1b_whitebox_transfer}
+    \caption{Where does the residual on the victim edge come from? Rows correspond to six trigger constructions: (a) attack success rate on the victim edge; (b) trigger margin. Gray denotes undefended, and green denotes the edge-level shared block.}
+    \label{fig:whitebox-transfer}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_3_threat_boundary}
+    \caption{Enter Caption}
+    \label{fig:threat-boundary}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_2_sharing_depth}
+    \caption{Enter Caption}
+    \label{fig:sharing-depth}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_4_hardening}
+    \caption{Enter Caption}
+    \label{fig:hardening}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_5_flat_clustering}
+    \caption{Enter Caption}
+    \label{fig:flat-clustering}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_6_reference_scoring}
+    \caption{Enter Caption}
+    \label{fig:reference-scoring}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_7_filtering_feedback}
+    \caption{Enter Caption}
+    \label{fig:filtering-feedback}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_7b_shift_vs_strength}
+    \caption{Enter Caption}
+    \label{fig:shift-vs-strength}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_8_benign_misjudgement}
+    \caption{Enter Caption}
+    \label{fig:benign-misjudgement}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_9_comparison}
+    \caption{Enter Caption}
+    \label{fig:comparison}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{fig6_10_injection_washing}
+    \caption{Enter Caption}
+    \label{fig:injection-washing}
+\end{figure}
+\section{Baselines}
+\label{sec:baselines}

@@ -1,5 +1,7 @@
 # 交接 —— 阶段三（edge 原生防御）· 2026-11-24 深夜（二）：**边缘内中位数的公平检验 MEDF 已登记、预注册 N-017 已确认、已放行，等集群交作业**，见〇·MEDF；攻击基线（ATKP）的集群步骤不变，见〇·攻击基线·接线完成
 
+> **2026-11-30：论文写作另有交接 `experiments/thesis/current-focus.md`**（作者的 LaTeX 已入库、写作规范、提纲、事实核对表）；本文件只管阶段三的实验。
+
 > 过程与数字：本目录 `FINDINGS.md`（到 F-139；预注册 N-008 … N-016 都已生效，N-017 已确认）与 `DECISIONS.md`（到 D-142）。
 > 阶段性总结报告：本目录 `REPORT.md`（11-24 更新：实验设定与超参数、全部结果图与说明、上传前加固 / CCS / 方向 2 / 共享块与补充实验 / 中位数 / 攻击基线、实验组总表、术语表；**还没写进 MEDF**）；文献：`LITERATURE.md` 第 3 部分（11-17 新颖性核查 + 三篇全文读数）。
 > ⚠️ 阶段三的实验全部做完之前，不要把分支合并到 main（用户 2026-10-10）。分支 `claude/eloquent-faraday-b9kmop`。
@@ -145,7 +147,7 @@ sub MEDF__mix-ctrl+edge__pack-k2-s42 MEDF__ctrl-t1-distributed__s42 MEDF__edge-t
 - **并行**：动态攻击（CerP / Bad-PFL）会被强制 `n_workers=1`（`main.py` 构造客户端之前）；静态钩子不求梯度，可以照 base 的 4 线程跑 —— 但要在 GPU 短作业里确认确定性（同配置跑两次，前几轮 `[Checksum]` 逐位相同）。
 
 ### (e) 后面几档的现状
-- **IBA**：主线没有。草稿只在分支 `origin/claude/iba-attack-integration-vt3jjm`（2026-09-03 / 04，早于 P2 口径与攻击时间窗；与本分支**没有共同历史，不能合并**）：
+- **IBA**：主线没有。草稿只在分支 `origin/claude/iba-attack-integration-vt3jjm`（2026-09-03 / 04，早于 P2 口径与攻击时间窗；与本分支有共同祖先 `cf40b13`（2026-08-26），但落后约 225 个提交 —— 当时说「没有共同历史」是浅克隆造成的误判，2026-11-30 更正；结论「不合并、照官方代码重写」不变）：
   `fedavg/client/client_iba.py`（196 行）、`tests/test_iba_trigger.py`、`experiments/attack/iba/`。用 `git show origin/claude/iba-attack-integration-vt3jjm:<路径>` 读，照官方代码重写成 mixin（读每轮重洗的取数路径）。
 - **自适应攻击者最小版**：知道最后一块不上云的 Bad-PFL 攻击者 —— 投毒训练时把最后一块（`fedavg/utils/tier_split.py` 给出的边缘段索引）的梯度置零，生成器照常。集中 × B=1 × 3 种子。
   闸 = 被攻陷边缘良性端 ≥ 0.5（否则「攻击本身植不进去」，不能读成 B=1 守住了）；判定量与规则（`b1_breached` / `b1_holds`）见 PREREG-v2 第七节。
