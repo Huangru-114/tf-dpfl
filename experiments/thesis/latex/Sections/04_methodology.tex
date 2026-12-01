@@ -1,58 +1,29 @@
 \chapter{Methodology}
 \label{chapter:methodology}
 
-\Cref{chapter:adversary} fixed the system that this thesis studies, a cloud
-server, four edge servers that each stand for one institution, and 100 clients
-that train FedRep personalized models, together with the Bad-PFL adversary that
-attacks it. This chapter describes how we study that system.
-\Cref{sec:research-approach} sets out the research approach: the three phases of
-the work, the pre-registered decision rules that turn measurements into
-conclusions, how we grade the strength of the evidence, and how runs are made
-reproducible. \Cref{sec:I_W-decomposicion} introduces the injection--washing
-decomposition, the analysis tool that the later chapters use both to describe
-the spread of the backdoor and to compare defenses.
-\Cref{sec:defense-design} derives three requirements for an edge-side defense
-and describes the two defenses we propose, the two detection-based defenses we
-compare them with, and the baselines. \Cref{sec:experimental-setup} gives the
-implementation and the hyperparameters, including where and why we deviate from
-the official Bad-PFL code; \cref{sec:data-partition} describes the data
-partitions; \cref{sec:evaluation-protocol} defines how models are evaluated and
-which metrics are reported; and \cref{sec:offline-probes} describes the offline
-probes that we run on saved model snapshots. The results are reported in
-\cref{chapter:performance}.
+\Cref{chapter:adversary} fixed the system under study: a cloud server, four edge
+servers that each stand for one institution, and 100 clients that train FedRep
+personalized models, attacked by the Bad-PFL adversary. This chapter describes how
+we study that system. \Cref{sec:research-approach} presents the research approach,
+\cref{sec:I_W-decomposicion} the injection--washing decomposition, and
+\cref{sec:defense-design} the defenses that we design and compare.
+\Crefrange{sec:experimental-setup}{sec:offline-probes} describe the experimental
+setup, the data partitions, the evaluation protocol, and the offline probes. The
+results follow in \cref{chapter:performance}.
 
 % ============================================================================
 \section{Research Approach}
 \label{sec:research-approach}
 
-This thesis is a quantitative, experimental study. It asks three research
-questions:
-\begin{enumerate}[label=RQ\arabic*., leftmargin=3.2em]
-  \item How is an optimized personalized backdoor implanted in, spread across,
-        and lost from a three-tier client--edge--cloud personalized \gls{FL}
-        system?
-  \item What can an edge server observe about the backdoor, and when can it
-        intervene?
-  \item Which edge-side defenses limit the spread of the backdoor, under which
-        conditions, and at what cost?
-\end{enumerate}
-
 \textbf{Three phases.}
-The work proceeded in three phases, each of which answers a different question
-(\cref{fig:research-process}). Phase~1 was a validity check: before moving to a
-hierarchy, we ran the official Bad-PFL code in the flat (two-tier) setting of the
-original paper to confirm that the attack behaves as reported
-(\cref{sec:alignment}). Phase~2 reimplemented the attack and hierarchical FedRep
-in TensorFlow and measured, in the three-tier system, how the backdoor is
-implanted, how it spreads to other edges, how it decays after the attackers
-leave, and what an edge server can observe about it. These measurements answer
-RQ1 and RQ2 (\cref{sec:backdoor-dynamics,sec:observability}). Phase~3 turned the
-findings of Phase~2 into design requirements (\cref{sec:design-requirements})
-and evaluated edge-side defenses in the same system, which answers RQ3
-(\cref{sec:edge-Side-defenses}). Within each experiment group only one factor is
-changed with respect to its control, all other settings are generated from a
-common template, and arms are compared seed by seed: a defense run with seed $s$
-is compared with the control run with the same seed $s$.
+\Cref{fig:research-process} shows the three phases of the work. Phase~1 confirmed,
+with the official Bad-PFL code in the flat (two-tier) setting of the original
+paper, that the attack behaves as reported (\cref{sec:alignment}). The findings of
+Phase~2 (\cref{sec:backdoor-dynamics,sec:observability}) became the design
+requirements of Phase~3 (\cref{sec:design-requirements}), in which we evaluate
+the defenses (\cref{sec:edge-Side-defenses}). Within each experiment group, only
+one factor differs from its control, and a defense run is compared with the
+control run of the same seed.
 
 \begin{figure}[htbp]
   \centering
@@ -89,52 +60,6 @@ is compared with the control run with the same seed $s$.
   of Phase~2 become the design requirements of Phase~3.}
   \label{fig:research-process}
 \end{figure}
-
-\textbf{Pre-registered decision rules.}
-Each main question of Phases~2 and~3 is answered by a \emph{pre-registered
-decision rule}. Before the runs that answer a question were submitted, we wrote
-down which quantity is read, the threshold of every outcome and the label that
-each outcome receives, committed the rule to the version-control repository, and
-implemented it as a script that reads the result files and prints a label. Apart
-from the substantive outcomes (for example, that a defense protects the victim
-edges, or that it has no effect), a rule can return two further labels: that
-there are too few seeds to decide, and that the rule leaves the decision open;
-such a decision is then made and justified explicitly in the text. About 15 such rules are used in this thesis: five in Phase~2
-(the trigger floor, whether implantation is gated by convergence, an early test
-of edge-shared blocks, the decay of the backdoor together with its flat control,
-and the sawtooth within a cloud cycle) and ten in Phase~3. We use them because
-of a risk that is specific to this thesis: effects are small, each arm has three
-seeds, and a threshold chosen after seeing the data could easily turn noise into
-a conclusion. Three departures from this procedure are reported where the
-corresponding result appears. For the early edge-shared-blocks test, the rule
-preceded the data but the script that applies it was written afterwards; for the
-sawtooth experiment, the script was written after the first two seeds had
-returned and before the third; and one reading of the implantation experiment
-was formulated after the data had been seen. Readings that no rule covers are
-called \emph{exploratory} and are written as descriptions, not as conclusions.
-
-\textbf{Strength of evidence.}
-We grade every conclusion of \cref{chapter:performance,chapter:conclusion} on a
-three-level scale. Evidence is \emph{strong} when a pre-registered rule decides
-on at least three seeds; \emph{moderate} when there are three seeds but the
-reading is only descriptive, or the script of the rule was written after the
-data; and \emph{weak} when it rests on a single seed or on a correlation only.
-
-\textbf{Reproducibility.}
-All runs enable the deterministic operators of TensorFlow, and every run writes
-a checksum of the model weights after every round. With the same configuration
-and the same seed, runs on different nodes and in different jobs produce
-bit-identical checksums and metrics, provided that every run uses exactly four
-CPU cores; the number of cores changes the result. Several quantities in this
-thesis are measured by instruments added to the training loop, such as the
-evaluation point after every cloud aggregation (\cref{sec:I_W-decomposicion}) and
-the reference scoring of uploads (\cref{sec:Detection-based-comparators}). For
-each such instrument we verified on the GPU that switching it on leaves the
-checksum of every round unchanged, so that a measurement never alters the
-training it measures. The main comparisons use seeds 42, 43 and 44; one arm of
-the detection-based comparators is extended to seeds 45 and 46. Seed 41 is
-reserved for development runs without poisoning, and the threshold of the
-reference filter (\cref{sec:Detection-based-comparators}) was set on it alone.
 
 % ============================================================================
 \section{The Injection--Washing Decomposition}
@@ -422,8 +347,8 @@ perturbation reaches most easily, each with two \gls{BN} modes (batch statistics
 or frozen running statistics) and two budgets (one pass with five adversarial
 steps per batch, or five passes with ten; \gls{SAU} always uses five), plus clean fine-tuning as a control
 that shows how much of an effect is due to adversarial examples at all. A
-pre-registered rule required a configuration to cut the next injection into the
-victim edges by at least half while lowering clean accuracy by at most $0.02$. No
+pre-registered rule (a decision rule fixed before the runs were submitted) required
+a configuration to cut the next injection into the victim edges by at least half while lowering clean accuracy by at most $0.02$. No
 candidate met both conditions, and the online runs use the candidate closest to
 them, \gls{SAU} with $\epsilon=8/255$ and the larger budget. The screening results are reported in
 \cref{sec:edge-Side-defenses}.
@@ -554,6 +479,16 @@ into one file per run, and a hash of that file is stored in the run's result
 file, so that results whose configuration has changed since they were produced
 are flagged. \Cref{tab:experimental_setup} lists the settings of the main
 protocol.
+
+All runs use the deterministic operators of TensorFlow, and each run writes a
+checksum of the model weights after each round. With the same configuration and
+the same seed, runs on different nodes and in different jobs produce
+bit-identical checksums and metrics, provided that each run uses exactly four CPU
+cores, because the number of cores changes the result. Some measurements, such as
+the evaluation after each cloud aggregation (\cref{sec:I_W-decomposicion}) and the
+scoring of uploads (\cref{sec:Detection-based-comparators}), are computed by code
+that we added to the training loop. On the GPU, switching this code on left the
+checksum of every round unchanged.
 
 \begin{table}[htbp]
 \centering
