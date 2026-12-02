@@ -285,30 +285,42 @@ and that the edge view therefore detects better. The data come from 24 runs of
 Phase~2: two partitions (institution-style and random assignment), concentrated and
 dispersed placement, cloud cycles of 10 and 20 edge rounds, and three seeds.
 
-A score measures how much an upload looks like an attacker's, and we evaluate it by
-the \gls{AUROC} of attackers against benign clients. An \gls{AUROC} of 0.5 means that
-the score cannot separate the two. We computed each score in two views. In the edge
-view the reference is the other uploads of the same edge, and in the global view the
-reference is an equally large random sample of all uploads. The views differ only in
-where the reference comes from, so the difference between them is the detection
-advantage that the edge gets from being more homogeneous. The scores are the norm of
-the update, split into its weight part and its \gls{BN} statistics part, the cosine
-similarity with other updates, and the functional score (\cref{sec:evaluation-protocol}).
-The pre-registered rule calls a score detectable if its \gls{AUROC} reaches 0.7, and it
-counts an edge advantage if the edge view exceeds the global view by more than 0.05.
+The edge scores each upload by four signals, all computed from the change that the
+upload makes to the model that the edge sent down. The weight norm measures how far
+the trainable weights moved, and the statistics norm how far the \gls{BN} running
+statistics moved. The cosine compares the direction of the change with the sum of
+the other changes, and a change that points away from the others is more suspicious.
+The functional score measures how easily a small perturbation pushes the clean images
+of the edge towards a class when the model is built from the upload
+(\cref{sec:Detection-based-comparators}). We know which uploads come from attackers
+and the edge does not, so we can measure how well each score separates the two by its
+\gls{AUROC}, where 0.5 means chance and 1 a perfect separation.
+
+Each score is standardized against a comparison pool (\cref{sec:evaluation-protocol}).
+In the edge view the pool is the uploads of the same edge in the same window of 20
+effective rounds, about 50 uploads, and in the global view it is a random sample of
+the same size from all edges. If the clients of an edge are more alike, the pool of the
+edge is tighter and the edge view should detect better, so the difference between the
+views, edge minus global, is the advantage that homogeneity brings. We call a score
+detectable if its \gls{AUROC} in the global view reaches 0.7, and we say that the edge
+has an advantage if its \gls{AUROC} exceeds the global one by more than 0.05. Under
+random assignment with dispersed placement, where the clients of an edge are no more
+alike than the clients of different edges, the two views should agree, and they differ
+by 0.001 to 0.013 on average (mean absolute difference over the three seeds, cycles of
+10 edge rounds).
 
 \Cref{fig:observability}(a) shows the result for dispersed placement on the
-institution-style partition with cycles of 10 edge rounds. The cosine similarities and the functional
-score reach \gls{AUROC} values of only 0.51--0.62, close to chance, and the rule
-classifies them as undetectable in all settings. The norm of the weight update
-separates attackers in part. Its \gls{AUROC} in the edge view is 0.87, 0.74 and 0.74 in the
-three seeds, against 0.85, 0.71 and 0.74 in the global view. The edge view exceeds
-the global view by $-0.001$ to 0.031 in the three seeds, always below 0.05, so the
-rule finds no edge advantage. Clients within an edge are more alike
-(\cref{sec:data-partition}), but this did not make the uploads easier to separate. One possible
-explanation is that the differences between attackers and benign clients are
-small relative to the differences between benign clients within an edge, although we
-did not test this.
+institution-style partition with cycles of 10 edge rounds. Each row is one score, a
+filled marker is the edge view and an open marker the global view, the shape of the
+marker identifies the seed, and the dotted line is 0.7. The two cosines and the
+functional score reach \gls{AUROC} values of only 0.51--0.62, close to chance, so they
+cannot be compared across views. The weight norm is the only one of these four scores
+that reaches 0.7 in the global view in every seed, and its \gls{AUROC} in the edge view
+is 0.87, 0.74 and 0.74, against 0.85, 0.71 and 0.74 in the global view. The difference
+ranges from $-0.001$ to 0.031 and stays below 0.05, so the edge has no advantage. The
+curves in \cref{fig:observability}(b) show the same for the weight norm, averaged over
+the three seeds: the two views almost coincide. Clients within an edge are only mildly
+more alike in this partition (\cref{sec:data-partition}).
 
 \begin{figure}[t]
     \centering
@@ -320,13 +332,16 @@ did not test this.
     \label{fig:observability}
 \end{figure}
 
-The strongest signal is the norm of the uploaded \gls{BN} statistics. Splitting
-the norm of the update into its two parts shows that its \gls{AUROC} comes mainly from
-the statistics: it is 0.90--0.91 for the statistics part and 0.77--0.82 for the weight part
-under dispersed placement (\cref{tab:observability-auroc}). The \gls{BN} statistics are
+\Cref{tab:observability-auroc} splits the norm of the change into its weight part and
+its statistics part, and adds the cosine and the functional score. Each cell gives the
+\gls{AUROC} in the edge view and in the global view, averaged over three seeds, for
+cycles of 10 edge rounds. Under dispersed placement the \gls{AUROC} of the statistics
+part is 0.90--0.91, against 0.77--0.82 for the weight part (the open diamond in the
+last row of \cref{fig:observability}(a) is the statistics part), so the norm separates
+attackers mainly through the change in the \gls{BN} statistics. These statistics are
 private to each client in our setting and do not enter the model of any victim, so an
-adaptive attacker could change them at no cost to the attack. This is an inference
-from the code. We did not test adaptive attackers.
+adaptive attacker could possibly change them at no cost to the attack. This is an
+inference from the code, and we did not test adaptive attackers.
 
 \begin{table}[htbp]
   \centering
@@ -350,19 +365,21 @@ from the code. We did not test adaptive attackers.
   taken against the other uploads of the edge.
 \end{table}
 
-\Cref{tab:observability-auroc} also shows why the comparison is only meaningful for
-dispersed placement. With concentrated placement, ten of the 25 clients of edge~0
-are attackers, so the other uploads of the edge are a contaminated reference. The edge
-view is then clearly worse than the global view (0.65 against 0.79 for the weight
-norm), which is the opposite of an advantage. The cells with cycles of 20 edge rounds
-give the same classifications. All scores were measured against attackers that do not
-adapt, and the functional score may also be lowered by benign clients that are rich in
-the target class, which we did not test separately.
+With concentrated placement, ten of the 25 clients of edge~0 are attackers, so the
+pool of that edge is contaminated: its median and spread are pulled towards the
+attackers, and they look less unusual. The edge view is then clearly worse than the
+global view (0.65 in the edge view against 0.79 in the global view for the weight norm,
+\cref{tab:observability-auroc}), and the cells with cycles of 20 edge rounds show the
+same pattern. With dispersed placement every edge has about a tenth of attackers, as
+the global sample does, so only that placement allows a fair comparison of the two
+views.
 
-Taken together, the edge has no advantage in recognizing which client within the edge
-poisons. The best separation comes from the \gls{BN} statistics, which cannot be
-relied on. The defenses of the next section therefore do not rely on telling
-attackers apart, and detection is tested there only in the form of comparators.
+Taken together, in these experiments, with edges that are only mildly homogeneous and
+attackers that do not adapt, the edge has no advantage in recognizing which of its
+clients poison. The best separation comes from the change in the \gls{BN} statistics,
+which an adaptive attacker could forge. The defenses of the next section therefore do
+not rely on telling attackers apart, and detection is tested there only in the form of
+comparators.
 
 % ============================================================================
 \section{Edge-Side Defenses}
