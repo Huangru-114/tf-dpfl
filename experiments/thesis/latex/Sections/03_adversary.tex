@@ -407,23 +407,22 @@ participation, is reported as a secondary column (\cref{sec:evaluation-protocol}
 \section{Threat Model}
 \label{sec:threat-model}
 
-We describe the adversary by its goal, capability and knowledge, then the two
-placements of malicious clients that structure all experiments, and finally the
-defender's assumptions and what lies outside our scope.
-\Cref{tab:threat-model} gives a summary.
+We describe the adversary by its goal, capability and knowledge, then the
+placements of the malicious clients that structure all experiments, and finally
+the defender's assumptions and what lies outside our scope.
 
 \textbf{Goal.}
 The adversary wants the personalized models of \emph{benign} clients to
-classify Bad-PFL triggered inputs as the target class $y_t=0$ (airplane),
-while keeping their clean accuracy unchanged so that the attack is not revealed
-by an accuracy drop.
+classify Bad-PFL triggered inputs as the target class $y_t=0$ (airplane)
+without lowering their clean accuracy, so that an accuracy drop does not
+reveal the attack. \Cref{subsec:metrics} defines the attack success rate that
+measures this.
 
 \textbf{Capability.}
 The adversary controls a set $\Mcal$ of $\lvert\Mcal\rvert=10$ of the 100
-clients (10\%). Malicious clients participate whenever they are sampled,
-which corresponds to institutional clients that are always online in a
-cross-silo deployment, and they poison throughout training (except in the
-decay and convergence-gating experiments). During the body phase of the local
+clients (10\%). Malicious clients are sampled like all other clients, and they
+poison throughout training (except in the window experiments of
+\cref{sec:implantation,sec:decay}). During the body phase of the local
 update, each training sample is replaced with probability $\rho=0.2$
 (per-sample Bernoulli) by the triggered sample
 \begin{equation}
@@ -432,22 +431,26 @@ update, each training sample is replaced with probability $\rho=0.2$
   \lVert\delta\rVert_\infty \le \tfrac{4}{255},
   \label{eq:trigger}
 \end{equation}
-labeled $y_t$; the head phase sees only clean data. Here $\delta$ is produced by
-a generator shared by all malicious clients, trained for 30 steps per round
-with learning rate $0.01$, with architecture and initialization taken from the
-official implementation; $\xi$ is a single-step projected gradient descent
-perturbation from a random start, computed on the current personalized model
-of one fixed malicious client, as in the official
-code~\cite{fan2025bad} (\cref{sec:alignment}).
-% TODO: confirm in code that xi uses the *current* (not last-trained)
-% personalized model of the fixed malicious client.
+labeled $y_t$; the head phase sees only clean data.
+The trigger has two parts. The perturbation $\xi(x)$ is a single-step
+projected gradient descent perturbation from a random start that increases the
+loss of the true label of $x$, so it moves $x$ away from its true class;
+during training, a malicious client computes it on its own current model. The
+perturbation $\delta(x)$ is produced by a generator that is shared by all
+malicious clients and trained to make the perturbed input be classified as the
+target class. Each time a malicious client is sampled, it first trains the
+shared generator for 30 steps (Adam, learning rate $0.01$) on clean batches of
+its own data and then runs the local update; the architecture and
+initialization of the generator are taken from the official
+implementation~\cite{fan2025bad} (\cref{sec:alignment}).
 Apart from poisoning and training the generator, malicious clients follow the
 protocol: they run the same local update and upload in the same format as
-benign clients.
+benign clients. The trigger that we use at evaluation is described in
+\cref{sec:evaluation-protocol}.
 
 \textbf{Knowledge.}
 The adversary knows the training protocol: FedRep, the three-tier topology and
-the aggregation period $R$. In the main experiments it is
+the length $R$ of the cloud cycle. In the main experiments it is
 \emph{non-adaptive}: it does not know that a defense is deployed and does not
 tailor its trigger or updates to one. Kerckhoffs's
 principle~\cite{kerckhoffs1883cryptographie} asks that a defense be evaluated against an
@@ -457,12 +460,13 @@ counter-strategy for each defense, and a minimal adaptive adversary is run as a
 supplementary experiment.
 
 \textbf{Placement.}
-Two placements of the ten malicious clients structure the evaluation.
+The ten malicious clients are placed in one of three ways, chosen at random
+within the edge.
 Under \emph{concentrated placement} $[10,0,0,0]$, all malicious clients belong
 to edge~0, which thus holds 10 malicious and 15 benign clients (40\%
-malicious). This models a single compromised institution. We call edge~0 the
-\emph{attacker edge} and edges 1--3 the \emph{victim edges}; the benign clients
-of the attacker edge are reported separately from those of the victim edges.
+malicious). This models a single institution whose clients are malicious while
+its edge server is honest. We call edge~0 the \emph{attacker edge} and
+edges 1--3 the \emph{victim edges}.
 Under \emph{dispersed placement} $[3,3,2,2]$, every edge contains malicious
 clients, so no edge is free of the attacker. A third placement,
 $[9,1,0,0]$, probes the boundary of the threat model for the
@@ -471,39 +475,15 @@ edge-shared-blocks defense (\cref{fig:threat-boundary}).
 \textbf{Defender.}
 The defender is the set of edge servers, which we assume to be trusted. Each
 edge server holds a secret clean set of 500 images (the \emph{edge clean
-set}), which is shared neither with clients nor with the cloud and is not used
-for client training. The cloud follows the protocol and sees only edge-level
-aggregates. % TODO: confirm "cloud follows the protocol" is the intended
-% assumption (the draft only states that the cloud sees edge aggregates).
+set}). It stays on the edge server: it is not shared with the clients or the
+cloud, and it is not used for client training. The cloud follows the protocol
+and sees only edge-level aggregates.
 
 \textbf{Out of scope.}
-We do not consider compromised edge servers, inference attacks on the uploaded
-updates, or untargeted (Byzantine) attacks. Relaxing the trusted-edge
-assumption, for example via verifiable aggregation \cite{RaSA2025}, is left to
-future work.
-
-\begin{table}[t]
-  \centering
-  \caption{Threat model summary.}
-  \label{tab:threat-model}
-  \small
-  \begin{tabular}{@{}lp{0.70\linewidth}@{}}
-    \toprule
-    Aspect & Assumption \\
-    \midrule
-    Goal & Benign personalized models map $T(x)$ to $y_t=0$; clean accuracy preserved \\
-    Capability & 10 of 100 clients; participate whenever sampled; poison throughout;
-                 $\rho=0.2$ in the body phase; $\lVert\xi\rVert_\infty,\lVert\delta\rVert_\infty\le4/255$;
-                 shared generator; otherwise protocol-compliant \\
-    Knowledge & Knows FedRep, topology and $R$; does not know the defense (non-adaptive) \\
-    Placement & Concentrated $[10,0,0,0]$ (attacker edge E0 = 10 malicious + 15 benign;
-                victim edges E1--E3); dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
-    Defender & Trusted edge servers, each with a secret 500-image clean set;
-               cloud sees only edge aggregates \\
-    Out of scope & Compromised edges; inference attacks; untargeted attacks \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+We do not consider compromised edge servers, a compromised cloud server,
+inference attacks on the uploaded updates, or untargeted (Byzantine) attacks.
+Relaxing the trusted-edge assumption, for example via verifiable aggregation
+\cite{RaSA2025}, is left to future work.
 
 \section{Research Gap}
 \label{sec:research-gap}

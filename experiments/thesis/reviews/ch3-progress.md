@@ -48,3 +48,12 @@
 - 落实稿页 `s38f1`：`https://claude.ai/artifact/GteCEwq3NzCVikagjXo7rv`（11 张卡，等作者点 ✔）。图 3.1 的版面改动（云节点上移等）不在审读稿里，已在 S10 卡里写明。
 - 3.9：审读页 `s39a1` 等作者回复。作者问是否需要 Bad-PFL 文献或代码：不必须；官方评估 ξ 用上次训练后的陈旧模型、官方训练时 ξ 的细节两处出自 AUDIT 记录，若作者提供 `fba.py` 可直接核对。
 - 连带待办（3.9 通过后一起做）：第 4 章 L833「follows the official code」；`FACTCHECK.md` 补第 3 章行；`STYLE.md` 术语「aggregation period」→ cloud cycle。
+
+## 3.8 落实稿与 3.9 的作者回复（2026-12-02 夜）
+
+- 3.8 落实稿 `s38f1` 读回：S1–S10 全部 ✔，**S0 没有状态记录**（可能没点到，下次读回时提醒作者）。
+- 3.9 审读页 `s39a1` 读回：T0–T7 全部 ✔；Q1 = keep（保留 Knowledge 最后一句，等导师决定）、Q2 = drop（删表 3.3）、Q3 = assume（写明云遵守协议，范围之外加「被攻陷的云」）；白话卡 W 没有状态。
+- **T4 的 ✔（改写 = 删掉那句）与 Q1 = keep 冲突**：按存下来的选项写（保留）。后果是 PDF 里这句开头是「??」，且说有一个仓库里没有的补充实验。落实稿里单列问题 1 再确认（选 delete → 未定义引用 4 → 3，并改成「We did not test adaptive attackers」）。
+- **tex 已改**：`03_adversary.tex` 的 3.9 整节按 T0–T7 改写（Capability 合并成一段，含 ξ、δ 的构造；删两个 TODO 注释；删表 3.3；「aggregation period」→ cloud cycle 的长度 R；范围之外加被攻陷的云）。第 4 章 `04_methodology.tex` 4.7 的评估触发器那句改为「ξ 在该客户端的当前个性化模型上算（官方代码用它最后一次训练后的模型）」（依据 AUDIT A02 记录，未直接对官方源码）。编译 0 个错误、4 个未定义引用（`sec:adaptive` 因 Q1 保留仍在）。
+- 3.9 落实稿 `s39f1`：`https://claude.ai/artifact/3G6qNnfYX67odGfrXmDwRU`（T0–T7 + X1 表 3.3 已删 + X2 第 4 章改句 + 问题 1），等作者点 ✔。
+- 其余待办：第 4 章 L93 还有「aggregation periods R」（与 cloud cycle 不一致，作者没提，待问）；`FACTCHECK.md` 补第 3 章行；`STYLE.md` 里没有「aggregation period」条目，不需要改。

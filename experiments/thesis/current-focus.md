@@ -18,7 +18,7 @@
 
 第 5 章（导读、5.1–5.5）已逐节审读、改进 tex、做完落实稿；**除最后一页（5.4 / 5.5 落实稿，13 张卡）作者还没点 ✔ 外，全部 ✔**。tex 已全部写入、提交并推送到 `claude/gallant-feynman-tu090c`（未合 main）。
 编译基线：`python3 harness/thesis_pdf.py build --out scratch/thesis.pdf` → **0 个错误、4 个未定义引用**（`app:inconclusive`、`app:retraining`、`sec:adaptive`、`sec:ethics`）；`/opt/venv311/bin/python -m pytest` 对 `tests/test_thesis*.py`、`test_defense_balance.py`、`test_supp_verdict.py` → 111 passed / 1 skipped。
-**当前进度（2026-12-02 夜）：第 3 章 3.8 / 3.9 的第 1 轮审读页已发，等作者**（`s38a1` = `https://claude.ai/artifact/XyymzFyDamxCYMZHX6RgYb`，`s39a1` = `https://claude.ai/artifact/1SsqMma8wwJkbUwoJHVCut`；发现与问题清单、作者回复后的步骤见 `reviews/ch3-progress.md`；tex 未改）。下面一行是原计划，范围已由作者确认含 3.9。
+**当前进度（2026-12-02 夜）：第 3 章 3.8 / 3.9 审读通过、tex 已改；落实稿等作者点 ✔**（3.8 = `s38f1`，`https://claude.ai/artifact/GteCEwq3NzCVikagjXo7rv`，S0 没有状态；3.9 = `s39f1`，`https://claude.ai/artifact/3G6qNnfYX67odGfrXmDwRU`，含 T4 与问题 1 冲突的再确认）。细节、第 4 章连带改动与待办见 `reviews/ch3-progress.md`。下面一行是原计划。
 
 **下一个会话的任务：第 3 章「模型设定」部分的审读**（范围见下面「下一个会话：第 3 章审读计划」一节；开场先和作者确认范围含不含 3.9 威胁模型）。
 
