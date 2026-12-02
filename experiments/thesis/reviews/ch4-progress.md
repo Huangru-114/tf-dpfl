@@ -176,6 +176,10 @@
 
 ## 图表风格（2026-12-02，作者提出；与块 ⑨ P6 相关）
 
+**2026-12-02 作者选定（fig1-Q1…Q3）：风格 A，并在系列多的图上加黑白保险；「不设防」用灰；图注只写标题与面板说明、含义放正文。已实现：`harness/thesis_style.py`（衬线 Liberation Serif、四边封闭框、浅灰网格、图例在框内带边框、MATLAB 色板、**TEXTWIDTH = 5.12 in（模板实测 369.886 pt）、LaTeX 里一律 `width=\linewidth`**——此前 5.9 in × 0.8 缩放，字号实际只有约 5.5 磅）；面板字母并进标题；有序类别用 viridis；「compromised」统一改叫「attacker edge」；图 4.3（原 4.1）重做成「同边缘 vs 跨边缘」柱状图；全部 19 张图重画并提交 `8a9a9b1`。第 2 步逐张审读页：https://claude.ai/artifact/9NcDJxXR41Bpjiqscg8eed（`fig2-<图名>`，✔ / ✎ / ✘ + 意见）。第 3 步（读图卡：把每张图的「看到什么」写进正文引用段）等第 2 步通过后做。`FIGURE-NOTES.md` 里的图号、图 4.1 的面板说明已过时（以页面上的为准）。**
+
+以下是当天较早写的第 1 步记录：
+
 作者上传了 4 篇参考论文（本会话 `/root/.claude/uploads/…` 下，不入库）。我读出的共同点：数据图全用彩色、四边封闭的框 + 浅灰网格、图例在坐标区里面带边框、图注在下面以「Figure x.y:」开头；字体不统一（Hexu 衬线，LLM 与 Zainab 无衬线）。第 1 步页面：https://claude.ai/artifact/Fh9ea77Mg6Q6ThdkP9oaUw（读数 + 三种风格 A / B / C 样图 + 3 个问题，`fig1-Q1…Q3`）。我倾向 A（参照论文风格）并在系列多的图上加黑白保险。选定后写进 `harness/thesis_style.py`、统一重画全部图、再做每张图的「读图卡」（图 + 一句结论 + 图注 + 正文引用段）。
 
 ## 第 ⑪ 块：未审
