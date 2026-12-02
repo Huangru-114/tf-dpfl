@@ -25,28 +25,34 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from figures import FLOOR, GRID, INK, INK_2, SERIES, SURFACE   # noqa: E402
+from figures import FLOOR, INK, INK_2   # noqa: E402
+
+# 参考论文的风格（Hexu / LLM 两篇的 MATLAB 默认色序，2026-12-02 作者选定风格 A）：蓝、橙、黄、紫、绿、浅蓝、深红
+MATLAB = ("#0072BD", "#D95319", "#EDB120", "#7E2F8E", "#77AC30", "#4DBEEE", "#A2142F")
+SURFACE = "#ffffff"
+GRID = "#d9d9d9"
+FRAME = "#262626"         # 坐标轴框、图例边框（MATLAB 的 0.15 灰）
 
 ROOT = HERE.parent
 OUT = ROOT / "experiments/thesis/figures"
 
-TEXTWIDTH = 5.9          # 英寸（≈ 15 cm）：⚠ 用论文模板的 \the\textwidth / 72.27 替换
-HALFWIDTH = 2.85
-FS, FS_SMALL = 8, 7      # 轴标签 / 刻度、图例、标注
-LW, LW_THIN = 1.3, 0.8
+TEXTWIDTH = 5.12         # 英寸：论文模板实测 \textwidth = 369.886 pt（2026-12-02）。LaTeX 里一律 width=\linewidth 引入，字号才是真字号
+HALFWIDTH = 2.45
+FS, FS_SMALL = 9, 8      # 轴标签 / 刻度、图例、标注（磅，与正文同量级）
+LW, LW_THIN = 1.1, 0.7
 BAND_ALPHA = 0.18
 
 # ── 实体 → 外观（全书不变）────────────────────────────────────────────────
 ROLE = {
-    "victim": {"color": SERIES[0], "label": "victim edges"},
-    "compromised": {"color": SERIES[1], "label": "benign clients of the compromised edge"},
+    "victim": {"color": MATLAB[0], "label": "victim edges"},
+    "compromised": {"color": MATLAB[1], "label": "benign clients of the attacker edge"},
 }
 ARM = {   # 绿 / 琥珀 / 紫三色通过 dataviz 校验（含色盲分离）；粉与绿在红绿色盲下接近 → 靠线型与标记区分
     "none": {"color": INK_2, "ls": "-", "marker": "o", "label": "no defense"},
-    "tier": {"color": SERIES[2], "ls": "--", "marker": "s", "label": "edge-shared block"},
-    "harden": {"color": SERIES[3], "ls": "-.", "marker": "^", "label": "pre-upload hardening"},
-    "filter": {"color": SERIES[6], "ls": ":", "marker": "D", "label": "edge-reference filtering"},
-    "filter+tier": {"color": SERIES[4], "ls": (0, (5, 1, 1, 1)), "marker": "v",
+    "tier": {"color": MATLAB[4], "ls": "--", "marker": "s", "label": "edge-shared block"},
+    "harden": {"color": MATLAB[3], "ls": "-.", "marker": "^", "label": "pre-upload hardening"},
+    "filter": {"color": MATLAB[2], "ls": ":", "marker": "D", "label": "edge-reference filtering"},
+    "filter+tier": {"color": MATLAB[5], "ls": (0, (5, 1, 1, 1)), "marker": "v",
                     "label": "filtering + edge-shared block"},
 }
 STRUCT = {
@@ -68,11 +74,11 @@ GRAY_RAMP = ("#acaba6", "#8f8e89", "#73726d", "#575652", "#3a3936")
 # 已知防御的对照基线（逐坐标中位数，补充实验 D4 / F-132）用中性灰阶，不占类别色：颜色只留给本文的边缘侧防御，
 # 基线与「不设防」同属灰色一族、靠明度 + 标记 + 行标签区分（6.9 的每一行都有直接标签，身份不只靠颜色）。
 # 对背景对比度（2026-11-23 实测）：不设防 #52514e 7.7:1、云层 #73726d 4.7:1、边缘层 #8f8e89 3.2:1，都 ≥ 3:1（图形元素门槛）。
-ARM["median_edge"] = {"color": GRAY_RAMP[1], "ls": (0, (1, 1)), "marker": "P", "label": "coordinate-wise median at edges"}
-ARM["median_cloud"] = {"color": GRAY_RAMP[2], "ls": (0, (3, 1)), "marker": "X", "label": "coordinate-wise median at the cloud"}
+ARM["median_edge"] = {"color": MATLAB[6], "ls": (0, (1, 1)), "marker": "P", "label": "coordinate-wise median at edges"}
+ARM["median_cloud"] = {"color": MATLAB[6], "ls": (0, (3, 1)), "marker": "X", "label": "coordinate-wise median at the cloud"}
 # 6.2 共享深度权衡的两个划分：本文的机构式划分用边缘级共享块的绿（同一个实体：隔离多少块）；旧的逐类 Dirichlet 划分作复现序列、灰色虚线。
 PARTITION = {
-    "main": {"color": SERIES[2], "ls": "-", "marker": "s", "label": "institution-style partition"},
+    "main": {"color": MATLAB[4], "ls": "-", "marker": "s", "label": "institution-style partition"},
     "old": {"color": GRAY_RAMP[2], "ls": "--", "marker": "o", "label": "Dirichlet partition (earlier protocol)"},
 }
 # 图 6.7b（统计量偏移 vs 后门强度，D3 / F-136）：分散布点的边缘（每台都有攻击者）既不是受害边缘也不是被攻陷边缘 → 中性灰，不占类别色。
@@ -85,7 +91,12 @@ ROUND_MARKER = {6: "o", 15: "D", 60: "s"}
 
 
 def ramp(kind: str, n: int) -> list:
-    """n 个有序类别的颜色（浅 → 深）；n ≤ 5。"""
+    """n 个有序类别的颜色（浅 → 深 / 小 → 大）；kind = "blue"（受害边缘的有序变体）、"gray"、"seq"（彩色顺序色阶，viridis 取 0.15–0.85）。"""
+    if kind == "seq":
+        import matplotlib
+        cmap = matplotlib.colormaps["viridis"]
+        pts = [0.5] if n == 1 else [0.15 + 0.7 * i / (n - 1) for i in range(n)]
+        return [matplotlib.colors.to_hex(cmap(x)) for x in pts]
     r = BLUE_RAMP if kind == "blue" else GRAY_RAMP
     if n > len(r):
         raise ValueError(f"有序类别最多 {len(r)} 个（{n}）")
@@ -98,15 +109,17 @@ def setup():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     matplotlib.rcParams.update({
-        "font.family": "DejaVu Sans", "font.size": FS, "axes.labelsize": FS, "axes.titlesize": FS,
+        "font.family": "Liberation Serif", "mathtext.fontset": "stix",
+        "font.size": FS, "axes.labelsize": FS, "axes.titlesize": FS,
         "xtick.labelsize": FS_SMALL, "ytick.labelsize": FS_SMALL, "legend.fontsize": FS_SMALL,
-        "axes.edgecolor": INK_2, "axes.labelcolor": INK, "xtick.color": INK_2, "ytick.color": INK_2,
-        "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-        "xtick.major.size": 2.5, "ytick.major.size": 2.5,
-        "axes.spines.top": False, "axes.spines.right": False,
+        "axes.edgecolor": FRAME, "axes.labelcolor": INK, "xtick.color": FRAME, "ytick.color": FRAME,
+        "axes.linewidth": 0.7, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
+        "xtick.major.size": 3, "ytick.major.size": 3,
+        "axes.spines.top": True, "axes.spines.right": True,        # 四边封闭的框（参考论文的共同点）
         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.5, "grid.linestyle": "-",
         "axes.axisbelow": True, "lines.linewidth": LW, "lines.markersize": 4,
-        "legend.frameon": False, "legend.handlelength": 2.4,
+        "legend.frameon": True, "legend.edgecolor": FRAME, "legend.fancybox": False, "legend.framealpha": 1.0,
+        "legend.handlelength": 2.2, "legend.borderpad": 0.4, "legend.labelspacing": 0.3,
         "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
         "pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "none",
     })
@@ -122,9 +135,14 @@ def figure(nrows: int, ncols: int, height: float = 2.3, width: float = TEXTWIDTH
 
 
 def panel(ax, letter: str):
-    """面板字母 (a)(b)…，放在坐标轴左上角外侧。"""
-    ax.text(-0.02, 1.03, f"({letter})", transform=ax.transAxes, ha="right", va="bottom",
-            fontsize=FS, fontweight="bold", color=INK)
+    """面板字母 (a)(b)…。面板有标题时并进标题（「(a) 标题」，居中）；没有标题时放在坐标框左上角的上方。"""
+    t = ax.get_title()
+    if t:
+        sep = "\n" if "\n" in t else " "      # 窄面板的两行标题：字母单独占一行，免得标题被切掉
+        ax.set_title(r"$\mathbf{(" + letter + ")}$" + sep + t, loc="center", fontsize=FS_SMALL + 0.5, color=INK, pad=4)
+    else:
+        ax.text(0.0, 1.02, f"({letter})", transform=ax.transAxes, ha="left", va="bottom",
+                fontsize=FS, fontweight="bold", color=INK)
 
 
 def band(ax, curves, color, label=None, ls="-", lw=LW, alpha=BAND_ALPHA, marker=None, markevery=None):

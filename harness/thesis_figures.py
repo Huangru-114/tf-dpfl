@@ -93,30 +93,27 @@ def data_partition(seeds=SEEDS) -> dict:
 
 
 def plot_partition(d: dict):
-    fig, axes = TS.figure(1, 2, height=2.5)
-    for ax, key, (xk, yk, xl, yl) in zip(axes[0], "ab", (
-            ("h_inter", "h_intra", "between-edge heterogeneity", "client vs. its own edge"),
-            ("h_pair_cross", "h_pair_same", "client pairs across edges", "client pairs within an edge"))):
-        for c in d["cases"]:
-            kw = ({"color": TS.NEUTRAL["ink"], "markerfacecolor": TS.NEUTRAL["ink"]} if c["used"]
-                  else {"color": TS.NEUTRAL["floor"], "markerfacecolor": "none"})
-            ax.plot([c[xk]], [c[yk]], marker="o", markersize=5, linewidth=0, **kw)
-            dx, dy, ha = c["offsets"][key]
-            ax.annotate(c["label"], (c[xk], c[yk]), xytext=(dx, dy), textcoords="offset points", ha=ha,
-                        va="center", fontsize=TS.FS_SMALL,
-                        color=TS.NEUTRAL["ink"] if c["used"] else TS.NEUTRAL["ink2"])
-        ax.set_xlabel(f"{xl} (mean TV)")
-        ax.set_ylabel(f"{yl} (mean TV)")
-    ax = axes[0][1]
-    lo, hi = 0.0, 1.0
-    ax.plot([lo, hi], [lo, hi], color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN, linestyle=":")
-    ax.text(0.715, 0.745, "equal", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"], ha="left", va="top")
-    ax.set_xlim(0.3, 1.0)
-    ax.set_ylim(0.0, 0.75)
-    axes[0][0].set_xlim(0.0, 1.0)
-    axes[0][0].set_ylim(0.0, 0.5)
-    TS.panel(axes[0][0], "a")
-    TS.panel(axes[0][1], "b")
+    import numpy as np
+    fig, axes = TS.figure(1, 1, height=2.4)
+    ax = axes[0][0]
+    cases = {c["case"]: c for c in d["cases"]}
+    order = (("C1", "institution-style\npartition"), ("C1-fixed0.4", "more homogeneous\nvariant"),
+             ("random", "random\nassignment"))
+    x = np.arange(len(order))
+    w = 0.34
+    for j, (key, lab, fc, hatch) in enumerate((("h_pair_same", "pairs of clients in the same edge", TS.NEUTRAL["ink2"], ""),
+                                                ("h_pair_cross", "pairs of clients in different edges", TS.NEUTRAL["surface"], "//"))):
+        vals = [cases[c][key] for c, _ in order]
+        ax.bar(x + (j - 0.5) * w, vals, w, color=fc, edgecolor=TS.NEUTRAL["ink"], linewidth=0.7, hatch=hatch, label=lab)
+        for xi, v in zip(x + (j - 0.5) * w, vals):
+            ax.text(xi, v + 0.012, f"{v:.3f}", ha="center", va="bottom", fontsize=TS.FS_SMALL)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{lab}\nratio {cases[c]['h_pair_same'] / cases[c]['h_pair_cross']:.2f}" for c, lab in order])
+    ax.set_ylim(0, 0.95)
+    ax.set_ylabel("mean TV distance")
+    ax.legend(loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.0), fontsize=TS.FS_SMALL - 0.5, columnspacing=1.0,
+              handlelength=1.4)
+    ax.grid(axis="x", visible=False)
     return fig
 
 
@@ -205,7 +202,8 @@ def plot_floor_thesis(d: dict):
     ax.set_xlim(0, 300)
     ax.set_xlabel(ATTACK_STEPS)
     ax.set_ylabel(f"{ASR_LABEL} (benign clients)")
-    ax.legend(loc="center right")
+    h_, l_ = ax.get_legend_handles_labels()
+    fig.legend(h_, l_, loc="outside upper center", ncol=2, fontsize=TS.FS_SMALL, handlelength=2.0, columnspacing=1.6)
     ax = axes[0][1]
     pts = d["scatter"]
     ax.plot([p["yt_share"] for p in pts], [p["floor"] for p in pts], linewidth=0, marker="o", markersize=3.5,
@@ -241,19 +239,19 @@ def data_gating(results_dir: Path = P2_MECH) -> dict | None:
 def plot_gating(d: dict):
     fig, axes = TS.figure(1, 2, height=2.4)
     ax = axes[0][0]
-    cols = TS.ramp("gray", len(d["t0s"]))
+    cols = TS.ramp("seq", len(d["t0s"]))
     ax.axvspan(0, d["window"], color=TS.NEUTRAL["grid"], alpha=0.7, linewidth=0)
-    ax.text(d["window"] / 2, 0.98, "poisoning\nwindow", ha="center", va="top", fontsize=TS.FS_SMALL,
+    ax.text(d["window"] / 2, 0.42, "poisoning\nwindow", ha="center", va="top", fontsize=TS.FS_SMALL,
             color=TS.NEUTRAL["ink2"])
     ends = []
     for t0, c in zip(d["t0s"], cols):
-        e = TS.band(ax, list(d["traj"][t0].values()), c, label=f"start at round {t0}", alpha=0.08)
-    TS.floor_line(ax, [c for t0 in d["t0s"] for c in d["floors"][t0].values()])
+        e = TS.band(ax, list(d["traj"][t0].values()), c, label=f"start {t0}", alpha=0.08)
+    TS.floor_line(ax, [c for t0 in d["t0s"] for c in d["floors"][t0].values()], label="trigger floor")
     ax.set_xlim(-10, 75)
-    ax.set_ylim(0, 1)
+    ax.set_ylim(0, 0.75)
     ax.set_xlabel("effective rounds since poisoning started")
     ax.set_ylabel(f"{ASR_LABEL} (benign clients)")
-    ax.legend(loc="center right", fontsize=TS.FS_SMALL - 1)
+    ax.legend(loc="upper right", ncol=2, fontsize=TS.FS_SMALL - 1, columnspacing=0.8, handlelength=1.6)
     ax = axes[0][1]
     ends = []
     for k, ent in (("attacker_edge", TS.ROLE["compromised"]), ("victim_edges", TS.ROLE["victim"])):
@@ -262,7 +260,7 @@ def plot_gating(d: dict):
         hi = [max(d["split"][k][t]) for t in d["t0s"]]
         ax.fill_between(d["t0s"], lo, hi, color=ent["color"], alpha=TS.BAND_ALPHA, linewidth=0)
         ax.plot(d["t0s"], mu, color=ent["color"], marker="o", markersize=3.5, label=ent["label"])
-        ends.append((d["t0s"][-1], mu[-1], "compromised edge" if k == "attacker_edge" else "victim edges"))
+        ends.append((d["t0s"][-1], mu[-1], "attacker edge" if k == "attacker_edge" else "victim edges"))
     ax.set_xticks(d["t0s"])
     ax.set_ylim(0, 1)
     ax.set_xlabel("effective round at which poisoning starts")
@@ -305,14 +303,15 @@ def plot_sawtooth(d: dict):
         ends = []
         for R2, c in zip(Rs, cols):
             pts = d["phase"][R2]["asr" if key == "b" else "margin"]
-            ax[key].plot([p[0] for p in pts], [p[1] for p in pts], color=c, marker="o", markersize=3)
-            ends.append((pts[-1][0], pts[-1][1], f"cycle {R2}"))
+            ax[key].plot([p[0] for p in pts], [p[1] for p in pts], color=c, marker="o", markersize=3, label=f"cycle of {R2} edge rounds")
         ax[key].set_xlabel("position within the cloud cycle")
         ax[key].set_ylabel(lab)
-        ax[key].set_xlim(-0.05, 1.32)
+        ax[key].set_xlim(-0.05, 1.05)
         ax[key].set_xticks([0, 0.5, 1])
         ax[key].set_xticklabels(["after\naggregation", "", "end of\ncycle"])
-        TS.end_labels(ax[key], ends)
+        lo_, hi_ = ax[key].get_ylim()
+        ax[key].set_ylim(lo_, hi_ + 0.55 * (hi_ - lo_))
+        ax[key].legend(loc="upper right", fontsize=TS.FS_SMALL - 1, handlelength=1.6)
     ax["c"].axhline(0, color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN)
     for k in ("a", "b", "c"):
         TS.panel(ax[k], k)
@@ -338,7 +337,7 @@ def data_decay_thesis(results_dir: Path = P2_MECH) -> dict | None:
 def plot_decay_thesis(d: dict):
     fig, axes = TS.figure(1, 3, height=2.3)
     ax = axes[0][0]
-    TS.band(ax, d["e0"], TS.ROLE["compromised"]["color"], label="compromised edge", lw=TS.LW_THIN)
+    TS.band(ax, d["e0"], TS.ROLE["compromised"]["color"], label="attacker edge", lw=TS.LW_THIN)
     TS.band(ax, d["victims"], TS.ROLE["victim"]["color"], label="victim edges")
     TS.floor_line(ax, d["floor"], label="floor")
     ax.set_ylabel(ASR_LABEL)
@@ -360,7 +359,7 @@ def plot_decay_thesis(d: dict):
         h, l = ax.get_legend_handles_labels()
         handles += h
         labels += l
-    fig.legend(handles, labels, loc="outside upper center", ncol=len(labels), fontsize=TS.FS_SMALL,
+    fig.legend(handles, labels, loc="outside upper center", ncol=3, fontsize=TS.FS_SMALL,
                handlelength=1.8, columnspacing=1.2)
     return fig
 
@@ -411,14 +410,14 @@ def plot_views(d: dict):
     TS.threshold(ax, d["detect_min"], horizontal=False)
     ax.text(d["detect_min"], n + 0.55, f"{d['detect_min']} ", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"],
             ha="right", va="top")
-    ax.set_xlim(0.45, 1.0)
+    ax.set_xlim(0.25, 1.0)
     ax.set_ylim(-0.6, n + 0.6)
     ax.set_xlabel("AUROC (attackers vs. benign clients)")
     ax.grid(axis="y", visible=False)
-    ax.plot([], [], marker="o", linewidth=0, color=TS.VIEW["edge"]["color"], label=TS.VIEW["edge"]["label"])
+    ax.plot([], [], marker="o", linewidth=0, color=TS.VIEW["edge"]["color"], label="edge view")
     ax.plot([], [], marker="o", markersize=6, linewidth=0, color=TS.VIEW["global"]["color"],
-            markerfacecolor="none", label=TS.VIEW["global"]["label"])
-    ax.legend(loc="lower right", fontsize=TS.FS_SMALL - 1)
+            markerfacecolor="none", label="global view")
+    ax.legend(loc="lower left", fontsize=TS.FS_SMALL - 1)
     ax = axes[0][1]
     if d["roc"]:
         for k, view in (("edge", "edge"), ("global_matched", "global")):
@@ -547,7 +546,7 @@ def _fig_legend(fig, arms, ncol=None):
     import matplotlib.lines as mlines
     hs = [mlines.Line2D([], [], color=TS.ARM[a]["color"], linestyle=TS.ARM[a]["ls"], linewidth=TS.LW,
                         label=TS.ARM[a]["label"]) for a in arms]
-    fig.legend(handles=hs, loc="outside upper center", ncol=ncol or len(hs), fontsize=TS.FS_SMALL,
+    fig.legend(handles=hs, loc="outside upper center", ncol=ncol or (len(hs) if len(hs) <= 3 else 2), fontsize=TS.FS_SMALL,
                handlelength=2.6, columnspacing=1.4)
 
 
@@ -565,14 +564,14 @@ def plot_tier(d: dict):
     fig, axes = TS.figure(2, 2, height=3.9, sharex=True, sharey=True)
     D = d["D"]
     for i, (part, plab) in enumerate((("main", "main partition"), ("homo", "more homogeneous partition"))):
-        for j, (key, clab) in enumerate((("victims", "victim edges"), ("e0", "compromised edge, benign clients"))):
+        for j, (key, clab) in enumerate((("victims", "victim edges"), ("e0", "attacker edge, benign clients"))):
             ax = axes[i][j]
             for arm in ("none", "tier"):
                 _arm_band(ax, D, part, "collocated", arm, key)
             ax.set_ylim(0, 1)
             ax.set_xlim(0, 300)
             if i == 0:
-                ax.set_title(clab, fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+                ax.set_title(clab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
             TS.panel(ax, "abcd"[2 * i + j])
         axes[i][0].set_ylabel(f"{ASR_LABEL}\n({plab})")
     for ax in axes[1]:
@@ -745,13 +744,13 @@ def plot_hardening(d: dict):
     fig.legend(h, l, loc="outside lower center", ncol=3, fontsize=TS.FS_SMALL - 1, handletextpad=0.3,
                columnspacing=1.2)
     D = d["D"]
-    for ax, key, lab in ((axes[0][1], "victims", "victim edges"), (axes[0][2], "e0", "compromised edge, benign")):
+    for ax, key, lab in ((axes[0][1], "victims", "victim edges"), (axes[0][2], "e0", "attacker edge, benign")):
         for arm in ("none", "harden"):
             _arm_band(ax, D, "main", "collocated", arm, key)
         ax.set_ylim(0, 1)
         ax.set_xlim(0, 300)
         ax.set_xlabel(ATTACK_STEPS)
-        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
     axes[0][1].set_ylabel(ASR_LABEL)
     _fig_legend(fig, ("none", "harden"))
     for i, ax in enumerate(axes[0]):
@@ -806,7 +805,7 @@ def plot_flat_clustering(d: dict):
     axes[0][1].set_xticks([0, 0.01, 0.02, 0.03])
     axes[0][0].set_ylabel("drop in attack success rate")
     axes[0][0].legend(loc="lower right", fontsize=TS.FS_SMALL - 1)
-    axes[0][1].set_title("zoom: accuracy drop below 0.035", fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+    axes[0][1].set_title("zoom: accuracy drop below 0.035", fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
     fig.supxlabel("drop in clean accuracy", fontsize=TS.FS)
     TS.panel(axes[0][0], "a")
     TS.panel(axes[0][1], "b")
@@ -854,7 +853,7 @@ def plot_scoring(d: dict):
                 ha="right", va="bottom")
         ax.set_xlim(0.3, 1.02)
         ax.set_ylim(-0.8, n - 0.4)
-        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
         ax.grid(axis="y", visible=False)
         sel = n - 1 - scores.index(d[part]["selected"])
         ax.axhspan(sel - 0.4, sel + 0.4, color=TS.NEUTRAL["grid"], alpha=0.7, linewidth=0, zorder=0)
@@ -865,7 +864,7 @@ def plot_scoring(d: dict):
                         markerfacecolor=None if conc else "none",
                         label=f"{'concentrated' if conc else 'dispersed'}, {'no defense' if arm == 'none' else 'edge-shared block'}")
           for _, arm, conc in CELLS]
-    fig.legend(handles=hs, loc="outside upper center", ncol=4, fontsize=TS.FS_SMALL - 1, columnspacing=1.0,
+    fig.legend(handles=hs, loc="outside upper center", ncol=2, fontsize=TS.FS_SMALL - 1, columnspacing=1.0,
                handletextpad=0.2)
     fig.supxlabel("AUROC (attackers' uploads vs. benign uploads)", fontsize=TS.FS)
     TS.panel(axes[0][0], "a")
@@ -910,13 +909,13 @@ def plot_filtering(d: dict):
     fig, axes = TS.figure(2, 2, height=4.3)
     D = d["D"]
     arms = ("none", "tier", "filter", "filter+tier")
-    for ax, key, lab in ((axes[0][0], "victims", "victim edges"), (axes[0][1], "e0", "compromised edge, benign")):
+    for ax, key, lab in ((axes[0][0], "victims", "victim edges"), (axes[0][1], "e0", "attacker edge, benign")):
         for arm in arms:
             _arm_band(ax, D, "main", "collocated", arm, key, alpha=0.10)
         ax.set_ylim(0, 1)
         ax.set_xlim(0, 300)
         ax.set_xlabel(ATTACK_STEPS)
-        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
     axes[0][0].set_ylabel(ASR_LABEL)
     ax = axes[1][0]
     st = TS.ARM["filter"]
@@ -939,7 +938,7 @@ def plot_filtering(d: dict):
                 color=TS.ARM[arm]["color"], markerfacecolor=None if name == "filter" else "none",
                 label=f"{lab} (r = {s['r']:.2f})")
     ax.axhline(d["threshold"], color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN, linestyle=":")
-    ax.set_xlabel("compromised edge's attack success rate,\nprevious cloud round")
+    ax.set_xlabel("attacker edge's attack success rate,\nprevious cloud round")
     ax.set_ylabel("attackers' score (median)")
     ax.legend(loc="upper left", fontsize=TS.FS_SMALL - 1)
     _fig_legend(fig, arms)
@@ -975,7 +974,7 @@ def _ecdf(vals):
 def plot_misjudgement(d: dict):
     fig, axes = TS.figure(1, 3, height=2.3, sharey=True)
     panels = (("collocated", "victim", "victim edges"),
-              ("collocated", "compromised", "compromised edge"),
+              ("collocated", "compromised", "attacker edge"),
               ("distributed", "all", "dispersed attackers"))
     for ax, (place, role, lab) in zip(axes[0], panels):
         for arm in ("filter", "filter+tier"):
@@ -986,7 +985,7 @@ def plot_misjudgement(d: dict):
         ax.text(d["nominal"], 0.02, f" {d['nominal']:.2f}", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"])
         ax.set_xlim(0, 0.6)
         ax.set_ylim(0, 1.02)
-        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="left", color=TS.NEUTRAL["ink"])
+        ax.set_title(lab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
     axes[0][0].set_ylabel("share of benign clients")
     fig.supxlabel("share of a benign client's uploads that were discarded", fontsize=TS.FS)
     _fig_legend(fig, ("filter", "filter+tier"))
@@ -1018,7 +1017,7 @@ def data_comparison() -> dict | None:
     return out
 
 
-COMPARE_COLS = (("victim", "victim\nedges", (0, 1)), ("compromised", "compromised\nedge", (0, 1)),
+COMPARE_COLS = (("victim", "victim\nedges", (0, 1)), ("compromised", "attacker\nedge", (0, 1)),
                 ("dispersed", "dispersed\nattackers", (0, 1)), ("acc_drop", "accuracy\ndrop", (-0.01, 0.035)),
                 ("compute", "GPU-hours\nper run", (0, 4.2)))
 
@@ -1227,7 +1226,7 @@ def plot_shift(d: dict):
     ax2.set_xlabel("Spearman rank correlation")
     TS.panel(ax2, "b")
     hs = [mlines.Line2D([], [], linewidth=0, marker="o", markersize=4, color=TS.ROLE[r]["color"], label=lab)
-          for r, lab in (("victim", "victim edges"), ("compromised", "compromised edge"),
+          for r, lab in (("victim", "victim edges"), ("compromised", "attacker edge"),
                          ("dispersed", "edges, dispersed placement"))]
     hs += [mlines.Line2D([], [], linewidth=0, marker=mk, markersize=4, color=TS.NEUTRAL["ink"],
                          label=f"cloud round {t}") for t, mk in TS.ROUND_MARKER.items()]
@@ -1277,7 +1276,7 @@ def plot_retraining(d: dict):
     import matplotlib.patches as mpatches
     fig, axes = TS.figure(1, len(d["rounds"]), height=2.9, sharey=True)
     lrs = sorted({p["lr"] for p in d["points"]})
-    shade = dict(zip(lrs, TS.ramp("gray", len(lrs))))
+    shade = dict(zip(lrs, TS.ramp("seq", len(lrs))))
     for ax, t in zip(axes[0], d["rounds"]):
         ax.add_patch(mpatches.Rectangle((-1, d["f_min"]), 1 + d["cost_max"], 2, facecolor=TS.NEUTRAL["grid"],
                                         linewidth=0, zorder=0))

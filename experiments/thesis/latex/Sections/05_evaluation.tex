@@ -87,7 +87,7 @@ for it.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig5_1_floor}
+    \includegraphics[width=\linewidth]{fig5_1_floor}
     \caption{Trigger floor. (a) \gls{ASR} of benign clients on the institution-style
     partition with poisoning (solid) and with the attackers present but not
     poisoning (dashed, the floor); the dotted line is the criterion of 0.3.
@@ -120,10 +120,10 @@ convergence, and no stage of training is safer for the defender than another.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig5_2_gating}
+    \includegraphics[width=\linewidth]{fig5_2_gating}
     \caption{Implantation at five starting points. (a) \gls{ASR} of all benign
     clients around a poisoning window of 20 effective rounds (grey band), aligned
-    at the start of the window; lighter lines start earlier. (b) Peak rise above the
+    at the start of the window; the colour runs from dark violet (earliest start) to light green (latest start). (b) Peak rise above the
     floor within the window for benign clients of the attacker edge (orange) and of
     the victim edges (blue); bands span the three seeds.}
     \label{fig:gating}
@@ -181,7 +181,7 @@ holds for four of the five cells.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig5_3_sawtooth}
+    \includegraphics[width=\linewidth]{fig5_3_sawtooth}
     \caption{Sawtooth within cloud cycles. (a) \gls{ASR} with one cloud aggregation
     every 10 edge rounds: victim edges (blue) and benign clients of the attacker
     edge (orange); bands span the three seeds. (b, c) Mean profile within a cloud
@@ -244,7 +244,7 @@ small group of clients.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig5_4_decay}
+    \includegraphics[width=\linewidth]{fig5_4_decay}
     \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting:
     victim edges (blue), benign clients of the attacker edge (orange) and the trigger
     floor (dashed). (b, c) \gls{ASR} and trigger margin of all benign clients,
@@ -309,7 +309,7 @@ did not test this.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig5_5_observability}
+    \includegraphics[width=\linewidth]{fig5_5_observability}
     \caption{Observability from the edge. (a) \gls{AUROC} of each score for the edge view
     (filled) and the global view (hollow); marker shape indicates the seed and the
     dotted line is the threshold of 0.7. (b) Receiver operating characteristic curves of the weight-update norm
@@ -390,7 +390,7 @@ institution-style partition, and it stays at 1.000 on the variant.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_1_edge_shared_block}
+    \includegraphics[width=\linewidth]{fig6_1_edge_shared_block}
     \caption{Edge-shared block with concentrated attackers. \gls{ASR} of benign clients
     in the victim edges (left) and in the attacker edge (right), on the
     institution-style partition (top) and its more homogeneous variant (bottom),
@@ -410,7 +410,7 @@ direction.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_2_sharing_depth}
+    \includegraphics[width=\linewidth]{fig6_2_sharing_depth}
     \caption{Trade-off of the sharing depth on the institution-style partition
     (green) and on the earlier Dirichlet partition (grey, dashed). Horizontal axis:
     share of the body that is aggregated across edges (log scale), with the number of
@@ -456,7 +456,7 @@ the \gls{ASR} of all benign clients goes from 0.986 to 0.956.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_3_threat_boundary}
+    \includegraphics[width=\linewidth]{fig6_3_threat_boundary}
     \caption{Threat boundary of edge-shared blocks, with 9, 1, 0 and 0 attackers in the
     four edges. \gls{ASR} of the benign clients of each edge without defense (grey) and
     with $B=1$ (green); open markers are seeds and bars are means.}
@@ -484,7 +484,7 @@ the evaluation, and a stronger white-box search might find more.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_1b_whitebox_transfer}
+    \includegraphics[width=\linewidth]{fig6_1b_whitebox_transfer}
     \caption{Origin of the residual in the victim edges (cloud round 60, concentrated
     placement). Six ways of building the trigger. (a) \gls{ASR} of the victim edges. (b)
     Trigger margin. Without defense (grey) and with $B=1$ (green); open markers are seeds.}
@@ -522,7 +522,7 @@ hardening lowers the backdoor but not that it removes it.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_4_hardening}
+    \includegraphics[width=\linewidth]{fig6_4_hardening}
     \caption{Pre-upload hardening. (a) Offline screening: each point is one candidate on
     one snapshot, with the drop in clean accuracy against the cut of the injection;
     shapes denote families, the filled orange point is the configuration used online and
@@ -569,7 +569,7 @@ cache pool.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_5_flat_clustering}
+    \includegraphics[width=\linewidth]{fig6_5_flat_clustering}
     \caption{Clustering on batch-normalization statistics in the flat setting. Drop in
     \gls{ASR} against drop in accuracy per seed for clustering alone, clustering with a cache
     pool, adversarial training alone, and both components. (b) is a zoom into accuracy drops
@@ -592,7 +592,7 @@ overestimates what filtering achieves online.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_6_reference_scoring}
+    \includegraphics[width=\linewidth]{fig6_6_reference_scoring}
     \caption{Separability of the reference scores without filtering. \gls{AUROC} of
     attackers against benign uploads for each candidate score, with concentrated (filled
     circles) and dispersed (hollow squares) attackers, without (grey) and with (green)
@@ -631,7 +631,7 @@ shift and the backdoor strength are both measured on models of the same edge.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_7_filtering_feedback}
+    \includegraphics[width=\linewidth]{fig6_7_filtering_feedback}
     \caption{Filtering with reference scores. (a, b) \gls{ASR} in the victim edges and in
     the attacker edge for no defense, $B=1$, filtering and filtering with $B=1$. (c) Seed 42
     with filtering: median score per cloud round of attacker uploads (solid) and benign
@@ -643,7 +643,7 @@ shift and the backdoor strength are both measured on models of the same edge.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_7b_shift_vs_strength}
+    \includegraphics[width=\linewidth]{fig6_7b_shift_vs_strength}
     \caption{Shift of the batch-normalization statistics against the strength of the
     backdoor. (a) 108 edge models; horizontal axis: median trigger margin of the benign
     clients of the edge; vertical axis: mean divergence between the statistics of the
@@ -668,7 +668,7 @@ distribution.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_8_benign_misjudgement}
+    \includegraphics[width=\linewidth]{fig6_8_benign_misjudgement}
     \caption{Benign clients that are wrongly filtered. Empirical distribution over benign
     clients of the share of their uploads that is discarded, with filtering (dotted) and
     with filtering and $B=1$ (dash-dotted), for benign clients in the victim edges and in
@@ -746,7 +746,7 @@ pre-registered verdict, the hardening arm has only one seed under dispersed plac
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_9_comparison}
+    \includegraphics[width=\linewidth]{fig6_9_comparison}
     \caption{Overview of all defenses. Columns: \gls{ASR} in the victim edges, in the attacker
     edge and over all benign clients under dispersed placement; drop in clean accuracy
     (dotted: 0.02); compute of the defense per run in GPU-hours. Open markers are seeds
@@ -770,7 +770,7 @@ in the figure.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig6_10_injection_washing}
+    \includegraphics[width=\linewidth]{fig6_10_injection_washing}
     \caption{Injection--washing decomposition per defense (victim edges, concentrated
     attackers, first half of training). Injection, washing and net change per cycle in
     \gls{ASR} (top) and trigger margin (bottom); open markers are seeds and bars are

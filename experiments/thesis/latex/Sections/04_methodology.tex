@@ -125,7 +125,7 @@ are reported in \cref{chapter:performance}.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig4_2_decomposition}
+    \includegraphics[width=\linewidth]{fig4_2_decomposition}
     \caption{Injection--washing decomposition on one run (no defense, concentrated
     placement, seed 42; mean over the three victim edges). (a) Attack success
     rate; (b) trigger margin. First 15 cloud rounds. Vertical segments mark cloud
@@ -811,13 +811,11 @@ distribution of features within a class.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=0.8\linewidth]{fig4_1_partition}
-    \caption{Heterogeneity of the data partitions (label distributions, mean of
-    three seeds). (a) Difference between edges against difference between a client
-    and its own edge. (b) Mean \gls{TV} distance between clients of different edges
-    against clients of the same edge; below the dashed line, clients within an edge
-    are more alike. Filled: partitions used in the experiments; open: reference
-    partitions.}
+    \includegraphics[width=\linewidth]{fig4_1_partition}
+    \caption{Heterogeneity of the data partitions. Mean \gls{TV} distance between the class
+    distributions of two clients in the same edge (dark) and in different edges (hatched),
+    for the institution-style partition, its more homogeneous variant and random assignment
+    (mean of three seeds). Below each partition: the ratio of the two distances.}
     \label{fig:partition}
 \end{figure}
 
