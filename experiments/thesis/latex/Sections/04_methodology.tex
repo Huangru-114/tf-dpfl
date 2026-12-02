@@ -854,27 +854,34 @@ It is positive when more than half of the triggered samples are classified as th
 \section{Offline Probes on Model Snapshots}
 \label{sec:offline-probes}
 
-Some questions are answered more cheaply, and more precisely, on a frozen model
-than in a new training run. Snapshot runs therefore save, at cloud rounds 6, 15
-and 60, the edge models just before upload, the global model, the private parts of
-every client and the generator of the evaluation attacker. A snapshot is complete
-for evaluation but not for training: it cannot be used to resume a run.
+Some questions can be answered on a frozen model instead of in a new training run.
+This is cheaper, and every candidate acts on the same model. The snapshot runs
+therefore save, at cloud rounds 6, 15 and 60, the edge models just before upload,
+the global model, the private part of every client and the generator of the
+evaluation attacker. A snapshot is complete for evaluation but not for training, so
+a run cannot be resumed from it. The probes read the snapshots of the runs without
+defense and of the runs with $B=1$.
 
 The snapshots serve three purposes, each with its own pre-registered rule.
-First, the screening of hardening configurations
-(\cref{sec:Pre-upload-hardening}) applied every candidate once to the snapshots of
-seed 42 under concentrated placement at cloud rounds 6 and 15, and measured how
-much it reduced the injection of the next cloud aggregation. Second, two probes
-examine why edge-shared blocks work. A white-box probe computes $\xi$ on each
-victim's own model instead of on the fixed attacker's model; it tests whether the
-\gls{ASR} that remains on the victim edges is the part of the backdoor that was
-transmitted, or whether more backdoor is present but out of reach because the
-evaluation trigger does not transfer to the victim's model. A retraining probe
-retrains either the last block, the earlier layers or the whole body of the
-attacker edge on clean data, to locate where the backdoor resides. Third, for
-reference scoring, a probe measures how far the \gls{BN} statistics of an edge
-model shift when the same clean images carry the trigger, and correlates this
+First, we screened hardening configurations (\cref{sec:Pre-upload-hardening}). We
+applied each candidate once to each snapshot of seed 42 under concentrated
+placement, at cloud rounds 6 and 15, and measured how much it reduced the injection
+of the next cloud aggregation.
+
+Second, two probes examine why edge-shared blocks work. The white-box probe
+computes $\xi$ on the model of each victim instead of the model of the fixed
+attacker. It tests whether the \gls{ASR} that remains on the victim edges is the
+part of the backdoor that was transmitted, or whether more backdoor is present but
+out of reach, because the evaluation trigger does not transfer to the model of the
+victim. The retraining probe retrains the last block, the earlier layers or the
+whole body of the attacker edge on clean data, in order to locate where the backdoor
+resides. The whole body serves as a positive control: if retraining it does not
+remove the backdoor, the probe cannot locate the backdoor (\cref{app:retraining}).
+
+Third, for reference scoring, a probe measures how far the \gls{BN} statistics of an
+edge model shift when the same clean images carry the trigger. It correlates this
 shift with the strength of the backdoor across edge models. A strong correlation
-means that the score reflects the backdoor already present in the model, so that
-filtering and the backdoor influence each other. The results of these probes are reported with the
-corresponding experiments in \cref{chapter:performance}.
+would suggest that the score tracks the backdoor that is already present in the
+model, so that filtering and the backdoor can influence each other. The results of
+the probes are reported with the corresponding experiments in
+\cref{chapter:performance}.
