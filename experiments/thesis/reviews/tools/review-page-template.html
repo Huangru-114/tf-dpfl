@@ -83,6 +83,14 @@ details.how ul { margin: 8px 0 0; padding-left: 1.2em; }
 .rv .tag.c { background: var(--bg); color: var(--muted); border-color: var(--line); }
 .rv .sug { display: block; margin-top: 2px; color: var(--fg); }
 .rv .sug b { font-weight: 600; }
+.exhibit { padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.exhibit img { display: block; max-width: 100%; height: auto; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.exhibit .cap { font-family: var(--serif); font-size: 14.5px; line-height: 1.5; margin: 8px auto 0; max-width: 780px; }
+.exhibit .cap b { font-family: var(--sans); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.exhibit .tblwrap { overflow-x: auto; background: var(--surface); }
+.exhibit table { border-collapse: collapse; margin: 0 auto; font-family: var(--serif); font-size: 14.5px; }
+.exhibit th, .exhibit td { border: 1px solid var(--line); padding: 4px 9px; text-align: center; }
+.exhibit th { background: var(--bg); }
 .fig { border: 1px dashed var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
 .act { border-top: 1px solid var(--line); padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; }
 .stbtns { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -179,7 +187,6 @@ details.old summary { cursor: pointer; }
   var paraEls = {};
   PARAS.forEach(function (p) {
     if (p.hdr) { var hh = mk("h2", null, p.hdr); hh.style.marginTop = "36px"; $("paras").appendChild(hh); }
-    if (p.hdr) { var hh = mk("h2", null, p.hdr); hh.style.marginTop = "36px"; $("paras").appendChild(hh); }
     var card = mk("section", "card");
     card.id = "card-" + p.id;
     var hd = mk("div", "hd");
@@ -189,6 +196,7 @@ details.old summary { cursor: pointer; }
     var badge = mk("span", "badge", "未审"); hd.appendChild(badge);
     card.appendChild(hd);
 
+    if (p.extra) card.appendChild(mk("div", "exhibit", p.extra));
     var cols = mk("div", "cols");
     var zh = mk("div", "col zh"); zh.appendChild(mk("h3", null, "中文（原文）"));
     if (p.fig) zh.appendChild(mk("div", "fig", "<b>图内容：</b>" + p.fig));
