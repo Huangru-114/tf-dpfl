@@ -72,3 +72,11 @@
 - 已改：`04_methodology.tex` 4.7「检测指标」段（加标准化、窗口 20 有效轮、每台边缘约 50 个上传、两个视角的池）；`05_evaluation.tex` 5.2 整节重写为 7 段（无「规则」做主语、无解释句、对照检查写规则加数值）。编译 0 个错误、4 个未定义引用。
 - 落实稿页：`https://claude.ai/artifact/VcuhFNojozcjtrrXYApVDw`（`s52f1`：G47 + G1–G7 + Q1）。
 - 5.1 落实稿（`s51f1`）F122 作者还没重新点 ✔。
+
+## 5.3 开头 + 5.3.1 边缘级共享块（2026-12-02 夜，第 1 轮，等作者；tex 未改）
+
+页面：`https://claude.ai/artifact/9UKvBDtjvq6i1uRHE8j1Yn`（`s531a1`：S0 开头、A1–A6 六段、W 白话卡、Q1–Q3）。读回 `where: [["block","==","s531a1"]]`。
+数字重算（`defense_balance.json`、`supp_verdict.json` d1/d2、`d3_verdict.json` P-b）全部一致；旧划分表由表内相减核对（B=2 种子 44 降幅表内相减 0.917，正文 0.918，是未取整的差）。
+主要发现：S0 的「each arm」与断句；A2 / A4 / A5 用了作者禁止的「规则做主语」句式（「The pre-registered question … so the rule is inconclusive」「The pre-registered rule predicted…」「the pre-registered rule classifies … not transmitted by the trigger」）；图 5.6–5.9 都没读；A5「质疑 → 检验 → 结果」顺序绕（白盒检验用 W 卡讲原理）；A6 的「the premise」（后门主要在最后一块）前文没人提过，且附录 A 未写。
+待作者：Q1 表 5.4 最后一列、Q2 白盒结论句「therefore」、Q3 附录 A。
+**5.2 落实稿（`s52f1`，`https://claude.ai/artifact/VcuhFNojozcjtrrXYApVDw`）和 5.1 F122 还在等作者点 ✔。**
