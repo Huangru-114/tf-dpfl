@@ -430,8 +430,8 @@ the numbers in panel (a) are the blocks kept within the edge. With $B=0$, 1, 2 a
 the share is 100\%, 25.0\%, 6.3\% and 0.04\% (\cref{tab:edge-shared-size}), and the
 \gls{ASR} of the victim edges is 0.996, 0.281, 0.046 and 0.027. The clean accuracy
 falls by 0, 0.002, 0.010 and 0.022 (panel (b), paired by seed, where the dotted line
-is the accuracy limit of \cref{tab:defense-goals}). Compared with $B=4$, keeping one block retains 0.020, 0.022 and 0.018
-more accuracy in the three seeds.
+is the accuracy limit of \cref{sec:evaluation-protocol}). Compared with $B=4$, keeping one block retains 0.020, 0.022
+and 0.018 more accuracy in the three seeds.
 
 \begin{figure}[t]
     \centering
@@ -534,12 +534,11 @@ snapshot, we let all four edges harden their uploads before cloud aggregation, a
 compared the \gls{ASR} of the victim edges after this aggregation with the \gls{ASR}
 after the aggregation of the original uploads. The reduction of the injection is the
 part of the jump of the victim edges at that aggregation that hardening removes, where 1
-means all of it. No candidate met the goals of \cref{tab:defense-goals}
-(\cref{fig:hardening}(a), where each point is one candidate on one snapshot, the shapes
-are the families of objectives, the shaded region is the target, and 37 further points
-lie outside the axes). The
-candidates that cut the injection by more than half lose more than 0.02 in accuracy. The
-screening rests on a single seed. The configuration used online, the filled diamonds, is
+means all of it. \Cref{fig:hardening}(a) shows the candidates, where each point is one
+candidate on one snapshot, the shapes are the families of objectives, the shaded region is
+the goal of \cref{sec:evaluation-protocol}, and 37 further points lie outside the axes. No
+candidate lies in the shaded region: the candidates that cut the injection by more than
+half lose more than 0.02 in accuracy. The screening rests on a single seed. The configuration used online, the filled diamonds, is
 the candidate that cut the injection while lowering clean accuracy the least. It cut the
 injection by 0.58 and 0.44 on the two snapshots, at an accuracy cost of 0.032 and 0.023.
 
@@ -551,8 +550,8 @@ reductions of 0.476, 0.522 and 0.228. The mean curve peaks at 0.81 near effectiv
 attacker edge is not affected (\cref{fig:hardening}(c)): its \gls{ASR} goes from 0.999
 to 0.98. The cost is about 3.7 GPU-hours per run, and the training takes 116\% longer.
 With dispersed placement we ran only seed 42. The \gls{ASR} of all benign clients is 0.71
-against 0.99 without defense, and the accuracy cost of 0.030 exceeds the accuracy limit
-(\cref{tab:defense-goals}). With concentrated attackers, the \gls{ASR} of all
+against 0.99 without defense, and the accuracy cost of 0.030 exceeds the accuracy limit of
+\cref{sec:evaluation-protocol}. With concentrated attackers, the \gls{ASR} of all
 benign clients with hardening is 0.65, far above the trigger floor of 0.06--0.10
 (\cref{sec:floor}), so hardening lowers the backdoor but does not remove it.
 
@@ -590,8 +589,8 @@ Sharing the \gls{BN} statistics itself lowers the \gls{ASR} of the undefended ru
 0.130, 0.109 and 0.017 in seeds 42, 43 and 44 relative to private statistics, so we
 compare every number below with the undefended run of the same setting and seed.
 
-The dotted lines in \cref{fig:flat-clustering} mark the goals of
-\cref{tab:defense-goals}, and each point is one seed. Clustering alone costs little
+The dotted lines in \cref{fig:flat-clustering} mark the goal of
+\cref{sec:evaluation-protocol}, and each point is one seed. Clustering alone costs little
 accuracy, 0.008--0.016, but its effect varies strongly between seeds. Over five seeds,
 the \gls{ASR} falls by 0.614, 0.139, 0.762, 0.753 and 0.345, with a mean of 0.523, just
 above the goal of 0.5, and seeds 43 and 46 are defended only partly. A cache pool, which
@@ -608,7 +607,7 @@ and for both components, which are also in the figure.
     \gls{ASR} against drop in accuracy per seed for clustering alone, clustering with a cache
     pool, adversarial training alone, and both components. (b) is a zoom into accuracy drops
     below 0.035, with arrows for the effect of the cache pool on the two seeds where
-    clustering alone failed. Dotted lines: the goals of \cref{tab:defense-goals}.}
+    clustering alone failed. Dotted lines: the goal of \cref{sec:evaluation-protocol}.}
     \label{fig:flat-clustering}
 \end{figure}
 
@@ -617,7 +616,7 @@ statistics that the edge computes on its own clean set. We first used the scores
 without discarding any upload, and asked whether they separate attackers from benign
 uploads (\cref{fig:reference-scoring}, where each row is one candidate score, the
 markers are the four settings, the shaded row is the score that we selected for each
-partition and the dotted line is the goal of \cref{tab:defense-goals}). On the
+partition and the dotted line is 0.75). On the
 institution-style partition, the selected score, the class-mixture residual, has an
 \gls{AUROC} of 0.999 with concentrated and 0.847 with dispersed attackers, and 0.998 and
 0.904 when edge-shared blocks with $B=1$ are also on. On the more homogeneous variant,
@@ -632,8 +631,7 @@ measured without filtering overestimates what filtering achieves online.
     attackers against benign uploads for each candidate score, with concentrated (filled
     circles) and dispersed (hollow squares) attackers, without (grey) and with (green)
     $B=1$; (a) institution-style partition, (b) more homogeneous variant. The shaded
-    row is the score selected for the partition; the dotted line is the goal of
-    \cref{tab:defense-goals}.}
+    row is the score selected for the partition; the dotted line is 0.75.}
     \label{fig:reference-scoring}
 \end{figure}
 
@@ -643,8 +641,9 @@ attackers, filtering lowers the \gls{ASR} of the victim edges only from 0.996 to
 Edge-shared blocks with $B=1$ alone give 0.281, and filtering together with them gives
 0.184. The \gls{ASR} of the attacker edge falls to 0.781 with filtering and to 0.800 with
 filtering and edge-shared blocks, and these are the only defenses that reach that edge.
-Only one setting meets the goals of \cref{tab:defense-goals}, filtering together with
-edge-shared blocks under dispersed placement. On the more homogeneous variant, filtering
+With dispersed attackers, filtering lowers the \gls{ASR} of all benign clients from 0.986 to
+0.607, and filtering together with edge-shared blocks gives 0.622, against 0.956 for
+edge-shared blocks alone. On the more homogeneous variant, filtering
 ends in a cold-start deadlock. The score early in training is about 2.5 times its later
 value, the threshold is fixed, and when every upload is discarded the edge model does not
 update, so every later upload is also discarded. This does not depend on the clean set,
@@ -666,8 +665,7 @@ from three settings, three seeds, cloud rounds 6, 15 and 60, and four edges each
 measured how much a trigger on the clean images of the edge shifts the \gls{BN}
 statistics of the model. The shift rises with the strength of the backdoor, with a
 Spearman correlation of 0.91 over all models, 0.90--0.93 within each seed and 0.78--0.89
-within each round, all above the goal of \cref{tab:defense-goals} (the dotted line in
-\cref{fig:shift-vs-strength}(b)). The evidence is correlational, and the shift and the
+within each round (the dotted line in \cref{fig:shift-vs-strength}(b) is 0.5). The evidence is correlational, and the shift and the
 strength of the backdoor are both measured on models of the same edge.
 
 \begin{figure}[t]
@@ -689,8 +687,7 @@ strength of the backdoor are both measured on models of the same edge.
     backdoor. (a) 108 edge models; horizontal axis: median trigger margin of the benign
     clients of the edge; vertical axis: mean divergence between the statistics of the
     clean images of the edge with and without the trigger (log scale). Colour: role of the
-    edge; filled shape: cloud round. (b) Spearman correlations; the dotted line is the
-    goal of \cref{tab:defense-goals}.}
+    edge; filled shape: cloud round. (b) Spearman correlations; the dotted line is 0.5.}
     \label{fig:shift-vs-strength}
 \end{figure}
 
@@ -739,29 +736,40 @@ an edge round, or at the cloud layer, over the four edge models (\cref{sec:defen
 With concentrated attackers, the edge-layer median lowers the \gls{ASR} of the victim
 edges from 0.996 to 0.976 and the cloud-layer median to 0.935, at an accuracy cost of 0.002
 and 0.001. With dispersed attackers, the \gls{ASR} of all benign clients goes from 0.986 to
-0.950 for the edge-layer median and to 0.991 for the cloud-layer median. Both are far weaker than
-edge-shared blocks, which reach 0.281 on the victim edges.
+0.950 for the edge-layer median, and it is 0.991 for the cloud-layer median, no lower than
+without defense. Both are far weaker than edge-shared blocks, which reach 0.281 on the victim
+edges.
 
 These runs are not a fair test of robust aggregation inside the edge. At a participation
 rate of 10\%, an edge aggregates only two or three uploads per edge round, and the median
-of two values is their mean. A fairer test would need more uploads per aggregation. We did
-not run it, and the result above shows only that the median is ineffective at this size.
+of two values is their mean. A fairer test would need more uploads per aggregation, which we
+did not run, so the result shows only that the median is ineffective at this size.
+
+\needsinput{Ask the supervisor whether to add baselines to this section. Two are missing: the
+edge-layer median with more uploads per aggregation, a participation rate of 0.2, and weaker
+attacks such as BadNets, Blended and DBA. Neither has been run.}
 
 % ============================================================================
 \section{Comparison of the Defenses}
 \label{sec:comparison}
 
-\Cref{tab:defense-summary} and \cref{fig:comparison} put all arms next to each other. The
-edge-shared block gives the lowest \gls{ASR} of the single defenses on the victim edges at no
-accuracy cost, and filtering together with the shared block gives the lowest overall (0.184).
-Only filtering reaches the attacker edge (0.78--0.80). The medians have almost no effect, and
-hardening needs the most compute. These are descriptive summaries. Each arm has its own
-pre-registered verdict, the hardening arm has only one seed under dispersed placement, and the accuracy cost of filtering,
-0.021, is just above the threshold of 0.02.
+\Cref{tab:defense-summary} and \cref{fig:comparison} put all defenses next to each other.
+In the table, each row is one defense, the three columns of \gls{ASR} are the victim edges,
+the attacker edge and all benign clients under dispersed placement, and the last two columns
+are the drop in accuracy and the compute of the defense itself. In the figure, panels (a) to
+(c) show the three columns of \gls{ASR}, panel (d) the drop in accuracy, where the dotted
+line is the accuracy limit of \cref{sec:evaluation-protocol}, and panel (e) the compute,
+with dots for the means and bars from the minimum to the maximum over the seeds.
+Edge-shared blocks give the lowest \gls{ASR} of the single defenses on the victim edges at
+no accuracy cost, and filtering together with edge-shared blocks gives the lowest overall
+(0.184). Only filtering reaches the attacker edge (0.78--0.80). The medians have almost no
+effect, and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
+above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
+placement rests on one seed.
 
 \begin{table}[htbp]
   \centering
-  \caption{All arms (mean of three seeds). Victim edges and attacker edge: concentrated
+  \caption{All defenses (mean of three seeds). Victim edges and attacker edge: concentrated
   placement. Dispersed: all benign clients under dispersed placement. Compute is the
   time of the defense itself.}
   \label{tab:defense-summary}
@@ -794,32 +802,35 @@ pre-registered verdict, the hardening arm has only one seed under dispersed plac
     \label{fig:comparison}
 \end{figure}
 
-We use the injection--washing decomposition of \cref{sec:I_W-decomposicion} to see where
-each defense acts (\cref{fig:injection-washing}). The numbers are for the victim edges with
-concentrated attackers in the first half of training, per cloud cycle and per seed. The
-injection is 0.220, 0.222 and 0.148 without defense, 0.035, 0.072 and 0.071 with $B=1$, and
-0.174, 0.223 and 0.142 with hardening. In trigger margin the injection is 2.00, 2.00 and 1.75
-without defense, 0.94, 1.20 and 1.01 with $B=1$, and 1.37, 1.44 and 1.07 with hardening.
-The edge-shared block acts mainly on the injection. Hardening hardly reduces the injection
-in \gls{ASR} and reduces it by about one third in margin, so it acts mainly on the net change
-per cycle and only to a smaller degree on the injection. Filtering reduces the injection in
-the first half of training, and the reduction disappears in the second half. This analysis is
-descriptive, not a pre-registered verdict, and part of the data had been seen before we wrote
-the analysis rule. The two measures disagree for hardening, which we state here and not only
-in the figure.
+We use the injection--washing decomposition of \cref{sec:I_W-decomposicion} to see where each
+defense acts (\cref{fig:injection-washing}, where the upper row gives the injection, the washing
+and the net change per cloud cycle in \gls{ASR} and the lower row the same three in trigger
+margin, with one row per defense, dots for the means and bars from the minimum to the maximum
+over the seeds). The numbers are for the victim edges with concentrated attackers in the first
+half of training. The injection is 0.220, 0.222 and 0.148 without defense, 0.035, 0.072 and
+0.071 with edge-shared blocks, and 0.174, 0.223 and 0.142 with hardening. In trigger margin the
+injection is 2.00, 2.00 and 1.75 without defense, 0.94, 1.20 and 1.01 with edge-shared blocks,
+and 1.37, 1.44 and 1.07 with hardening. Edge-shared blocks act mainly on the injection. With
+hardening, the injection falls by about a tenth in \gls{ASR} and by about a third in margin,
+and the net change per cycle falls by about a third in \gls{ASR}, from 0.030 to 0.021, so the
+two measures disagree about how much it acts on the injection. Filtering reduces the injection
+in two of the three seeds in the first half of training (0.059 and 0.073 against 0.220 and
+0.148), and not in the second half.
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_10_injection_washing}
     \caption{Injection--washing decomposition per defense (victim edges, concentrated
     attackers, first half of training). Injection, washing and net change per cycle in
-    \gls{ASR} (top) and trigger margin (bottom); open markers are seeds and bars are
-    means.}
+    \gls{ASR} (top) and trigger margin (bottom); dots are means and bars span the minimum to the maximum over the
+    seeds.}
     \label{fig:injection-washing}
 \end{figure}
 
-\needsinput{The closing paragraph of this chapter, which I suggest you write yourself:
-what the three lines of defense achieve, where each one works and where it does not
-(edge-shared blocks and hardening protect the victim edges only, filtering alone reaches the
-attacker edge, and none protects the attacker edge or dispersed attackers well), leading on
-to Chapter~6.}
+No defense protects every group of clients. Edge-shared blocks and pre-upload hardening lower
+the \gls{ASR} of the victim edges, by 0.72 and 0.41, but leave the attacker edge at 0.99 and
+0.98, and edge-shared blocks lose most of their effect when every edge contains attackers.
+Reference filtering alone lowers the \gls{ASR} of the attacker edge, to 0.78, but it weakens as
+the backdoor feeds back into the score of the attackers, and none of the defenses brings the
+\gls{ASR} of all benign clients below 0.6 under dispersed placement. The next chapter asks what
+these results mean for where a defense has to act.
