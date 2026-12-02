@@ -91,8 +91,9 @@ for it.
     \caption{Trigger floor. (a) \gls{ASR} of benign clients on the institution-style
     partition with poisoning (solid) and with the attackers present but not
     poisoning (dashed, the floor); the dotted line is the criterion of 0.3.
-    (b) Floor of each edge against the share of the target class in that edge,
-    over all partitions and seeds.}
+    (b) Floor of each edge against the share of the target class in that edge, over
+    all partitions and seeds: circles are single edges in single runs, the line is the
+    median at each nominal share and the band spans the minimum to the maximum.}
     \label{fig:floor}
 \end{figure}
 
@@ -247,12 +248,12 @@ small group of clients.
     \includegraphics[width=\linewidth]{fig5_4_decay}
     \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting:
     victim edges (blue), benign clients of the attacker edge (orange) and the trigger
-    floor (dashed). (b, c) \gls{ASR} and trigger margin of all benign clients,
-    hierarchical (solid) and flat (dashed).}
+    floor (dashed). (b) \gls{ASR} of all benign clients, hierarchical (solid) and flat
+    (dashed).}
     \label{fig:decay}
 \end{figure}
 
-The flat control decays in the same way (\cref{fig:decay}(b, c)). In the last
+The flat control decays in the same way (\cref{fig:decay}(b)). In the last
 window, rounds 305--350, the \gls{ASR} of all benign clients is at most 0.20 in all three
 seeds, and the fraction of the excess that is retained is 0.198, 0.306 and 0.180,
 against 0.155, 0.152 and 0.171 in the hierarchical setting. The decay is therefore
@@ -459,7 +460,8 @@ the \gls{ASR} of all benign clients goes from 0.986 to 0.956.
     \includegraphics[width=\linewidth]{fig6_3_threat_boundary}
     \caption{Threat boundary of edge-shared blocks, with 9, 1, 0 and 0 attackers in the
     four edges. \gls{ASR} of the benign clients of each edge without defense (grey) and
-    with $B=1$ (green); open markers are seeds and bars are means.}
+    with $B=1$ (green); dots are means and bars span the minimum to the maximum over
+    the seeds.}
     \label{fig:threat-boundary}
 \end{figure}
 
@@ -487,7 +489,8 @@ the evaluation, and a stronger white-box search might find more.
     \includegraphics[width=\linewidth]{fig6_1b_whitebox_transfer}
     \caption{Origin of the residual in the victim edges (cloud round 60, concentrated
     placement). Six ways of building the trigger. (a) \gls{ASR} of the victim edges. (b)
-    Trigger margin. Without defense (grey) and with $B=1$ (green); open markers are seeds.}
+    Trigger margin. Without defense (grey) and with $B=1$ (green); dots are means and
+    bars span the minimum to the maximum over the seeds.}
     \label{fig:whitebox-transfer}
 \end{figure}
 
@@ -525,9 +528,11 @@ hardening lowers the backdoor but not that it removes it.
     \includegraphics[width=\linewidth]{fig6_4_hardening}
     \caption{Pre-upload hardening. (a) Offline screening: each point is one candidate on
     one snapshot, with the drop in clean accuracy against the cut of the injection;
-    shapes denote families, the filled orange point is the configuration used online and
-    dotted lines are the thresholds. (b, c) \gls{ASR} online in the victim edges and in
-    the attacker edge, without defense (grey) and with hardening (amber).}
+    shapes denote families, the filled purple diamonds are the configuration used online
+    and dotted lines are the thresholds; the reduction of the injection is the share of
+    the next injection into the victim edges that the hardening removes, and points
+    outside the axes are not shown. (b, c) \gls{ASR} online in the victim edges and
+    in the attacker edge, without defense (grey) and with hardening (purple).}
     \label{fig:hardening}
 \end{figure}
 
@@ -749,8 +754,8 @@ pre-registered verdict, the hardening arm has only one seed under dispersed plac
     \includegraphics[width=\linewidth]{fig6_9_comparison}
     \caption{Overview of all defenses. Columns: \gls{ASR} in the victim edges, in the attacker
     edge and over all benign clients under dispersed placement; drop in clean accuracy
-    (dotted: 0.02); compute of the defense per run in GPU-hours. Open markers are seeds
-    and bars are means.}
+    (dotted: 0.02); compute of the defense per run in GPU-hours. Dots are means and bars
+    span the minimum to the maximum over the seeds.}
     \label{fig:comparison}
 \end{figure}
 

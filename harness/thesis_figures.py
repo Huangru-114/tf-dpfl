@@ -206,8 +206,19 @@ def plot_floor_thesis(d: dict):
     fig.legend(h_, l_, loc="outside upper center", ncol=2, fontsize=TS.FS_SMALL, handlelength=2.0, columnspacing=1.6)
     ax = axes[0][1]
     pts = d["scatter"]
-    ax.plot([p["yt_share"] for p in pts], [p["floor"] for p in pts], linewidth=0, marker="o", markersize=3.5,
-            color=TS.NEUTRAL["ink"], markerfacecolor="none")
+    import math
+    nominal = (0.005, 0.03, 0.1, 0.3)
+    groups = {n_: [] for n_ in nominal}
+    for p_ in pts:
+        groups[min(nominal, key=lambda n_: abs(math.log(p_["yt_share"] / n_)))].append(p_["floor"])
+    xs_ = [n_ for n_ in nominal if groups[n_]]
+    med_ = [sorted(groups[n_])[len(groups[n_]) // 2] for n_ in xs_]
+    ax.fill_between(xs_, [min(groups[n_]) for n_ in xs_], [max(groups[n_]) for n_ in xs_],
+                    color=TS.NEUTRAL["ink2"], alpha=TS.BAND_ALPHA, linewidth=0, label="range")
+    ax.plot(xs_, med_, color=TS.NEUTRAL["ink"], marker="s", markersize=3.5, linewidth=TS.LW, label="median")
+    ax.plot([p["yt_share"] for p in pts], [p["floor"] for p in pts], linewidth=0, marker="o", markersize=2.8,
+            color=TS.NEUTRAL["ink2"], markerfacecolor="none", alpha=0.8, label="one edge in one run")
+    ax.legend(loc="upper left", fontsize=TS.FS_SMALL - 1)
     ax.set_xscale("log")
     ticks = (0.005, 0.01, 0.03, 0.1, 0.3)
     ax.set_xticks(ticks)
@@ -294,7 +305,7 @@ def plot_sawtooth(d: dict):
     TS.band(ax["a"], s["victims"], TS.ROLE["victim"]["color"], label=TS.ROLE["victim"]["label"], lw=TS.LW)
     ax["a"].set_xlim(0, 300)
     ax["a"].set_ylim(0, 1)
-    ax["a"].set_xlabel(f"{ATTACK_STEPS} (one cloud aggregation every {R_})")
+    ax["a"].set_xlabel(ATTACK_STEPS)
     ax["a"].set_ylabel(ASR_LABEL)
     ax["a"].legend(loc="lower right")
     Rs = sorted(d["phase"])
@@ -303,7 +314,7 @@ def plot_sawtooth(d: dict):
         ends = []
         for R2, c in zip(Rs, cols):
             pts = d["phase"][R2]["asr" if key == "b" else "margin"]
-            ax[key].plot([p[0] for p in pts], [p[1] for p in pts], color=c, marker="o", markersize=3, label=f"cycle of {R2} edge rounds")
+            ax[key].plot([p[0] for p in pts], [p[1] for p in pts], color=c, marker="o", markersize=3, label=f"cycle of {R2} effective rounds")
         ax[key].set_xlabel("position within the cloud cycle")
         ax[key].set_ylabel(lab)
         ax[key].set_xlim(-0.05, 1.05)
@@ -335,32 +346,29 @@ def data_decay_thesis(results_dir: Path = P2_MECH) -> dict | None:
 
 
 def plot_decay_thesis(d: dict):
-    fig, axes = TS.figure(1, 3, height=2.3)
+    fig, axes = TS.figure(1, 2, height=2.5)
     ax = axes[0][0]
-    TS.band(ax, d["e0"], TS.ROLE["compromised"]["color"], label="attacker edge", lw=TS.LW_THIN)
+    TS.band(ax, d["e0"], TS.ROLE["compromised"]["color"], label="benign clients of the attacker edge", lw=TS.LW_THIN)
     TS.band(ax, d["victims"], TS.ROLE["victim"]["color"], label="victim edges")
-    TS.floor_line(ax, d["floor"], label="floor")
+    TS.floor_line(ax, d["floor"], label="trigger floor")
     ax.set_ylabel(ASR_LABEL)
     ax.set_ylim(0, 1)
-    for ax, key, lab in ((axes[0][1], "pooled", ASR_LABEL), (axes[0][2], "margin", MARGIN_LABEL)):
-        for k in ("hfl", "flat"):
-            st = TS.STRUCT[k]
-            TS.band(ax, d[f"{k}_{key}"], st["color"], label=st["label"], ls=st["ls"], alpha=0.12)
-        ax.set_ylabel(lab)
-    axes[0][1].set_ylim(0, 1)
-    axes[0][2].axhline(0, color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN)
-    for i, ax in enumerate(axes[0]):
+    h_a, l_a = ax.get_legend_handles_labels()
+    ax = axes[0][1]
+    for k in ("hfl", "flat"):
+        st = TS.STRUCT[k]
+        TS.band(ax, d[f"{k}_pooled"], st["color"], label=st["label"], ls=st["ls"], alpha=0.12)
+    ax.set_ylabel(ASR_LABEL + " (all benign clients)")
+    ax.set_ylim(0, 1)
+    h_b, l_b = ax.get_legend_handles_labels()
+    for ax in axes[0]:
         ax.axvline(0, color=TS.NEUTRAL["ink2"], linewidth=TS.LW_THIN)
         ax.set_xlim(-60, 200)
-        TS.panel(ax, "abc"[i])
-    fig.supxlabel("effective rounds since the attackers stopped", fontsize=TS.FS)
-    handles, labels = [], []
-    for ax in (axes[0][0], axes[0][1]):          # 曲线一开始贴着上沿 → 图例放到面板上方一行
-        h, l = ax.get_legend_handles_labels()
-        handles += h
-        labels += l
-    fig.legend(handles, labels, loc="outside upper center", ncol=3, fontsize=TS.FS_SMALL,
-               handlelength=1.8, columnspacing=1.2)
+        ax.set_xlabel("effective rounds since the attackers stopped")
+    fig.legend(h_a, l_a, loc="outside upper left", ncol=1, fontsize=TS.FS_SMALL, handlelength=1.8)
+    fig.legend(h_b, l_b, loc="outside upper right", ncol=1, fontsize=TS.FS_SMALL, handlelength=1.8)
+    TS.panel(axes[0][0], "a")
+    TS.panel(axes[0][1], "b")
     return fig
 
 
@@ -681,22 +689,9 @@ def plot_threat_boundary(d: dict):
     fig, axes = TS.figure(1, 1, height=2.2)
     ax = axes[0][0]
     order = d["order"]
-    n = len(order)
-    for i, lab in enumerate(order):
-        for arm, dy in (("none", 0.17), ("tier", -0.17)):
-            st = TS.ARM[arm]
-            y = n - 1 - i + dy
-            vals = d["rows"][lab][arm]
-            for s, v in sorted(vals.items()):
-                ax.plot([v], [y], linewidth=0, marker=TS.SEED_MARKER.get(int(s), "o"), markersize=3.5,
-                        color=st["color"], markerfacecolor="none", markeredgewidth=0.8)
-            mu = _mean(list(vals.values()))
-            ax.plot([mu, mu], [y - 0.13, y + 0.13], color=st["color"], linewidth=1.6)
-    ax.set_yticks(range(n))
+    _pair_rows(ax, {lab: d["rows"][lab] for lab in order}, order, (0, 1.03))
+    ax.set_yticks(range(len(order)))
     ax.set_yticklabels(list(reversed(order)))
-    ax.set_ylim(-0.6, n - 0.4)
-    ax.set_xlim(0, 1.03)
-    ax.grid(axis="y", visible=False)
     ax.set_xlabel("attack success rate, benign clients (last 10 evaluations)")
     _fig_legend(fig, ("none", "tier"))
     return fig
@@ -722,24 +717,32 @@ def data_hardening() -> dict | None:
 
 
 def plot_hardening(d: dict):
-    fig, axes = TS.figure(1, 3, height=2.45, gridspec_kw={"width_ratios": [1.25, 1, 1]})
+    fig, axes = TS.figure(1, 3, height=2.6, gridspec_kw={"width_ratios": [1.3, 1, 1]})
     ax = axes[0][0]
+    xlo, xhi, ylo, yhi = -0.004, 0.10, -0.6, 1.4
+    ax.axvspan(xlo, d["acc_max"], ymin=(d["r_go"] - ylo) / (yhi - ylo), ymax=1, color=TS.ARM["harden"]["color"],
+               alpha=0.10, linewidth=0, label="target region")
+    outside = 0
     for fam, lab, mk in HARDEN_FAMILY:
         pts = [p for p in d["points"] if p["family"] == fam]
-        ax.plot([p["d_pool"] for p in pts], [p["r_h"] for p in pts], linewidth=0, marker=mk, markersize=3.5,
+        inside = [p for p in pts if xlo <= p["d_pool"] <= xhi and ylo <= p["r_h"] <= yhi]
+        outside += len(pts) - len(inside)
+        ax.plot([p["d_pool"] for p in inside], [p["r_h"] for p in inside], linewidth=0, marker=mk, markersize=3.8,
                 color=TS.NEUTRAL["ink2"], markerfacecolor="none", label=lab)
     ch = [p for p in d["points"] if p["cfg"] == d["chosen"]]
-    ax.plot([p["d_pool"] for p in ch], [p["r_h"] for p in ch], linewidth=0, marker="D", markersize=4.5,
+    ax.plot([p["d_pool"] for p in ch], [p["r_h"] for p in ch], linewidth=0, marker="D", markersize=5,
             color=TS.ARM["harden"]["color"], label="configuration used online")
     TS.threshold(ax, d["r_go"])
-    ax.annotate(f"criterion {d['r_go']}", (0.6, d["r_go"]), xycoords=("axes fraction", "data"), xytext=(0, 2),
-                textcoords="offset points", ha="center", va="bottom", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"])
+    ax.text(0.088, d["r_go"] + 0.03, f"criterion {d['r_go']}", ha="right", va="bottom", fontsize=TS.FS_SMALL,
+            color=TS.NEUTRAL["ink2"])
     TS.threshold(ax, d["acc_max"], horizontal=False)
-    ax.text(d["acc_max"], 1.98, f" {d['acc_max']}", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"], va="top")
-    ax.set_xlim(-0.02, 0.4)
-    ax.set_ylim(-1.5, 2.0)
+    ax.text(d["acc_max"] + 0.002, yhi - 0.03, f"{d['acc_max']}", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"], va="top")
+    ax.set_xlim(xlo, xhi)
+    ax.set_ylim(ylo, yhi)
     ax.set_xlabel("drop in clean accuracy")
-    ax.set_ylabel("reduction of the injection")
+    ax.set_ylabel("reduction of the injection\n(share removed, 1 = all)")
+    ax.text(0.99, 0.985, f"{outside} further points\nlie outside the axes", transform=ax.transAxes, ha="right", va="top",
+            fontsize=TS.FS_SMALL - 1, color=TS.NEUTRAL["ink2"])
     h, l = ax.get_legend_handles_labels()
     fig.legend(h, l, loc="outside lower center", ncol=3, fontsize=TS.FS_SMALL - 1, handletextpad=0.3,
                columnspacing=1.2)
@@ -840,19 +843,19 @@ def plot_scoring(d: dict):
     scores = d["main"]["scores"]
     n = len(scores)
     for ax, part, lab in ((axes[0][0], "main", "main partition"), (axes[0][1], "homo", "more homogeneous partition")):
+        _stripes(ax, n)
+        offs = (0.27, 0.09, -0.09, -0.27)
         for i, s in enumerate(scores):
             y = n - 1 - i
-            for cell, arm, conc in CELLS:
+            for (cell, arm, conc), dy in zip(CELLS, offs):
                 v = d[part]["auroc"].get(s, {}).get(cell)
                 if v is None:
                     continue
-                ax.plot([v], [y], linewidth=0, marker="o" if conc else "s", markersize=4,
+                ax.plot([v], [y + dy], linewidth=0, marker="o" if conc else "s", markersize=3.8,
                         color=TS.ARM[arm]["color"], markerfacecolor=None if conc else "none", markeredgewidth=0.9)
         TS.threshold(ax, d["auroc_min"], horizontal=False)
-        ax.text(d["auroc_min"], -0.75, f"{d['auroc_min']} ", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"],
-                ha="right", va="bottom")
         ax.set_xlim(0.3, 1.02)
-        ax.set_ylim(-0.8, n - 0.4)
+        ax.set_ylim(-0.8, n - 0.5)
         ax.set_title(lab, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
         ax.grid(axis="y", visible=False)
         sel = n - 1 - scores.index(d[part]["selected"])
@@ -1023,37 +1026,34 @@ COMPARE_COLS = (("victim", "victim\nedges", (0, 1)), ("compromised", "attacker\n
 
 
 def _dot_rows(ax, values: dict, arms, xlim, threshold=None):
+    """行 = 一种做法；粗线 = 三个种子的最小到最大，圆点 = 均值；隔行浅灰底。"""
     n = len(arms)
+    _stripes(ax, n)
     for i, arm in enumerate(arms):
-        y = n - 1 - i
-        vals = values.get(arm) or {}
-        st = TS.ARM[arm]
-        for s, v in sorted(vals.items()):
-            if v is None:
-                continue
-            ax.plot([v], [y], linewidth=0, marker=TS.SEED_MARKER.get(int(s), "o"), markersize=3.5, color=st["color"],
-                    markerfacecolor="none", markeredgewidth=0.8)
-        vv = [v for v in vals.values() if v is not None]
-        if vv:
-            mu = sum(vv) / len(vv)
-            ax.plot([mu, mu], [y - 0.28, y + 0.28], color=st["color"], linewidth=1.6)
+        vals = [v for v in (values.get(arm) or {}).values() if v is not None]
+        _range_marker(ax, n - 1 - i, vals, TS.ARM[arm]["color"])
     if threshold is not None:
         TS.threshold(ax, threshold, horizontal=False)
     ax.set_xlim(*xlim)
-    ax.set_ylim(-0.6, n - 0.4)
+    ax.set_ylim(-0.5, n - 0.5)
     ax.grid(axis="y", visible=False)
 
 
 def plot_comparison(d: dict):
-    fig, axes = TS.figure(1, 5, height=2.7, sharey=True)
+    fig, axes = TS.figure(2, 3, height=4.0, sharey=True)
     arms = d["arms"]
-    for ax, (key, lab, xlim) in zip(axes[0], COMPARE_COLS):
+    xlabels = {"victim": "attack success rate,\nvictim edges", "compromised": "attack success rate,\nattacker edge",
+               "dispersed": "attack success rate,\ndispersed attackers", "acc_drop": "drop in clean accuracy",
+               "compute": "GPU-hours per run"}
+    flat = [axes[0][0], axes[0][1], axes[0][2], axes[1][0], axes[1][1]]
+    for ax, (key, lab, xlim) in zip(flat, COMPARE_COLS):
         _dot_rows(ax, d["cols"][key], arms, xlim, threshold=0.02 if key == "acc_drop" else None)
-        ax.set_title(lab, fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink"])
-        ax.tick_params(axis="x", labelsize=TS.FS_SMALL - 1)
-    axes[0][0].set_yticks(range(len(arms)))
-    axes[0][0].set_yticklabels([TS.ARM[a]["label"] for a in reversed(arms)])
-    for i, ax in enumerate(axes[0]):
+        ax.set_xlabel(xlabels[key], fontsize=TS.FS_SMALL)
+    axes[1][2].axis("off")
+    for i in (0, 1):
+        axes[i][0].set_yticks(range(len(arms)))
+        axes[i][0].set_yticklabels([TS.ARM[a_]["label"] for a_ in reversed(arms)])
+    for i, ax in enumerate(flat):
         TS.panel(ax, "abcde"[i])
     return fig
 
@@ -1132,22 +1132,34 @@ def data_whitebox() -> dict | None:
     return out
 
 
+def _stripes(ax, n):
+    """每隔一行画浅灰底，让读者一眼看出一个点属于哪一行。"""
+    for k in range(n):
+        if k % 2 == 0:
+            ax.axhspan(k - 0.5, k + 0.5, color=TS.NEUTRAL["grid"], alpha=0.35, linewidth=0, zorder=0)
+
+
+def _range_marker(ax, y, vals, color, lw=5.0):
+    """种子之间的范围 = 一根半透明的粗线（最小 → 最大），均值 = 圆点。"""
+    vv = [v for v in vals if v is not None]
+    if not vv:
+        return
+    lo, hi, mu = min(vv), max(vv), sum(vv) / len(vv)
+    ax.plot([lo, hi], [y, y], color=color, linewidth=lw, alpha=0.35, solid_capstyle="butt", zorder=2)
+    ax.plot([mu], [y], linewidth=0, marker="o", markersize=4.5, color=color, markeredgecolor=TS.NEUTRAL["surface"],
+            markeredgewidth=0.6, zorder=3)
+
+
 def _pair_rows(ax, values: dict, rows, xlim):
-    """行 = 触发器构造；每行两组点（不设防在上、共享块在下），空心 = 种子，竖短线 = 均值。"""
+    """行 = 一个类别；每行两组（不设防在上、共享块在下）：粗线 = 三个种子的最小到最大，圆点 = 均值。"""
     n = len(rows)
+    _stripes(ax, n)
     for i, col in enumerate(rows):
         for arm, dy in (("none", 0.17), ("tier", -0.17)):
-            st = TS.ARM[arm]
-            y = n - 1 - i + dy
-            vals = {s: x for s, x in (values.get(col, {}).get(arm) or {}).items() if x is not None}
-            for s, x in sorted(vals.items()):
-                ax.plot([x], [y], linewidth=0, marker=TS.SEED_MARKER.get(int(s), "o"), markersize=3.5,
-                        color=st["color"], markerfacecolor="none", markeredgewidth=0.8)
-            if vals:
-                mu = _mean(list(vals.values()))
-                ax.plot([mu, mu], [y - 0.13, y + 0.13], color=st["color"], linewidth=1.6)
+            vals = [x for x in (values.get(col, {}).get(arm) or {}).values() if x is not None]
+            _range_marker(ax, n - 1 - i + dy, vals, TS.ARM[arm]["color"])
     ax.set_xlim(*xlim)
-    ax.set_ylim(-0.6, n - 0.4)
+    ax.set_ylim(-0.5, n - 0.5)
     ax.grid(axis="y", visible=False)
 
 
