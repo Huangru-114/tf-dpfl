@@ -167,9 +167,12 @@ injection is 0.20, 0.27 and 0.18 for cycles of 5, 10 and 20 effective rounds. Th
 washing rate is 0.033, 0.022 and 0.007 per effective round, which amounts to 0.17,
 0.22 and 0.14 per cycle, the fall from the start to the end of a cycle that
 \cref{fig:sawtooth}(b) shows. The net change per cycle is thus 0.03, 0.045 and 0.04,
-and it stays positive until the \gls{ASR} saturates. In all five cells the victim edges
-clean themselves in part: the mean washing rate lies between 0.0055 and 0.033 per
-effective round.
+and it stays positive until the \gls{ASR} saturates. We call a cell self-cleaning if
+the washing rate is at least 0.005 per effective round in all three seeds, and this
+holds for four of the five cells. The fifth, random assignment with cycles of 20,
+falls just short: its mean rate is 0.0055, but it is 0.0049 in seed 44. The two cells
+with cycles of 20 lie close to this threshold, so we do not compare the two
+partitions at that cycle length.
 
 \begin{table}[htbp]
   \centering
@@ -178,15 +181,15 @@ effective round.
   \label{tab:propagation-cells}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.22\linewidth}ccccc@{}}
+  \begin{tabular}{@{}L{0.22\linewidth}cccccc@{}}
     \toprule
-    Partition & $R$ & Injection & Washing per cycle & Washing rate & Net per cycle \\
+    Partition & $R$ & Injection & Washing per cycle & Washing rate & Net per cycle & Self-cleaning \\
     \midrule
-    Institution-style & 5  & 0.197 & 0.166 & 0.0333 & 0.030 \\
-    Institution-style & 10 & 0.268 & 0.223 & 0.0223 & 0.045 \\
-    Institution-style & 20 & 0.180 & 0.138 & 0.0069 & 0.042 \\
-    Random assignment & 10 & 0.228 & 0.177 & 0.0177 & 0.051 \\
-    Random assignment & 20 & 0.130 & 0.111 & 0.0055 & 0.019 \\
+    Institution-style & 5  & 0.197 & 0.166 & 0.0333 & 0.030 & yes \\
+    Institution-style & 10 & 0.268 & 0.223 & 0.0223 & 0.045 & yes \\
+    Institution-style & 20 & 0.180 & 0.138 & 0.0069 & 0.042 & yes \\
+    Random assignment & 10 & 0.228 & 0.177 & 0.0177 & 0.051 & yes \\
+    Random assignment & 20 & 0.130 & 0.111 & 0.0055 & 0.019 & just short \\
     \bottomrule
   \end{tabular}
 \end{table}
