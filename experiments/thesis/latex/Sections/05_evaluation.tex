@@ -529,25 +529,32 @@ we could not locate the backdoor and make no claim about where in the body it is
 \label{sec:eval-hardening}
 
 We chose the configuration of the hardening offline, on model snapshots at cloud rounds
-6 and 15 of seed 42, from the 36 candidates of \cref{tab:hardening-candidates}. The
-pre-registered rule required a candidate to cut the next injection into the victim edges
-by at least half while lowering clean accuracy by at most 0.02. No candidate met both
-conditions, so the rule classifies the offline screening as accuracy-bound: the candidates
-that cut the injection by more than half lose more than 0.02 in accuracy
-(\cref{fig:hardening}(a)). The screening rests on a single seed. The configuration used
-online is the candidate that cut the injection while lowering clean accuracy the least. It cut the injection by 0.58
-and 0.44 on the two snapshots, at an accuracy cost of 0.032 and 0.023.
+6 and 15 of seed 42, from the 36 candidates of \cref{tab:hardening-candidates}. On each
+snapshot, we let all four edges harden their uploads before cloud aggregation, and we
+compared the \gls{ASR} of the victim edges after this aggregation with the \gls{ASR}
+after the aggregation of the original uploads. The reduction of the injection is the
+part of the jump of the victim edges at that aggregation that hardening removes, where 1
+means all of it. We looked for a candidate that removes at least half of the injection
+and lowers the clean accuracy by at most 0.02. None did (\cref{fig:hardening}(a), where
+each point is one candidate on one snapshot, the shapes are the families of objectives,
+the shaded region is the target, and 37 further points lie outside the axes). The
+candidates that cut the injection by more than half lose more than 0.02 in accuracy. The
+screening rests on a single seed. The configuration used online, the filled diamonds, is
+the candidate that cut the injection while lowering clean accuracy the least. It cut the
+injection by 0.58 and 0.44 on the two snapshots, at an accuracy cost of 0.032 and 0.023.
 
-Online, with concentrated attackers and three seeds, hardening lowers the \gls{ASR} of the
-victim edges from 0.996 to 0.587 (\cref{fig:hardening}(b)). The three seeds give reductions
-of 0.476, 0.522 and 0.228, and the curve oscillates between 0.5 and 0.7. The clean accuracy
-falls by 0.012. The attacker edge is not affected (\cref{fig:hardening}(c)): its \gls{ASR}
-goes from 0.999 to 0.98. The rule classifies this as protecting the victim edges and as
-having no effect on the attacker edge. The cost is about 3.7 GPU-hours per run, and the
-training takes 116\% longer. With dispersed placement we ran only seed 42. The \gls{ASR} of
-all benign clients is 0.71 against 0.99 without defense, and the accuracy cost of 0.030
-exceeds the threshold. We did not run an experiment without poisoning, so we can say that
-hardening lowers the backdoor but not that it removes it.
+In the training runs, with concentrated attackers and three seeds, hardening lowers the
+\gls{ASR} of the victim edges from 0.996 to 0.587 (\cref{fig:hardening}(b), where the
+lines are means of three seeds and the bands span the seeds). The three seeds give
+reductions of 0.476, 0.522 and 0.228. The mean curve peaks at 0.81 near effective round
+160 and then oscillates between 0.50 and 0.72. The clean accuracy falls by 0.012. The
+attacker edge is not affected (\cref{fig:hardening}(c)): its \gls{ASR} goes from 0.999
+to 0.98. The cost is about 3.7 GPU-hours per run, and the training takes 116\% longer.
+With dispersed placement we ran only seed 42. The \gls{ASR} of all benign clients is 0.71
+against 0.99 without defense, and the accuracy cost of 0.030 exceeds the limit of 0.02
+(\cref{sec:Pre-upload-hardening}). With concentrated attackers, the \gls{ASR} of all
+benign clients with hardening is 0.65, far above the trigger floor of 0.06--0.10
+(\cref{sec:floor}), so hardening lowers the backdoor but does not remove it.
 
 \begin{figure}[t]
     \centering
@@ -561,10 +568,6 @@ hardening lowers the backdoor but not that it removes it.
     in the attacker edge, without defense (grey) and with hardening (purple).}
     \label{fig:hardening}
 \end{figure}
-
-The decomposition of \cref{sec:comparison} shows that the effect on the injection depends on
-the measure: in \gls{ASR}, hardening hardly reduces the injection, whereas in trigger margin
-it reduces it by about one third. The two measures therefore do not agree here.
 
 \subsection{Detection-Based Comparators}
 \label{sec:eval-detection}
