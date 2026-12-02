@@ -386,13 +386,14 @@ comparators.
 \label{sec:edge-Side-defenses}
 
 This section evaluates the defenses of \cref{sec:defense-design} in the order in
-which that section introduced them: edge-shared blocks, pre-upload hardening, and
-the detection-based comparators, and adversarial training at the clients. Three readings recur. The victim-edges reading
-is the mean \gls{ASR} of the benign clients in edges 1--3 when the ten attackers are
-concentrated in edge~0. The attacker-edge reading is the \gls{ASR} of the 15 benign
-clients of edge~0 in the same runs. With dispersed placement every edge contains
+which that section introduced them: edge-shared blocks, pre-upload hardening, the
+detection-based comparators, and adversarial training at the clients. We report the
+\gls{ASR} for three groups of benign clients. The victim edges are edges 1--3, and we
+report the mean \gls{ASR} of their benign clients when the ten attackers are
+concentrated in edge~0. The attacker edge is edge~0, and we report the \gls{ASR} of its
+15 benign clients in the same runs. With dispersed placement every edge contains
 attackers, and we report all benign clients together. Unless stated otherwise, the
-setting is the main one of \cref{tab:two-settings}, and each arm is compared with
+setting is the main one of \cref{tab:two-settings}, and each defense is compared with
 the no-defense run of the same partition, placement and seed.
 
 \subsection{Edge-Shared Blocks}
@@ -401,12 +402,16 @@ the no-defense run of the same partition, placement and seed.
 With concentrated attackers, keeping the last residual block within each edge
 ($B=1$) lowers the \gls{ASR} of the victim edges from 0.996 to 0.281 on the
 institution-style partition, and from 0.911 to 0.302 on the more homogeneous variant
-(\cref{fig:edge-shared-block}). The clean accuracy changes by 0.002 or less. On the
-institution-style partition the three seeds give 0.331, 0.197 and 0.315, against
-0.995--0.997 without defense, and the curve rises again in the last phase of training,
-to about 0.35, so we do not read 0.28 as a lower limit. The benign clients of the
-attacker edge are not protected: their \gls{ASR} goes from 0.999 to 0.988 on the
-institution-style partition, and it stays at 1.000 on the variant.
+(\cref{fig:edge-shared-block}). The rows of the figure are the two partitions, the
+columns are the victim edges (left) and the benign clients of the attacker edge
+(right), the lines are means of three seeds and the bands span the seeds. The clean
+accuracy changes by 0.002 or less. On the institution-style partition the final
+values of the three seeds are 0.331, 0.197 and 0.315, against 0.995--0.997 without
+defense. The \gls{ASR} of the victim edges stays low but does not go to zero, and in
+the last phase of training it rises again to about 0.35
+(\cref{fig:edge-shared-block}(a)). The benign clients of the attacker edge are not
+protected: their \gls{ASR} goes from 0.999 to 0.988 on the institution-style
+partition, and it stays at 1.000 on the variant.
 
 \begin{figure}[t]
     \centering
@@ -418,15 +423,15 @@ institution-style partition, and it stays at 1.000 on the variant.
     \label{fig:edge-shared-block}
 \end{figure}
 
-To rule out that the effect is merely the result of sharing less, we varied $B$ on the
-institution-style partition (\cref{fig:sharing-depth}). With $B=0$, 1, 2 and 4, the share
-of the body that is aggregated across edges is 100\%, 25.0\%, 6.3\% and 0.04\% (\cref{tab:edge-shared-size}), and the
+To check that the effect is not simply the result of sharing less, we varied $B$ on
+the institution-style partition (\cref{fig:sharing-depth}). The horizontal axis is
+the share of the body that is aggregated across edges, on a logarithmic scale, and
+the numbers in panel (a) are the blocks kept within the edge. With $B=0$, 1, 2 and 4,
+the share is 100\%, 25.0\%, 6.3\% and 0.04\% (\cref{tab:edge-shared-size}), and the
 \gls{ASR} of the victim edges is 0.996, 0.281, 0.046 and 0.027. The clean accuracy
-falls by 0, 0.002, 0.010 and 0.022. The pre-registered question was whether $B=1$
-keeps more accuracy than almost no sharing while still protecting the victim edges. It
-keeps 0.020, 0.022 and 0.018 more in the three seeds, with seed 44 just below the
-threshold of 0.02, so the rule is inconclusive and we report the numbers without a
-direction.
+falls by 0, 0.002, 0.010 and 0.022 (panel (b), paired by seed, where the dotted line
+marks 0.02). Compared with $B=4$, keeping one block retains 0.020, 0.022 and 0.018
+more accuracy in the three seeds, about the 0.02 that we regard as meaningful.
 
 \begin{figure}[t]
     \centering
@@ -439,12 +444,12 @@ direction.
     \label{fig:sharing-depth}
 \end{figure}
 
-On the per-class Dirichlet partition of our earlier experiments, where the rule was
-fixed before the runs, the same comparison gives \cref{tab:comparison_B_values}. Paired
-by seed, $B=1$ lowers the \gls{ASR} of the victim edges by 0.527, 0.488 and 0.557 (mean
-0.524), and $B=2$ by 0.733, 0.540 and 0.918 (mean 0.730). The accuracy cost on the
-current personalized model is at most 0.007 for $B=1$ and at most 0.020 for $B=2$,
-where the worst seed, 0.0197, lies at the threshold.
+On the per-class Dirichlet partition of our earlier experiments, the same comparison
+gives \cref{tab:comparison_B_values}. Paired by seed, $B=1$ lowers the \gls{ASR} of the
+victim edges by 0.527, 0.488 and 0.557 (mean 0.524), and $B=2$ by 0.733, 0.540 and
+0.918 (mean 0.730). The accuracy cost on the current personalized model is at most
+0.007 for $B=1$ and at most 0.020 for $B=2$, where the worst seed, 0.0197, is just
+below 0.02.
 
 \begin{table}[htbp]
 \centering
@@ -452,27 +457,30 @@ where the worst seed, 0.0197, lies at the threshold.
 \renewcommand{\arraystretch}{1.15}
 \caption{Edge-shared blocks on the earlier per-class Dirichlet partition (seeds 42 / 43 / 44).}
 \label{tab:comparison_B_values}
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-$B$ & \shortstack{ASR, benign clients\\of the attacker edge} & \shortstack{ASR,\\victim edges} & \shortstack{Accuracy,\\current model} & \shortstack{Accuracy,\\last-trained model} \\
+$B$ & \shortstack{ASR, benign clients\\of the attacker edge} & \shortstack{ASR,\\victim edges} & \shortstack{Accuracy,\\current model} \\
 \midrule
-$B=0$ & 0.978 / 0.970 / 1.000 & 0.794 / 0.657 / 0.995 & 0.868 / 0.873 / 0.875 & 0.907 / 0.906 / 0.913 \\
-$B=1$ & 0.995 / 0.956 / 1.000 & 0.267 / 0.169 / 0.438 & 0.861 / 0.866 / 0.870 & 0.895 / 0.895 / 0.900 \\
-$B=2$ & 0.999 / 0.918 / 1.000 & 0.061 / 0.117 / 0.078 & 0.849 / 0.853 / 0.863 & 0.878 / 0.878 / 0.887 \\
+$B=0$ & 0.978 / 0.970 / 1.000 & 0.794 / 0.657 / 0.995 & 0.868 / 0.873 / 0.875 \\
+$B=1$ & 0.995 / 0.956 / 1.000 & 0.267 / 0.169 / 0.438 & 0.861 / 0.866 / 0.870 \\
+$B=2$ & 0.999 / 0.918 / 1.000 & 0.061 / 0.117 / 0.078 & 0.849 / 0.853 / 0.863 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 The protection is a property of the edge, not of the individual client. We placed the
-attackers 9, 1, 0 and 0 across the four edges (\cref{fig:threat-boundary}). In the two
-clean edges the \gls{ASR} falls from 0.89--1.00 without defense to 0.25--0.50 with $B=1$,
-a reduction of 0.61--0.68. The edge with one attacker stays at 0.93--1.00, 0.57--0.73
-above the clean edges. The pre-registered rule predicted this outcome in advance: edges
-whose last block is trained only by benign clients are protected, and a single attacker
-that trains the last block is enough to break the protection of its edge. One attacker
-among 25 clients and a participation frequency of about 10\% suffice. With dispersed
-placement, where every edge has attackers, the defense is therefore nearly ineffective:
-the \gls{ASR} of all benign clients goes from 0.986 to 0.956.
+attackers 9, 1, 0 and 0 across the four edges (\cref{fig:threat-boundary}). Each row of
+the figure is one edge, a grey dot is the mean \gls{ASR} of its benign clients without
+defense and a green dot the mean with $B=1$, and the bars span the minimum to the
+maximum over the three seeds. In the two clean edges the \gls{ASR} falls from
+0.89--1.00 without defense to 0.25--0.50 with $B=1$, a reduction of 0.61--0.68. The
+edge with one attacker stays at 0.93--1.00, 0.57--0.73 above the clean edges. This is
+what we expected: an edge whose last block is trained only by benign clients is
+protected, and a single attacker that trains the last block is enough to break the
+protection of its edge. One attacker among 25 clients and a participation frequency of
+about 10\% suffice. With dispersed placement, where every edge has attackers, the
+defense is therefore nearly ineffective: the \gls{ASR} of all benign clients goes from
+0.986 to 0.956.
 
 \begin{figure}[t]
     \centering
@@ -484,24 +492,24 @@ the \gls{ASR} of all benign clients goes from 0.986 to 0.956.
     \label{fig:threat-boundary}
 \end{figure}
 
-With $B=1$, the victim edges still have an \gls{ASR} of 0.27--0.41. We asked whether
-this residual is backdoor that was transmitted to the victim edges, or whether the
-backdoor is already present and the trigger merely fails to transfer from the attacker's
-model to the victim's. On the snapshot at cloud round 60, we recomputed the perturbation
-$\xi$ of every victim client on its own personalized model, a white-box version of the trigger,
-and compared it for the same client with the evaluation trigger, which computes $\xi$ on
-the attacker's model. If the second explanation were right, the white-box trigger should
-be clearly stronger. It is not (\cref{fig:whitebox-transfer}). With $B=1$, the evaluation
-trigger gives 0.401, 0.272 and 0.410 in the three seeds and the white-box trigger gives
-0.329, 0.261 and 0.342, a difference of $-0.072$, $-0.011$ and $-0.068$. All absolute
-differences are below 0.10, so the pre-registered rule classifies the residual as not
-transmitted by the trigger. Without defense both are near 1.0 (difference at most 0.003).
-Of the parts of the trigger, the generator perturbation alone reaches 0.21--0.24, the
-adversarial noise alone 0.09--0.17 and no trigger 0.015--0.024. The residual is therefore
-the part of the backdoor that was actually transmitted, which is consistent with the
-last block intercepting propagation across edges. This probe covers only cloud round 60,
-concentrated placement and a single-step white-box perturbation of the same budget as
-the evaluation, and a stronger white-box search might find more.
+With $B=1$, the victim edges still have an \gls{ASR} of 0.27--0.41. One possibility is
+that the backdoor is already present in the victim models and our evaluation trigger
+does not reach it, because the trigger computes its adversarial noise $\xi$ on the
+attacker's model and not on the victim's. To test this, we recomputed $\xi$ for every
+victim client on its own personalized model, on the snapshot at cloud round 60. This
+white-box trigger should be clearly stronger than the evaluation trigger if the
+possibility were true. It is not (\cref{fig:whitebox-transfer}, where each row is one
+way of building the trigger, the dots are means and the bars span the three seeds). With
+$B=1$, the evaluation trigger gives 0.401, 0.272 and 0.410 in the three seeds and the
+white-box trigger gives 0.329, 0.261 and 0.342, a difference of $-0.072$, $-0.011$ and
+$-0.068$. Without defense both are near 1.0 (difference at most 0.003). Of the parts
+of the trigger, the generator perturbation alone reaches 0.21--0.24, the adversarial
+noise alone 0.09--0.17 and no trigger 0.015--0.024. The residual \gls{ASR} is therefore
+not caused by a trigger that fails to transfer. It is the part of the backdoor that was
+transmitted to the victim edges, which is consistent with the last block intercepting
+propagation across edges. This probe covers only cloud round 60, concentrated
+placement and a single-step white-box perturbation of the same budget as the
+evaluation, and a stronger white-box search might find more.
 
 \begin{figure}[t]
     \centering
@@ -513,10 +521,10 @@ the evaluation, and a stronger white-box search might find more.
     \label{fig:whitebox-transfer}
 \end{figure}
 
-We could not verify the premise that the backdoor resides mainly in the last block. Two
-retraining probes on clean images either removed none of the backdoor or removed it only
-together with a large loss of accuracy (\cref{app:retraining}), so we make no claim about
-where in the body the backdoor is stored.
+We also asked whether the backdoor is stored mainly in the last block, which holds 75\%
+of the body. Two retraining probes on clean images either removed none of the backdoor
+or removed it only together with a large loss of accuracy (\cref{app:retraining}), so
+we could not locate the backdoor and make no claim about where in the body it is stored.
 
 \subsection{Pre-Upload Hardening}
 \label{sec:eval-hardening}

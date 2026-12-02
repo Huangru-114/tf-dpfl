@@ -80,3 +80,9 @@
 主要发现：S0 的「each arm」与断句；A2 / A4 / A5 用了作者禁止的「规则做主语」句式（「The pre-registered question … so the rule is inconclusive」「The pre-registered rule predicted…」「the pre-registered rule classifies … not transmitted by the trigger」）；图 5.6–5.9 都没读；A5「质疑 → 检验 → 结果」顺序绕（白盒检验用 W 卡讲原理）；A6 的「the premise」（后门主要在最后一块）前文没人提过，且附录 A 未写。
 待作者：Q1 表 5.4 最后一列、Q2 白盒结论句「therefore」、Q3 附录 A。
 **5.2 落实稿（`s52f1`，`https://claude.ai/artifact/VcuhFNojozcjtrrXYApVDw`）和 5.1 F122 还在等作者点 ✔。**
+
+### 5.3.1 作者回复与落实（2026-12-02 夜）；5.3.2 第 1 轮
+
+- 5.3.1（`s531a1`）：S0、A1、A3–A6 ✔；A2 要改：删最后一句「These numbers therefore show neither …」；问题：Q1 drop（表 5.4 删最后一列）、Q2 keep（白盒结论句保留 therefore）、Q3 appendix（保留指向附录 A，之后写）。W 卡没点状态。**tex 已改**（编译 0 个错误、4 个未定义引用），落实稿 `https://claude.ai/artifact/MgKqAj1pKJbXpkTGQYTfx5`（`s531f1`，等作者点 ✔）。
+- 5.2 落实稿（`s52f1`，`…/VcuhFNojozcjtrrXYApVDw`）作者还没动；5.1 F122 的状态还是旧的「要改」（文字已按他的意见改了，他没重新点）。
+- 5.3.2 审读页（`s532a1`）：W 讲「灌入削减」（R_H = [A(G) − A(G′_H)] / J_t，快照上量）、H1–H3、Q1。发现：规则做主语句式；灌入削减原来没讲算法；在线曲线「0.5–0.7 振荡」与图不符（160 轮峰值 0.81，180 轮起 0.50–0.72）；「没做不投毒实验所以不能说清除」与 5.1.1 的底线矛盾（我提纲里的错）；H3 前向引用 5.5 没给数。图的数据函数有 69 个点（37 个在坐标轴外）。
