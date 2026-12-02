@@ -581,7 +581,7 @@ Attack & Bad-PFL, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body p
 Placement & Concentrated $[10,0,0,0]$; dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
 Edge clean set & 500 images per edge server, disjoint from all clients, secret \\
 Seeds & 42, 43, 44 (one comparator arm also 45, 46); development runs 41 \\
-Evaluation & End of each cloud round, plus one point after each cloud broadcast from cloud round 2; \gls{ASR} probes of at most 2\,000 images per set; final value = mean of the last 10 evaluations at the end of a cloud round (cloud rounds 51--60) \\
+Evaluation & End of each cloud round, plus one point after each cloud broadcast from cloud round 2; final value = mean of the last 10 evaluations at the end of a cloud round (cloud rounds 51--60) \\
 Snapshots & Cloud rounds 6, 15 and 60 (snapshot runs only) \\
 Determinism & Deterministic operators; exactly 4 CPU cores per run \\
 \bottomrule
@@ -825,73 +825,32 @@ distribution of features within a class.
 \section{Evaluation Protocol and Metrics}
 \label{sec:evaluation-protocol}
 
-\textbf{Evaluated model.}
-Every client is evaluated on its current personalized model
-(\cref{sec:system-model}): the current body of its edge combined with the
-client's own head and \gls{BN} statistics. Clean accuracy and \gls{ASR} are
-measured on the same model and on the same data, the client's held-out shard of
-125 images. Because the partition assigns every image to exactly one client, the
-held-out shards are disjoint from all training data. The last-trained
-personalized model, the model the client held after its most recent
-participation, is reported as a secondary column; to save compute it is evaluated
-at every other evaluation point.
+\textbf{Evaluated model.} Each client is evaluated on its current personalized model (\cref{sec:system-model}): the current body of its edge combined with the client's own head and \gls{BN} statistics. Clean accuracy and \gls{ASR} are measured on the same model and on the same data, the held-out shard of 125 images of the client. The partition assigns each image to exactly one client, so the held-out shards are disjoint from all training data. The last-trained personalized model, which is the model that the client held after its most recent participation, is reported as a secondary column. To save compute, we evaluate it at every other evaluation point.
 
-\textbf{Attack success rate.}
-The \gls{ASR} is the fraction of triggered samples from non-target classes that
-the model classifies as the target class $y_t$, computed on benign clients only.
-For the \emph{victim edges}, the \gls{ASR} of the benign clients is averaged
-within each of edges 1--3 and then over the three edges; the \emph{benign clients
-of the attacker edge} are the 15 benign clients of edge~0 and are reported
-separately. Under dispersed placement, where every edge contains attackers, all
-benign clients are pooled. Every probe set has at most 2\,000 images. The
-evaluation trigger follows the official code: $\xi$ is computed on the current
-personalized model of one malicious client, fixed per seed, and $\delta$ comes
-from the shared generator. We record four variants of the \gls{ASR}, counting
-non-target samples or all samples and benign clients or all clients; the main
-metric is the first of each pair, and the variant that matches the Bad-PFL paper
-(all samples, all clients) is a secondary column.
+\textbf{Attack success rate.} Let $D_i$ be the held-out shard of client $i$, $T$ the trigger and $f_i$ the current personalized model of the client. The \gls{ASR} of client $i$ is the fraction of triggered non-target samples that the model classifies as the target class $y_t$,
+\begin{equation}
+  \mathrm{ASR}_i=\frac{\bigl|\{x\in D_i:\ y(x)\neq y_t,\ f_i(T(x))=y_t\}\bigr|}{\bigl|\{x\in D_i:\ y(x)\neq y_t\}\bigr|},
+  \label{eq:asr}
+\end{equation}
+and the \gls{ASR} of a group $G$ of benign clients is the unweighted mean of $\mathrm{ASR}_i$ over $i\in G$. The groups are the following. For the \emph{victim edges}, we average the \gls{ASR} within each of edges 1--3 and then over the three edges. The \emph{benign clients of the attacker edge} are the 15 benign clients of edge~0, and we report them separately. Under dispersed placement, where each edge contains attackers, all benign clients form one group. The evaluation trigger follows the official code: $\xi$ is computed on the current personalized model of one malicious client, fixed per seed, and $\delta$ comes from the shared generator. We record four variants of the \gls{ASR}, which count non-target samples or all samples and benign clients or all clients. The main metric is the first of each pair, and the variant that matches the Bad-PFL paper (all samples, all clients) is a secondary column.
 
-\textbf{Clean accuracy.}
-Clean accuracy is computed for all 100 clients, attackers included, on their
-held-out shards and weighted by training sample count, which is uniform here.
-The private \gls{BN} statistics of the current personalized model were
-accumulated during the client's last participation and do not follow the body as
-it changes afterwards. The current personalized model therefore underestimates
-clean accuracy. Differences between arms are measured in the same way and are not
-affected, but absolute accuracies should be read with this offset in mind.
+\textbf{Clean accuracy.} Let $\mathrm{acc}_i$ be the fraction of samples of $D_i$ that the current personalized model of client $i$ classifies correctly, and $n_i$ the number of training samples of the client. The clean accuracy is computed for all 100 clients, attackers included,
+\begin{equation}
+  \mathrm{Acc}=\frac{\sum_i n_i\,\mathrm{acc}_i}{\sum_i n_i},
+  \label{eq:acc}
+\end{equation}
+which is the unweighted mean here, since each client holds 375 training samples. The private \gls{BN} statistics of the current personalized model were accumulated during the last participation of the client and do not follow the body as it changes afterwards. The current personalized model therefore underestimates the clean accuracy. Differences between arms are measured in the same way and are not affected, but absolute accuracies should be read with this offset in mind.
 
-\textbf{Time axis and final values.}
-A full evaluation takes place at the end of every cloud round, that is, every
-5 effective rounds in the main setting. From cloud round~2 on, a lighter
-evaluation of the current personalized models, \gls{ASR} and clean accuracy only,
-takes place after every cloud broadcast and before the first edge round; these are
-the points $a_e^{+}(k)$ of \cref{sec:I_W-decomposicion}. The final value of a run
-is the mean of its last 10 evaluation points, cloud rounds 51--60.
+\textbf{Time axis and final values.} A full evaluation takes place at the end of each cloud round, which is every 5 effective rounds in the main setting. From cloud round~2 on, a lighter evaluation of the current personalized models, with \gls{ASR} and clean accuracy only, takes place after each cloud broadcast and before the first edge round. These are the points $a_e^{+}(k)$ of \cref{sec:I_W-decomposicion}. The final value of a run is the mean of its last 10 full evaluations, at the end of cloud rounds 51--60.
 
-\textbf{Trigger margin, trigger floor and headline values.}
-The \emph{trigger margin} is the median, over triggered samples, of
-$\log p(y_t\mid T(x)) - \max_{k\neq y_t}\log p(k\mid T(x))$. It is positive when
-most triggered samples are classified as the target class and keeps changing when
-the \gls{ASR} has saturated. The \emph{trigger floor} is the \gls{ASR} of the same
-trigger when the attackers are present but do not poison ($\rho=0$, generator
-trained as usual), and the \emph{excess attack success rate} is the \gls{ASR}
-minus the floor. Headline values are reported in \gls{ASR} by default and in
-trigger margin when the control has saturated (\gls{ASR} $\geq0.95$) or both arms
-lie at the floor.
+\textbf{Trigger margin, trigger floor and headline values.} For a triggered sample $T(x)$, the margin is the log-probability of the target class minus the largest log-probability of any other class. The \emph{trigger margin} of a group of benign clients is the median of this quantity over the triggered samples of the group, pooled over its clients,
+\begin{equation}
+  \operatorname*{median}_{x}\Bigl(\log p(y_t\mid T(x))-\max_{k\neq y_t}\log p(k\mid T(x))\Bigr).
+  \label{eq:margin}
+\end{equation}
+It is positive when more than half of the triggered samples are classified as the target class, and it keeps changing when the \gls{ASR} has saturated. The \emph{trigger floor} is the \gls{ASR} of the same trigger when the attackers are present but do not poison ($\rho=0$, generator trained as usual), and the \emph{excess attack success rate} is the \gls{ASR} minus the floor. Headline values are reported in \gls{ASR} by default, and in trigger margin when the control has saturated (\gls{ASR} $\geq0.95$) or both arms lie at the floor.
 
-\textbf{Detection metrics.}
-For \cref{sec:observability}, a score that is meant to separate malicious from
-benign uploads is evaluated by its \gls{AUROC} and by its \gls{TPR} at an
-\gls{FPR} of 5\%. Each score is computed in two views: the edge view uses the
-other uploads of the same edge as reference, and the global view uses an equally
-large random sample of all uploads, so that the two views differ only in where the
-reference comes from. The scores are the norm of the update, split into the part
-due to weights and the part due to \gls{BN} statistics; the cosine similarity
-between an update and the other updates; a functional score that measures how
-easily a small targeted perturbation pushes clean images towards each class under
-the uploaded body; and the norm of the uploaded \gls{BN} statistics. Durability,
-the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is
-defined in \cref{subsec:metrics}.
+\textbf{Detection metrics.} A score that is meant to separate malicious from benign uploads is evaluated by its \gls{AUROC}, which is the probability that a randomly chosen malicious upload has a higher score than a randomly chosen benign one, and by its \gls{TPR} at an \gls{FPR} of 5\%, which is the fraction of malicious uploads whose score exceeds the 95th percentile of the benign scores. We compute each score in two views. In the edge view, the comparison pool is formed by the other uploads of the same edge. In the global view, it is an equally large random sample of all uploads. The two views therefore differ only in where the comparison pool comes from. The scores themselves are defined in \cref{sec:Detection-based-comparators}, and the results are in \cref{sec:observability}. Durability, the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is defined in \cref{subsec:metrics}.
 
 % ============================================================================
 \section{Offline Probes on Model Snapshots}
