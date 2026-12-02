@@ -423,15 +423,15 @@ partition, and it stays at 1.000 on the variant.
     \label{fig:edge-shared-block}
 \end{figure}
 
-To check that the effect is not simply the result of sharing less, we varied $B$ on
-the institution-style partition (\cref{fig:sharing-depth}). The horizontal axis is
+To see how the protection depends on the number of blocks that stay within the edge,
+we varied $B$ on the institution-style partition (\cref{fig:sharing-depth}). The horizontal axis is
 the share of the body that is aggregated across edges, on a logarithmic scale, and
 the numbers in panel (a) are the blocks kept within the edge. With $B=0$, 1, 2 and 4,
 the share is 100\%, 25.0\%, 6.3\% and 0.04\% (\cref{tab:edge-shared-size}), and the
 \gls{ASR} of the victim edges is 0.996, 0.281, 0.046 and 0.027. The clean accuracy
 falls by 0, 0.002, 0.010 and 0.022 (panel (b), paired by seed, where the dotted line
 marks 0.02). Compared with $B=4$, keeping one block retains 0.020, 0.022 and 0.018
-more accuracy in the three seeds, about the 0.02 that we regard as meaningful.
+more accuracy in the three seeds.
 
 \begin{figure}[t]
     \centering
@@ -448,8 +448,7 @@ On the per-class Dirichlet partition of our earlier experiments, the same compar
 gives \cref{tab:comparison_B_values}. Paired by seed, $B=1$ lowers the \gls{ASR} of the
 victim edges by 0.527, 0.488 and 0.557 (mean 0.524), and $B=2$ by 0.733, 0.540 and
 0.918 (mean 0.730). The accuracy cost on the current personalized model is at most
-0.007 for $B=1$ and at most 0.020 for $B=2$, where the worst seed, 0.0197, is just
-below 0.02.
+0.007 for $B=1$ and at most 0.020 for $B=2$.
 
 \begin{table}[htbp]
 \centering
