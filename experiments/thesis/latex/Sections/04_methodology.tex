@@ -617,6 +617,13 @@ one (0.81 with shared statistics, mean of three seeds).
   \end{tabular}
 \end{table}
 
+\textbf{Compute.} All runs were executed on a GPU cluster. A run of the hierarchical
+main setting needs about 17\,GiB of GPU memory. We therefore ran the three seeds of
+one configuration in parallel on one GPU, and such a job took 3.9--4.4 hours of
+wall-clock time.
+
+% ============================================================================
+\section{Alignment with the Official Implementation}
 \label{sec:alignment}
 We compared our implementation line by line with the official Bad-PFL code and
 paper~\cite{fan2025bad} and found 24 differences. We resolved 14 of them and kept
@@ -682,11 +689,6 @@ the two values above are the ones of the paper for CIFAR-10.}
     \bottomrule
   \end{tabular}
 \end{table}
-
-\textbf{Compute.} All runs were executed on a GPU cluster. A run of the hierarchical
-main setting needs about 17\,GiB of GPU memory. We therefore ran the three seeds of
-one configuration in parallel on one GPU, and such a job took 3.9--4.4 hours of
-wall-clock time.
 
 % ============================================================================
 \section{Data Partitions}
