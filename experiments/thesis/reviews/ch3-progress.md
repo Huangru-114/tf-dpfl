@@ -40,3 +40,11 @@
 2. 编译 → 落实稿页（`s38f1` / `s39f1`，英文栏从 `pdftotext -layout` 取），标出与改写不同处。
 3. 连带：第 4 章 L833 的「follows the official code」；`FACTCHECK.md` 补第 3 章行（拓扑、划分、学习率、聚合、触发器构造、布点、干净集）；`STYLE.md` 术语表里「aggregation period」。
 4. 全书统一（不在这一轮）：表 3.3 位置（浮动体）、θ 记号若改要同步第 4 章宏。
+
+## 3.8 作者回复与落实（2026-12-02 夜）
+
+- 审读页 `s38a1` 读回：S0–S10 与白话卡 W 全部 ✔；Q1 = 记号统一成上标 c / e / p，Q2 = 有效轮从 1 起，Q3 = 写半句（上传完整权重列表、边缘丢弃分类头）。全部与建议一致。
+- **tex 已改**（`03_adversary.tex`）：式 3.4（r 从 1 起）、式 3.7 后加 BN 统计量也被平均、云聚合条件 `t mod R = 0`、式 3.8 求和下标 e=0…E−1；表 3.2 BN 行改 yes / yes / replaced + 新脚注；`aggregation period` → `cloud cycle`；评估模型删首句；图 3.1 加下行虚线箭头（云节点上移、上下箭头平行错开）、图例精简。编译：0 个错误、4 个未定义引用（与基线相同）。
+- 落实稿页 `s38f1`：`https://claude.ai/artifact/GteCEwq3NzCVikagjXo7rv`（11 张卡，等作者点 ✔）。图 3.1 的版面改动（云节点上移等）不在审读稿里，已在 S10 卡里写明。
+- 3.9：审读页 `s39a1` 等作者回复。作者问是否需要 Bad-PFL 文献或代码：不必须；官方评估 ξ 用上次训练后的陈旧模型、官方训练时 ξ 的细节两处出自 AUDIT 记录，若作者提供 `fba.py` 可直接核对。
+- 连带待办（3.9 通过后一起做）：第 4 章 L833「follows the official code」；`FACTCHECK.md` 补第 3 章行；`STYLE.md` 术语「aggregation period」→ cloud cycle。

@@ -203,8 +203,12 @@ We study a three-tier client--edge--cloud system in which each edge server
 represents one institution. This section fixes the topology and training
 schedule, the partition of model parameters into cloud-shared, edge-shared and
 private parts, the two levels of aggregation, and the model on which every
-client is evaluated. \Cref{fig:system-model} summarizes the setting, and
-\cref{tab:param-partition} lists which part of the model travels where.
+client is evaluated. \Cref{fig:system-model} summarizes the setting. Each edge
+server is connected to its clients, and each circle stands for five clients,
+red for malicious and white for benign. The blue arrows mark the cloud-shared
+part, which each edge sends to the cloud, and the green loop at an edge marks
+the edge-shared part, which is averaged within that edge only.
+\Cref{tab:param-partition} lists which part of the model travels where.
 
 \textbf{Topology and Schedule. }
 The system consists of one cloud server, $E=4$ edge servers indexed by
@@ -213,17 +217,19 @@ $N=100$ clients in total. Clients are assigned to edges in contiguous blocks
 (clients 0--24 belong to edge~0, and so on).
 
 Training proceeds in \emph{edge rounds}. In every edge round, 10\% of all
-clients (10 clients) participate, that is, two or three per edge; the
-remainder of the quota rotates among edges from one round to the next, so that
-every client participates equally often over a run. After every $R$ edge rounds
-the cloud aggregates the edge models; $R$ is the \emph{aggregation period}.
+clients (10 clients) participate, two or three per edge; the remainder of the
+quota rotates among the edges from one round to the next. Within an edge, the
+participants are drawn uniformly at random without replacement, so each client
+takes part in 10\% of the edge rounds in expectation. After every $R$ edge
+rounds the cloud aggregates the edge models. These $R$ edge rounds form a
+\emph{cloud cycle}.
 We index time by the \emph{effective round}
 \begin{equation}
-  t = kR + r, \qquad r\in\{0,\dots,R-1\},
+  t = (k-1)R + r, \qquad r\in\{1,\dots,R\},
   \label{eq:effective-round}
 \end{equation}
-where $k$ is the cloud round and $r$ the edge round within it, so $t$ counts the
-edge rounds elapsed since the start of training. Comparisons across different
+where $k=1,2,\dots$ is the cloud round and $r$ the edge round within it, so $t$
+counts the edge rounds elapsed since the start of training. Comparisons across different
 $R$ are always made at equal $t$, which equalizes the amount of local training.
 The main configuration uses $R=5$ and 60 cloud rounds, that is, 300 effective
 rounds; the mechanism study additionally uses $R\in\{10,20\}$, again for 300
@@ -236,21 +242,21 @@ channels (the last three with stride~2), global average pooling and a final
 fully connected layer. The parameters held by client $i$ in edge $e$ are split
 into three parts,
 \begin{equation}
-  \theta_i = \bigl(\theta_c,\ \theta_e,\ \theta_{p_i}\bigr).
+  \theta_i = \bigl(\thc_i,\ \thedge_i,\ \thp_i\bigr),
   \label{eq:partition}
 \end{equation}
+where the superscript names the part and the subscript names its holder.
 
-\emph{Private part $\theta_{p_i}$.}
+\emph{Private part $\thp_i$.}
 The private part consists of the classification head (the final fully
 connected layer) and the running statistics (mean and variance) of all batch
-normalization (BN) layers. \emph{Private} means that these parameters never
-enter any aggregate and are never sent down to any client. In our
-implementation, the BN running statistics are nevertheless \emph{uploaded}
-together with each update: edge and cloud servers use them only to evaluate
-the edge and global models, and they never reach the personalized model of any
-other client. This detail matters for observability (\cref{sec:observability}):
-an uploaded quantity that never influences other clients can be replaced by the
-attacker at no cost.
+normalization (BN) layers. The head never enters any aggregate. Each client
+keeps its own copy of the BN running statistics and puts it back in place of
+the received statistics whenever it receives a new model. The statistics are
+nevertheless uploaded with each update and averaged, like the rest of the body,
+into the edge and global models, which are used only to evaluate those two
+models; the statistics of one client never reach the personalized model of
+another.
 
 \emph{Edge-shared part $\thedge$.}
 The edge-shared part consists of the last $B$ residual blocks of the body,
@@ -277,20 +283,19 @@ entire body (the shared representation of FedRep).
     \toprule
     Part & Content & Edge average & Cloud average & Sent down \\
     \midrule
-    $\theta_c$   & body except the last $B$ blocks; BN $(\gamma,\beta)$ & yes & yes & yes \\
-    $\theta_e$   & last $B$ residual blocks; BN $(\gamma,\beta)$        & yes & no  & within edge \\
-    $\theta_{p_i}$ & classification head                                   & no  & no  & no \\
-    $\theta_{p_i}$ & BN running mean and variance                          & no\textsuperscript{a} & no\textsuperscript{a} & no \\
+    $\thc$   & body except the last $B$ blocks; BN $(\gamma,\beta)$ & yes & yes & yes \\
+    $\thedge$   & last $B$ residual blocks; BN $(\gamma,\beta)$        & yes & no  & within edge \\
+    $\thp_i$ & classification head                                   & no  & no  & no \\
+    $\thp_i$ & BN running mean and variance                          & yes\textsuperscript{a} & yes\textsuperscript{a} & replaced\textsuperscript{a} \\
     \bottomrule
-    \multicolumn{5}{@{}l}{\footnotesize
-      \textsuperscript{a}Uploaded and used by servers only to evaluate edge
-      and global models.}
+    \multicolumn{5}{@{}p{0.98\linewidth}}{\footnotesize
+      \textsuperscript{a}Uploaded and averaged into the edge and global models,
+      which are used only for evaluation; a client replaces the received
+      statistics by its own copy.}
   \end{tabular}
 \end{table}
 
-\textbf{Local Update}
-\label{sec:sys-local}
-
+\textbf{Local Update. }
 A sampled client first receives the current edge body
 $(\thc_e,\thedge_e)$ and combines it with its own private part $\thp_i$. It then
 performs the head-first alternating update of FedRep~\cite{collins2021exploiting}:
@@ -303,14 +308,15 @@ size 32 and cross-entropy loss. Learning rates decay with the effective round,
   \eta^{\text{head}}_t = 0.005\cdot 0.992^{\,t},
   \label{eq:lr}
 \end{equation}
-so that the body learning rate is about $0.009$ at $t=300$. The client then
-uploads its body $(\thc_i,\thedge_i)$ together with its BN running statistics.
+so the body learning rate is about $0.009$ at $t=300$. The client then
+uploads its weights; the edge averages only the body, including the BN running
+statistics, and discards the head.
 
 \textbf{Aggregation. }
 Aggregation follows HierFAVG~\cite{liu2020client} applied to the shared
 parts only (\cref{sec:hierfavg}). Both levels weight by sample count; because
-every client holds the same number of samples in all our partitions, the
-weights are uniform and we write them as such. Let $S_{e,t}\subseteq\Ccal_e$
+every client holds the same number of samples in the partitions of the
+hierarchical experiments, the weights are uniform and we write them as such. Let $S_{e,t}\subseteq\Ccal_e$
 be the participants of edge $e$ in edge round $t$. At the end of every edge
 round, edge $e$ updates
 \begin{equation}
@@ -319,10 +325,11 @@ round, edge $e$ updates
   \thedge_e \leftarrow \frac{1}{\lvert S_{e,t}\rvert}\sum_{i\in S_{e,t}} \thedge_i .
   \label{eq:edge-agg}
 \end{equation}
-At the end of every cloud round, that is, when $(t+1)\bmod R = 0$, the cloud
-averages the cloud-shared parts of all edges and broadcasts the result:
+The BN running statistics that the participants upload are averaged in the
+same way. At the end of every cloud cycle, that is, when $t\bmod R = 0$, the
+cloud averages the cloud-shared parts of all edges and broadcasts the result:
 \begin{equation}
-  \thc \leftarrow \frac{1}{E}\sum_{e=1}^{E} \thc_e,
+  \thc \leftarrow \frac{1}{E}\sum_{e=0}^{E-1} \thc_e,
   \qquad
   \thc_e \leftarrow \thc \quad \forall e .
   \label{eq:cloud-agg}
@@ -332,8 +339,7 @@ stays at its client. With $B=0$, the system is exactly HierFAVG applied to the
 FedRep body.
 
 \textbf{Evaluated Model.}
-Inference in personalized FL uses personalized models, never a single global
-model. We therefore evaluate every client on its \emph{current personalized
+We evaluate every client on its \emph{current personalized
 model}: the current body of its edge, $(\thc_e,\thedge_e)$, combined with the
 client's own head and BN statistics $\thp_i$. The \emph{last-trained
 personalized model}, which the client held after its most recent
@@ -353,16 +359,19 @@ participation, is reported as a secondary column (\cref{sec:evaluation-protocol}
       mal/.style={cli, fill=red!70},
       up/.style={-{Stealth[length=2mm]}, thick, blue!70!black},
       loop/.style={-{Stealth[length=2mm]}, thick, green!50!black},
+      down/.style={-{Stealth[length=2mm]}, thick, blue!70!black, dashed},
       >=Stealth]
     % cloud
-    \node[server, minimum width=26mm] (cloud) at (0,3.2)
+    \node[server, minimum width=32mm] (cloud) at (0,4.0)
          {Cloud\\[-1pt]\footnotesize averages $\thc$ every $R$ rounds};
     % edges
     \foreach \e/\x in {0/-4.8,1/-1.6,2/1.6,3/4.8}{
       \node[server] (edge\e) at (\x,1.4) {Edge \e};
-      \draw[up, shorten >=1pt] (edge\e.north) -- node[pos=0.45, fill=white,
-           inner sep=1pt, font=\scriptsize] {$\thc_{\e}$}
-           ($(cloud.south)!0.0!(cloud.south)+(0.35*\x,0)$);
+      \draw[up, shorten >=1pt] ($(edge\e.north)+(-0.3,0)$) --
+           node[pos=0.5, left, inner sep=1pt, font=\scriptsize] {$\thc_{\e}$}
+           ($(cloud.south)+(0.28*\x-0.15,0)$);
+      \draw[down, shorten >=1pt] ($(cloud.south)+(0.28*\x+0.15,0)$) --
+           ($(edge\e.north)+(0.3,0)$);
       \draw[loop] (edge\e.east) ++(0,0.12) arc[start angle=90, end angle=-200,
            radius=0.22];
     }
@@ -384,15 +393,13 @@ participation, is reported as a secondary column (\cref{sec:evaluation-protocol}
     \node[anchor=north, align=left, font=\scriptsize, text width=12.6cm] at (0,-0.4) {%
       \tikz\draw[up] (0,0)--(0.5,0); \ $\thc$: averaged at edge, then at cloud\quad
       \tikz\draw[loop] (0,0)--(0.5,0); \ $\thedge$: averaged within edge only\\[1pt]
-      $\thp_i$ (head, BN statistics): stays at client\quad
-      \tikz\node[mal]{}; \ malicious\quad \tikz\node[ben]{}; \ benign\\[1pt]
-      Concentrated placement $[10,0,0,0]$ shown: edge~0 is the attacker edge
-      (10 malicious + 15 benign); edges 1--3 are victim edges.};
+      \tikz\draw[down] (0,0)--(0.5,0); \ broadcast back\quad
+      $\thp_i$ (head): stays at client\\[1pt]
+      \tikz\node[mal]{}; \ malicious\quad \tikz\node[ben]{}; \ benign\quad
+      Concentrated placement $[10,0,0,0]$ shown};
   \end{tikzpicture}
   \caption{Three-tier hierarchical personalized FL with parameter partition
-  $\theta_i=(\theta_c,\theta_e,\theta_{p_i})$. Each of the five dots per edge stands for
-  five clients. Under dispersed placement $[3,3,2,2]$, every edge contains
-  malicious clients.}
+  $\theta_i=(\thc_i,\thedge_i,\thp_i)$. Each circle stands for five clients.}
   \label{fig:system-model}
 \end{figure}
 
