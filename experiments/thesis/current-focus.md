@@ -1,6 +1,6 @@
-# 交接 —— 论文写作（2026-12-02 夜）：**⚠ 先读〇·零·零（第 3 章修订已开始）**；第 4 章审读完成（只剩块 ⑦ 等导师）；全部图已按统一风格重画并经作者确认；下一步 = 第 5 章逐节审读（图与正文同页）**
+# 交接 —— 论文写作（2026-12-02 深夜）：**第 5 章审读与落实全部完成并已推送；下一步 = 第 3 章「系统模型」(3.8 节) 与「威胁模型」(3.9 节) 逐节审读**
 
-> **新会话先读本文件**，再按需读：写作规范 `STYLE.md`、第 4 章提纲 `outlines/ch4-methodology.md`、5.2 提纲 `outlines/ch5-backdoor-dynamics.md`、
+> **新会话先读本文件**，再按需读：写作规范 `STYLE.md`、第 4 章提纲 `outlines/ch4-methodology.md`、5.1 提纲 `outlines/ch5-backdoor-dynamics.md`（文件名里写的是旧节号 5.2）、
 > 事实核对表 `FACTCHECK.md`。旧的总纲 `OUTLINE.md`（8 章版）与图表方案 `FIGURES.md` / `FIGURE-NOTES.md` 仍有效，但**章节结构以本文件为准**（7 章）。
 > 阶段三（实验）的交接在 `experiments/defense/edge-native/current-focus.md`，与本文件分开。
 > **4 篇参考论文不入库**（作者 2026-12-01 决定，不再讨论）：原文只在当时会话的沙箱里；统计数字与范例句已在 `STYLE.md` 第八节，够用。要复量时请作者再传一次；`tests/test_thesis_style_profile.py` 的原文检查在缺原文时跳过。
@@ -10,16 +10,102 @@
 
 ---
 
-## 〇·零·零　第 3 章修订（2026-12-02 夜，新会话；**最新，先读这一节**）
+> **2026-12-02 深夜的更新：本节（「〇·新」）取代下面所有「下一步 = 第 5 章」的说法。** 下面「〇·零」以后的内容是 12-02 夜之前的状态，其中关于第 4 章 / 第 5 章的待办大多已完成，**以本节与 `reviews/ch5-progress.md`（逐节的作者意见与落实，最完整）为准**。
 
-作者要求：先修订第 3 章（我出草稿），再修订其中的系统模型与威胁模型两节（「后面的两节模型设定」；我这样理解，开场没有向作者确认，若作者指的是别的章要改）。第 5 章逐节审读**暂缓**，等第 3 章定稿。
-- 已写（**tex 没动**，作者未审）：诊断与新结构 `outlines/ch3-adversarial-system-model.md`（问题表 A1–A10 / B1–B8、三个待拍板的问题、3.9 / 3.10 的预告）；英文修订草稿 `drafts/ch3-part-a-draft.md`（章导读、3.1–3.8、3.11 研究空白；中文对照表在文件开头）。
-- 待作者拍板：①章标题与综述放哪（建议保留一章、改名）②3.6 新增的两段「分层」③目标函数里 α → ρ。
-- 草稿里有几处**我没有证据、已在文中标 `[Check: …]`**：Neurotoxin 提出 τ = 0.5、DBA 的论证、Qin 的「四种攻击六种方法」与「ASR 低于 30%」（后两处已删）、Bad-PFL 表里「共用生成器」。新文献（SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan、He 等）**不在 `main.bib`**，草稿里用 `TODO-` 键占位。
-- 下一步：作者答三个问题并审草稿（按第 4 章的做法做成审读页面：中文 / 英文 / 审稿意见并排）→ 改 `03_adversary.tex` 前半 → 再做 3.9 / 3.10 的诊断稿（预告在提纲第四节）→ 补 `FACTCHECK.md`（Bad-PFL 原文的几个数）与 `main.bib`。
-- 连带：第 2 章 L283 指向 `chapter:adversary` 的「实证度量」要改成 4.6 / 5.2；`00_acronyms.tex` 删 MTA。
+## 〇·新　检查点（2026-12-02 深夜；**新会话从这里接**）
+
+### 一句话
+
+第 5 章（导读、5.1–5.5）已逐节审读、改进 tex、做完落实稿；**除最后一页（5.4 / 5.5 落实稿，13 张卡）作者还没点 ✔ 外，全部 ✔**。tex 已全部写入、提交并推送到 `claude/gallant-feynman-tu090c`（未合 main）。
+编译基线：`python3 harness/thesis_pdf.py build --out scratch/thesis.pdf` → **0 个错误、4 个未定义引用**（`app:inconclusive`、`app:retraining`、`sec:adaptive`、`sec:ethics`）；`/opt/venv311/bin/python -m pytest` 对 `tests/test_thesis*.py`、`test_defense_balance.py`、`test_supp_verdict.py` → 111 passed / 1 skipped。
+**下一个会话的任务：第 3 章「模型设定」部分的审读**（范围见下面「下一个会话：第 3 章审读计划」一节；开场先和作者确认范围含不含 3.9 威胁模型）。
+
+### 第 3 章前半部分的修订草稿（2026-12-02 深夜，作者要求「先出草稿」；**已写，tex 没动，作者未审**）
+
+作者开场说：先修订第 3 章（我出草稿），再接着修订后面的系统模型与威胁模型两节。草稿写在本交接的「下一个会话」计划之前，**范围是 3.1–3.7 加新增的综述一节与研究空白**：
+- 诊断 + 新结构 + 三个待拍板的问题：`outlines/ch3-adversarial-system-model.md`（问题表 A1–A10 / B1–B8；第四节已预告系统 / 威胁模型的问题）。
+- 英文修订草稿：`drafts/ch3-part-a-draft.md`（开头有中文对照表；文中 `[Check: …]` 是我没有证据的地方；`TODO-` 文献键不在 `main.bib`）。
+- **节号会变**：草稿的新结构是 3.1 攻击面 / 3.2 形式化（现 3.2 + 3.3 合并）/ 3.3 评价指标（现 3.3.1 升为一节）/ 3.4 代表性攻击 / 3.5 防御版图 / 3.6 异质性与分层 / 3.7 隐式防御 / **3.8 分层与个性化设定下的防御（新）** / 3.9 系统模型 / 3.10 威胁模型 / 3.11 研究空白。
+  下面「审读计划」里的 3.8 / 3.9 是**现行**节号；草稿被采纳后它们变成 3.9 / 3.10。第 4、5 章里 `\cref` 到持久性定义（现 3.3.1）与式 3.9 的地方会自动改号，但**文字里写死的节号要核**（我的草稿里引用的 4.6、4.7、5.2、5.3.3 取自当前 PDF 结构）。
+- 要作者先答的三件事：章标题与综述放哪（保留一章、改名）、3.6 新增的两段「分层」、目标函数里 α → 投毒率。
+- 连带：第 2 章 `\cref{chapter:adversary}` 指向「实证度量」（L283）要改成 4.6 / 5.2；`00_acronyms.tex` 删 MTA；FACTCHECK 补 Bad-PFL 原文的几个数。
+
+### 开场步骤（照做）
+
+1. 读本节、`STYLE.md`（**尤其 5.x「句式黑名单」**）、`reviews/ch5-progress.md` 末尾几节（工作流与教训）。
+2. 查环境：`which xelatex latexdiff biber`、`/opt/venv311/bin/python -c 'import tensorflow, matplotlib'`；编译一次，核对「0 个错误 / 4 个未定义引用」。
+3. 分支用 `claude/gallant-feynman-tu090c`（**不要从 main 分**，main 没有论文工作）；作者没要求合并。
+4. 开始第 3 章前，**用 `ArtifactData` 读一下 5.4 / 5.5 落实稿页面（`s545f1`）有没有作者新留的意见**（页面链接在下表）。
+
+### 第 5 章已完成的工作 → 页面（作者的意见与我的落实都存在页面的存储里，读回方法见下面「工作流与本轮的教训」）
+
+| 内容 | 审读页（块号） | 落实稿页（块号） |
+|---|---|---|
+| 导读 + 5.1 上（导读、底线、植入） | `https://claude.ai/artifact/Wxt8cb5yac92B4GciFys32`（`s51a1`） | `…/8YpWBHHVZyxi5H4EnM2bZd`（`s51f1`） |
+| 5.1 下（扩散、衰减、结尾） | `…/7sSaAnqfgmEWVALGbxqrvu`（`s51b1`） | 同上 |
+| 5.2 可观测性（含 4.7 加的标准化） | `…/4og4ei324NH1eyG7pdv8WT`（第 1 轮 `s52r1`、重写提纲 `s52r2`） | `…/VcuhFNojozcjtrrXYApVDw`（`s52f1`） |
+| 5.3 开头 + 5.3.1 边缘级共享块 | `…/9UKvBDtjvq6i1uRHE8j1Yn`（`s531a1`） | `…/MgKqAj1pKJbXpkTGQYTfx5`（`s531f1`） |
+| 5.3.2 上传前加固 | `…/DYGUXTehtezEHgXJrx1NCc`（`s532a1`） | `…/5f34osnuaU2nPdw9LoWkzj`（`s532f1`） |
+| 5.3.3 检测式对照 + 5.3.4 对抗训练 | `…/DnL8UsB3K5cp4pJKxXRK4Q`（`s533a1`） | `…/RGtEhWpMdfQNwJ5C4H54yY`（`s533f1`） |
+| 5.4 基线 + 5.5 综合比较 | `…/67jaaqFMxCe5UfcBXpf7wK`（`s545a1`） | `…/3knE9NpNSkDovgxq3Fidfr`（`s545f1`，**等作者点 ✔**） |
+
+链接前缀都是 `https://claude.ai/artifact/`。块号规则：`s<节号><a 审读 | f 落实稿><轮次>`。
+
+### 本轮在第 4 章 / 其他文件里做的改动（审第 3 章时要知道）
+
+- **4.7 节「检测指标」段**：加了「分数如何对照比较池标准化（减中位数、除中位数绝对偏差）、窗口 20 个有效轮、每台边缘约 50 个上传、两个视角的池各是什么」（原来整本论文没写这一步，是作者读不懂 5.2 的原因）。
+- **4.7 节末尾「Goal of the defenses」一句话**：一个防御应把攻击成功率至少降 0.5、同时让当前个性化模型精度至多降 0.02，都与同一种子不设防运行比较。**不是「运行前定的」**（过滤与共享块当时预先定的数不是 0.5，统一标准是论文读结果用的）；其余数字（AUROC 0.75、相关 0.5、过滤 0.15 等）只在对应实验报事实，图里点线保留、图注只写数值。5.1.1 的底线判据 0.3 也是运行前定的目标，没放进去。
+- 全书 `\subsubsection` = 0（5.3.3 的两个小节标题改成段首粗体小标题）。
+- `STYLE.md` 加了 5.x「句式黑名单」。`FACTCHECK.md` 只同步了 5.1 相关的行（5.2-05、5.2-19、5.2-24、5.2-25、5.1-b）；5.3 / 5.5 的行**还没按本轮改动同步**（目标统一、5.3.1 去掉的 0.02、表 5.4 删列等）。
+- 审读页面模板 `reviews/tools/review-page-template.html` 加了「图表区」（数据里给某段加 `extra`，放一段 HTML：图用 `<img src="figures/<名>.png">`，表用 `<table>`；发布时用 `Artifact` 的 `files` 带上图文件）。**页面生成脚本（`gen*.py`）在会话临时目录，不入库**；要做新页面就照 `reviews/tools/build_review_page.py` 的文件头写数据（`var PARAS` / `var QS`），或让作者看 `ch5-progress.md` 里的描述重写。
+
+### 作者定下的写作规则（本轮新增，全书适用；老规则仍在下面的第二节与 `STYLE.md`）
+
+1. **句式黑名单**（`STYLE.md` 5.x）：不用「规则 / 判定 / 分析流程」做主语谈论分析本身（「The pre-registered rule …」「which the rule requires us to report but which does not enter its verdicts」「the comparison is void」「the rule leaves …」）；不写元话语（「this reading」「we wrote this restriction after we had seen the data」）；一句里不塞规则定义加例外。写完每一段问：这句是在讲实验发现，还是在讲我们怎么处理发现？后者删。**预注册只在第 4 章交代一次**，结果章平白叙述，规则的事实照写、种子数照写。
+2. **不能出现 4 级标题**（作者原话「绝对不能」）：没有 `\subsubsection`，用段首粗体小标题。**第 6 章（`06_conclusion.tex`）有几处 `\paragraph{…}`（RQ1、RQ2、RQ3、内部效度等）是带粗体的段落小标题，作者还没说算不算 4 级标题，审到第 6 章时问。**
+3. 不用「arm」（臂）：写 defense / run；「B = 1」不要单独突兀地写，写成「edge-shared blocks with B = 1」，之后只写 edge-shared blocks。第 4 章里还有两处「arm」（4.3.6 的「defense arm」、设置表里的「comparator arm」），没动，审第 4 章回头时一起处理。
+4. 图注只写标题与面板说明，**含义进正文**；每张图在正文里要有读图句（各面板、点与条是什么、线是什么）。点 = 均值、条 = 三个种子的最小到最大是全书统一画法。
+5. 数字约定：一个结论注明几个种子成立；终值 = 最后 10 个评估点的均值；「窗口均值」= 连续十个评估点取平均（作者曾不懂，要讲清）；用同口径的量比较（如保留比例：全部良性客户端合起来、不减底线）。
+6. 论证性段落、解释句由作者定；**红框草稿惯例**：作者对前三个红框选了「按草稿写进去，我最后看」（5.1.3 解释段、5.1 结尾段、5.5 结尾段），同类的照此办理并在落实稿里标明。
+7. 作者读不懂实验逻辑时（5.2 的参照池、5.3.1 的白盒检验、5.3.3 的反馈循环），**先出一张「白话讲解卡」**（不进论文），确认读通了再写英文。
+
+### 工作流与本轮的教训（新会话必读）
+
+- 每节两个页面：**审读页**（中文 | 英文 | 审稿意见 | 我建议的改写，图表放在引用它们的段落上方）→ 作者填 → 读回（`ArtifactData` 的 `query`，`where: [["block","==","<块号>"]]`；一定核对每张卡都有状态，没点不能当通过）→ **改 tex → 编译 → 落实稿页**（英文栏从 `pdftotext -layout` 取编译后的最终文字，标出与改写不同的地方）→ 作者再点 ✔。
+- **页面不会自动更新**：改了 tex 必须同时用同一个文件路径重发页面（作者曾刷新看不到变化）。
+- **只做作者明确要求的改动**：批注里夹着建议、但那张卡已 ✔ 时，先问，不要自作主张（我曾缩短过一段、删过表的一列，被作者指出后已撤回）。
+- **删段落前先备份，结束标记要选对**，改完用「未定义引用数（应为 4）与小节标题数」核对（我曾把删除范围选到了下一小节，一次删掉 5.3.3 / 5.3.4，靠未定义引用数 6 才发现并恢复）。
+- **数字一律从判定文件重算**（`experiments/attack/hfl-mechanism/analysis/*.json`、`experiments/defense/edge-native/analysis/*.json`、`experiments/thesis/analysis/defense_balance.json`），**节号与图表号取自编译后的 PDF**（正文用 `\cref`），不要凭记忆（我曾错写基线是 4.3.5，实际 4.3.6）。
+- 作者「头晕」时：告诉他剩余工作量（页数、卡片数）和哪些可以先点；把最短的先给他。作者回复里「都按你的建议」有时与页面存下来的选项矛盾，按存下来的选项写并再问一次。
+- 每次提交带署名行；文档类改动直接提交推送；`git status` 干净再结束。
+
+### 全局待办（别丢）
+
+- **作者要点 ✔**：`s545f1`（5.4 / 5.5 落实稿，13 张卡，含 4.7 一句话目标）。
+- **红框（等导师 / 作者）**：4.3.1 的 D3 后（是否补自适应攻击者实验）、4.5 的阶段一复现（官方代码复现值）、**5.4 末尾（是否增加基线：参与率 0.2 的边缘层中位数、较弱攻击 BadNets / Blended / DBA，都没跑）**。
+- **附录 A 还没写**（重训探针、阳性对照、判定标准定义、阈值数值）：正文 3 处指向它（`app:retraining`、`app:inconclusive`），PDF 里是「??」。另 `sec:adaptive`、`sec:ethics` 也未定义（对应没写的小节）。
+- **图里的旧文字标签要重画**：图 5.10、5.11、5.12、5.14 的 PNG 里还写着「criterion 0.5」「accuracy threshold」「feasibility threshold」（要改 `harness/thesis_figures.py` 重画，同步 `FIGURE-NOTES.md` 与 `tests/test_thesis_figures.py`）；`FIGURE-NOTES.md` 的图号还是旧的 6.x。
+- **第 6 章待办（从第 5 章审读里记下的）**：洗掉量里混着触发器自身的变化（单种子旁证 0.02 对 0.17）；饱和时改看触发器间隔的依据（周期里掉 1.7–2.5、聚合涨回 1.9–3.0；R = 5 后半程 0.003 对 0.135，描述性）；图 5.3(b, c) 各周期覆盖的训练阶段不同；周期 20 两个格子靠近自清洁阈值（平均 0.0069 / 0.0055，随机分配那格种子 44 为 0.0049）；是否点名假设 2（5.1.2 作者说审到第 6 章再考虑）；「只依赖看过数据之后才写下的读法」的披露现在只剩第 5 章导读那句通用话。
+- **全书统一**：第 1 章与摘要最后写（研究问题存 `outlines/ch1-material.md`；假设 1–3 只在第 4–6 章出现，第 1 章要定义它们）；粗体小标题（审稿 S5）；浮动体位置；5.3 / 5.5 的 `FACTCHECK` 行同步；`OUTLINE.md`、`outlines/ch4-methodology.md`、`REVIEW-CHECKLIST.md` 里的强 / 中 / 弱旧说法。
+
+### 下一个会话：第 3 章审读计划（「模型设定」部分）
+
+**范围（先向作者确认）**：`latex/Sections/03_adversary.tex`（全章 503 行，编译后第 3 章）里的
+- **3.8 System Model（第 199–399 行，`sec:system-model`）**：Topology and Schedule（有效轮式 `eq:effective-round`）、Model and Parameter Partition（式 `eq:partition`、表 `tab:param-partition`）、Local Update（`sec:sys-local`、式 `eq:lr`）、Aggregation（边缘 / 云聚合式 `eq:edge-agg`、`eq:cloud-agg`）、Evaluated Model、图 `fig:system-model`；
+- **（很可能也含）3.9 Threat Model（第 400–500 行，`sec:threat-model`）**：Goal、Capability（式 `eq:trigger`，第 5 章引用为「式 3.9」）、Knowledge、Placement、Defender、Out of scope、表 `tab:threat-model`；**两处 TODO**：第 435 行（ξ 用固定攻击者的 *current* 个性化模型 —— `experiments/attack/hfl-mechanism/REPORT.md` §3.6 已证实是 current 模型，可经作者同意后删 TODO）、第 469 行（「cloud follows the protocol」是不是有意的假设）。
+- 章里其余节（3.1–3.7、3.10）这一轮不审，除非作者要求。
+
+**要核对的重点**：
+1. **术语与第 4 / 5 章一致**：effective round、cloud cycle、current personalized model（不是 evaluation personalized model）、attacker edge / victim edges、concentrated / dispersed placement、body（不是 backbone）、edge-shared blocks；第 5 章 / 4.7 引用的 3.3.1（持久性定义）与式 3.9（触发器）要对得上。
+2. **事实对着实现和报告核**（不要替作者编理由）：拓扑（4 个边缘 × 25 个客户端、R = 5）、参数划分（body / head / BN 统计量私有）、局部更新与学习率日程（按有效轮衰减，A08）、聚合（样本加权、云层对边缘段的处理 S8）、评估模型（fresh personalized model）。依据：`CLAUDE.md` 的相应条、`experiments/attack/hfl-mechanism/AUDIT.md`、`REPORT.md`、`FACTCHECK.md` 的第 3 章相关行（若没有，补）。
+3. **文字问题（早先记下的）**：「edge device」→「edge」；「this paper」→「this thesis」（第 3 章有 `this paper` 出现）；washing / washout 混用（统一 washing）；章题「Adversarial Model–Backdoor Attack in FL」与内容是否对得上（作者决定）。
+4. 按 `STYLE.md` 的句式黑名单与「图注只写标题与面板、含义进正文」审；图 `fig:system-model`（TikZ 或 PDF，看一下源）要读图句。
+5. 作者的读法：他读英文吃力、不记得实验细节；每张卡先给中文，数字带出处；逻辑绕的地方先出白话讲解卡。
+
+**流程**：同第 5 章 —— 读 tex 与相关事实 → 出审读页（一节一页，图表同页）→ 作者填 → 改 tex → 落实稿 → 提交推送；每一轮更新 `reviews/ch3-progress.md`（新建，格式照 `reviews/ch5-progress.md`）与本文件。
 
 ---
+
 
 ## 〇·零　检查点（2026-12-02 夜；**新会话从这里接，本节取代下面「〇·一」里已过时的状态**）
 
