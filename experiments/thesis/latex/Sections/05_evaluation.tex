@@ -430,7 +430,7 @@ the numbers in panel (a) are the blocks kept within the edge. With $B=0$, 1, 2 a
 the share is 100\%, 25.0\%, 6.3\% and 0.04\% (\cref{tab:edge-shared-size}), and the
 \gls{ASR} of the victim edges is 0.996, 0.281, 0.046 and 0.027. The clean accuracy
 falls by 0, 0.002, 0.010 and 0.022 (panel (b), paired by seed, where the dotted line
-marks 0.02). Compared with $B=4$, keeping one block retains 0.020, 0.022 and 0.018
+is the accuracy limit of \cref{tab:defense-goals}). Compared with $B=4$, keeping one block retains 0.020, 0.022 and 0.018
 more accuracy in the three seeds.
 
 \begin{figure}[t]
@@ -534,10 +534,10 @@ snapshot, we let all four edges harden their uploads before cloud aggregation, a
 compared the \gls{ASR} of the victim edges after this aggregation with the \gls{ASR}
 after the aggregation of the original uploads. The reduction of the injection is the
 part of the jump of the victim edges at that aggregation that hardening removes, where 1
-means all of it. We looked for a candidate that removes at least half of the injection
-and lowers the clean accuracy by at most 0.02. None did (\cref{fig:hardening}(a), where
-each point is one candidate on one snapshot, the shapes are the families of objectives,
-the shaded region is the target, and 37 further points lie outside the axes). The
+means all of it. No candidate met the goals of \cref{tab:defense-goals}
+(\cref{fig:hardening}(a), where each point is one candidate on one snapshot, the shapes
+are the families of objectives, the shaded region is the target, and 37 further points
+lie outside the axes). The
 candidates that cut the injection by more than half lose more than 0.02 in accuracy. The
 screening rests on a single seed. The configuration used online, the filled diamonds, is
 the candidate that cut the injection while lowering clean accuracy the least. It cut the
@@ -551,8 +551,8 @@ reductions of 0.476, 0.522 and 0.228. The mean curve peaks at 0.81 near effectiv
 attacker edge is not affected (\cref{fig:hardening}(c)): its \gls{ASR} goes from 0.999
 to 0.98. The cost is about 3.7 GPU-hours per run, and the training takes 116\% longer.
 With dispersed placement we ran only seed 42. The \gls{ASR} of all benign clients is 0.71
-against 0.99 without defense, and the accuracy cost of 0.030 exceeds the limit of 0.02
-(\cref{sec:Pre-upload-hardening}). With concentrated attackers, the \gls{ASR} of all
+against 0.99 without defense, and the accuracy cost of 0.030 exceeds the accuracy limit
+(\cref{tab:defense-goals}). With concentrated attackers, the \gls{ASR} of all
 benign clients with hardening is 0.65, far above the trigger floor of 0.06--0.10
 (\cref{sec:floor}), so hardening lowers the backdoor but does not remove it.
 
@@ -572,34 +572,34 @@ benign clients with hardening is 0.65, far above the trigger floor of 0.06--0.10
 \subsection{Detection-Based Comparators}
 \label{sec:eval-detection}
 
-The comparators of \cref{sec:Detection-based-comparators} test whether the \gls{BN}
-statistics of the uploads and the clean set of the edge allow the edge to recognize
-attackers after all. We report the clustering on statistics first, in the flat setting
-in which it was designed, and then the filtering by reference in the hierarchical setting.
+\Cref{sec:observability} found no advantage of the edge view for the norm, the cosine
+and the functional score of an upload, and found that the change in the \gls{BN}
+statistics separates attackers best. The comparators of
+\cref{sec:Detection-based-comparators} test whether the \gls{BN} statistics, used as a
+whole, and the clean set of the edge allow the edge to recognize attackers after all. We
+report the clustering on statistics first, in the flat setting in which it was designed,
+and then the filtering by reference in the hierarchical setting.
 
-\subsubsection{Clustering on Batch-Normalization Statistics}
+\textbf{Clustering on batch-normalization statistics.} The experiments use the flat
+setting of \cref{tab:two-settings}, with one server and 100 clients, the per-class
+Dirichlet partition, and shared \gls{BN} statistics. They are not comparable with the
+main setting. They reproduce the server-side clustering step of CCS, which already used
+\gls{BN} statistics in flat federated learning, so we do not claim it as our
+contribution. The no-defense \gls{ASR} in this setting is 0.81, the mean of three seeds.
+Sharing the \gls{BN} statistics itself lowers the \gls{ASR} of the undefended run, by
+0.130, 0.109 and 0.017 in seeds 42, 43 and 44 relative to private statistics, so we
+compare every number below with the undefended run of the same setting and seed.
 
-The experiments in this subsection use the flat setting of \cref{tab:two-settings}, with one server and
-100 clients, the per-class Dirichlet partition, and shared \gls{BN} statistics. They are not
-comparable with the main setting. They reproduce the server-side clustering step of
-CCS, which was already used on \gls{BN} statistics in flat federated learning, so we do not
-claim it as our contribution. The no-defense \gls{ASR} in this setting is 0.81, the mean of three seeds. Sharing the
-\gls{BN} statistics itself lowers the \gls{ASR} of the undefended run, by 0.130, 0.109 and 0.017 in
-seeds 42, 43 and 44 relative to private statistics. The mean of 0.085 is below the criterion of
-0.10 that we fixed, but we compare every number below with the undefended run of the same setting.
-
-With clustering alone, the accuracy cost is small and steady, 0.008--0.016, but the
-effect varies strongly between seeds (\cref{fig:flat-clustering}). Over five seeds, the \gls{ASR}
-falls by 0.614, 0.139, 0.762, 0.753 and 0.345, with a mean of 0.523. The pre-registered rule
-classifies clustering as sufficient on its own, but only just: the mean is barely above the
-criterion of 0.5, and seeds 43 and 46 are defended only partly. A cache pool,
-which adds the latest upload of every other client to the clustering, repairs the defense on
-these two seeds, where the \gls{ASR} falls by 0.779 and 0.794. The accuracy cost is 0.026
-and 0.028, above the criterion of 0.02, so the rule labels this as no fix. The variant repairs the
-defense at the price of about 0.03 in accuracy.
-
-The variants rest on different numbers of seeds: five for clustering alone and two for the
-cache pool.
+The dotted lines in \cref{fig:flat-clustering} mark the goals of
+\cref{tab:defense-goals}, and each point is one seed. Clustering alone costs little
+accuracy, 0.008--0.016, but its effect varies strongly between seeds. Over five seeds,
+the \gls{ASR} falls by 0.614, 0.139, 0.762, 0.753 and 0.345, with a mean of 0.523, just
+above the goal of 0.5, and seeds 43 and 46 are defended only partly. A cache pool, which
+adds the latest upload of every other client to the clustering, repairs the defense on
+these two seeds, where the \gls{ASR} falls by 0.779 and 0.794, at an accuracy cost of
+0.026 and 0.028, about 0.03. The variants rest on different numbers of seeds: five for
+clustering alone, two for the cache pool, and three each for adversarial training alone
+and for both components, which are also in the figure.
 
 \begin{figure}[t]
     \centering
@@ -608,21 +608,22 @@ cache pool.
     \gls{ASR} against drop in accuracy per seed for clustering alone, clustering with a cache
     pool, adversarial training alone, and both components. (b) is a zoom into accuracy drops
     below 0.035, with arrows for the effect of the cache pool on the two seeds where
-    clustering alone failed. Dotted lines: criterion 0.5 and accuracy threshold 0.02.}
+    clustering alone failed. Dotted lines: the goals of \cref{tab:defense-goals}.}
     \label{fig:flat-clustering}
 \end{figure}
 
-\subsubsection{Reference Filtering}
-
-Reference filtering scores every upload against the statistics that the edge computes on its own clean
-set. With scoring only, without discarding any upload, the attackers can be
-separated well under concentrated placement (\cref{fig:reference-scoring}). On the
-institution-style partition, the \gls{AUROC} of the score selected by the pre-registered
-rule is 0.999 with concentrated and 0.847 with dispersed attackers, and 0.998 and 0.904 when
-$B=1$ is also on. On the more homogeneous variant, the selected score has an \gls{AUROC} of at
-least 0.895 in all four settings. The rule classifies both partitions as feasible. Each
-setting rests on a single seed, and the separability measured without filtering
-overestimates what filtering achieves online.
+\textbf{Reference filtering.} Reference filtering scores every upload against the
+statistics that the edge computes on its own clean set. We first used the scores only,
+without discarding any upload, and asked whether they separate attackers from benign
+uploads (\cref{fig:reference-scoring}, where each row is one candidate score, the
+markers are the four settings, the shaded row is the score that we selected for each
+partition and the dotted line is the goal of \cref{tab:defense-goals}). On the
+institution-style partition, the selected score, the class-mixture residual, has an
+\gls{AUROC} of 0.999 with concentrated and 0.847 with dispersed attackers, and 0.998 and
+0.904 when edge-shared blocks with $B=1$ are also on. On the more homogeneous variant,
+the selected score, the per-client reference divergence, has an \gls{AUROC} of at least
+0.895 in all four settings. Each setting rests on a single seed, and the separability
+measured without filtering overestimates what filtering achieves online.
 
 \begin{figure}[t]
     \centering
@@ -631,37 +632,43 @@ overestimates what filtering achieves online.
     attackers against benign uploads for each candidate score, with concentrated (filled
     circles) and dispersed (hollow squares) attackers, without (grey) and with (green)
     $B=1$; (a) institution-style partition, (b) more homogeneous variant. The shaded
-    row is the score that the pre-registered rule selected; the dotted line is the
-    feasibility threshold of 0.75.}
+    row is the score selected for the partition; the dotted line is the goal of
+    \cref{tab:defense-goals}.}
     \label{fig:reference-scoring}
 \end{figure}
 
-Once uploads are discarded, the result is much weaker (\cref{fig:filtering-feedback}(a, b)).
-With concentrated attackers, filtering lowers the \gls{ASR} of the victim edges only from
-0.996 to 0.536, filtering together with $B=1$ gives 0.184, and $B=1$ alone gives 0.281. The
-\gls{ASR} of the attacker edge falls to 0.781 and 0.800, the only arms that reach that edge. Only one setting passes all
-the pre-registered criteria, namely $B=1$ with dispersed placement. On the more homogeneous
-variant, filtering ends in a cold-start deadlock. The score early in training is
-about 2.5 times its later value, the threshold is fixed, and when every upload is
-discarded the edge model does not update, so every later upload is also discarded. This
-does not depend on the clean set, and the results of this variant are not evidence for or
-against filtering.
+Once uploads are discarded, the result is much weaker (\cref{fig:filtering-feedback}(a, b),
+where the lines are means of three seeds and the bands span the seeds). With concentrated
+attackers, filtering lowers the \gls{ASR} of the victim edges only from 0.996 to 0.536.
+Edge-shared blocks with $B=1$ alone give 0.281, and filtering together with them gives
+0.184. The \gls{ASR} of the attacker edge falls to 0.781 with filtering and to 0.800 with
+filtering and edge-shared blocks, and these are the only defenses that reach that edge.
+Only one setting meets the goals of \cref{tab:defense-goals}, filtering together with
+edge-shared blocks under dispersed placement. On the more homogeneous variant, filtering
+ends in a cold-start deadlock. The score early in training is about 2.5 times its later
+value, the threshold is fixed, and when every upload is discarded the edge model does not
+update, so every later upload is also discarded. This does not depend on the clean set,
+and the results of this variant are not evidence for or against filtering.
 
-The scores of the attackers explain why filtering weakens the backdoor only partially. As soon as filtering
-is on, the scores of the attackers fall to those of the benign clients
-(\cref{fig:filtering-feedback}(c)). In seed 42, the median score of the attackers
-follows the \gls{ASR} of the attacker edge in the previous cloud round: the
-correlation is 0.07 with scoring only and 0.57 with filtering (\cref{fig:filtering-feedback}(d)).
-We observed this in a single seed. The score appears to measure whether the model has
-a backdoor, not whether the client poisons, which creates a feedback loop between
-filtering and the backdoor. There is direct correlational evidence for this
-(\cref{fig:shift-vs-strength}). We took 108 edge models from three settings, three
-seeds, cloud rounds 6, 15 and 60, and four edges each, and measured how much a trigger on
-the clean images of the edge shifts the \gls{BN} statistics of the model. The shift
-rises with the strength of the backdoor, with a Spearman correlation of 0.91 over all
-models, 0.90--0.93 within each seed and 0.78--0.89 within each round. The pre-registered rule
-classifies the evidence for the feedback loop as moderate. It is correlational, and the
-shift and the backdoor strength are both measured on models of the same edge.
+Filtering weakens the backdoor only partially because the scores of the attackers fall to
+those of the benign clients as soon as it is on (\cref{fig:filtering-feedback}(c), seed 42,
+attacker edge: the solid line is the median score of the attackers' uploads, the dashed
+line that of the benign uploads of the same edge and the dotted line the threshold). In
+the same seed, the median score of the attackers follows the \gls{ASR} of the attacker
+edge in the previous cloud round (\cref{fig:filtering-feedback}(d), where each point is
+one cloud round): the correlation is 0.07 with scoring only and 0.57 with filtering. We
+observed this in a single seed. The score appears to measure whether the model has a
+backdoor, not whether the client poisons, which creates a feedback loop between filtering
+and the backdoor.
+
+A second analysis supports this (\cref{fig:shift-vs-strength}). We took 108 edge models
+from three settings, three seeds, cloud rounds 6, 15 and 60, and four edges each, and
+measured how much a trigger on the clean images of the edge shifts the \gls{BN}
+statistics of the model. The shift rises with the strength of the backdoor, with a
+Spearman correlation of 0.91 over all models, 0.90--0.93 within each seed and 0.78--0.89
+within each round, all above the goal of \cref{tab:defense-goals} (the dotted line in
+\cref{fig:shift-vs-strength}(b)). The evidence is correlational, and the shift and the
+strength of the backdoor are both measured on models of the same edge.
 
 \begin{figure}[t]
     \centering
@@ -682,23 +689,22 @@ shift and the backdoor strength are both measured on models of the same edge.
     backdoor. (a) 108 edge models; horizontal axis: median trigger margin of the benign
     clients of the edge; vertical axis: mean divergence between the statistics of the
     clean images of the edge with and without the trigger (log scale). Colour: role of the
-    edge; filled shape: cloud round. (b) Spearman correlations specified before the
-    analysis; the dotted line is 0.5.}
+    edge; filled shape: cloud round. (b) Spearman correlations; the dotted line is the
+    goal of \cref{tab:defense-goals}.}
     \label{fig:shift-vs-strength}
 \end{figure}
 
-Filtering also discards uploads of benign clients (\cref{fig:benign-misjudgement}).
-The threshold is the 90th percentile of the scores in a development run without
-poisoning, so the nominal rate of wrongly discarded uploads is 10\%. Most benign
-clients are rarely or never discarded: 55\% in the victim edges, 60\% in the attacker
-edge and 36\% under dispersed placement were never discarded, and 80\%, 82\% and 66\% had
-no more than a tenth of their uploads discarded. But a minority loses much more. The largest
-share of discarded uploads of a single benign client is 0.70 in the victim edges, 0.38 in
-the attacker edge and 0.79 under dispersed placement, and filtering together with $B=1$
-gives 62\%, 67\% and 57\% never discarded and maxima of 0.77, 0.41 and 0.86. This analysis is descriptive and
-was not pre-registered. It covers the institution-style partition only, and we did not
-examine whether the wrongly discarded clients share a property such as an unusual data
-distribution.
+Filtering also discards uploads of benign clients (\cref{fig:benign-misjudgement}, where
+each curve gives the share of benign clients, on the vertical axis, whose share of
+discarded uploads is at most the value on the horizontal axis, and the dotted vertical
+line is the nominal rate of 10\%). The threshold is the 90th percentile of the scores in
+a development run without poisoning, so the nominal rate of wrongly discarded uploads is
+10\%. Most benign clients are rarely or never discarded: with filtering alone, 55\% of the
+benign clients in the victim edges, 60\% in the attacker edge and 36\% under dispersed
+placement were never discarded, and with filtering and edge-shared blocks the shares are
+62\%, 67\% and 57\%. A minority loses much more, up to 0.70, 0.38 and 0.79 of its uploads
+with filtering alone and 0.77, 0.41 and 0.86 with edge-shared blocks. This analysis covers
+only the institution-style partition.
 
 \begin{figure}[t]
     \centering
