@@ -367,7 +367,7 @@ attackers apart, and detection is tested there only in the form of comparators.
 
 This section evaluates the defenses of \cref{sec:defense-design} in the order in
 which that section introduced them: edge-shared blocks, pre-upload hardening, and
-the two detection-based comparators. Three readings recur. The victim-edges reading
+the detection-based comparators, and adversarial training at the clients. Three readings recur. The victim-edges reading
 is the mean \gls{ASR} of the benign clients in edges 1--3 when the ten attackers are
 concentrated in edge~0. The attacker-edge reading is the \gls{ASR} of the 15 benign
 clients of edge~0 in the same runs. With dispersed placement every edge contains
@@ -549,7 +549,10 @@ The experiments in this subsection use the flat setting of \cref{tab:two-setting
 100 clients, the per-class Dirichlet partition, and shared \gls{BN} statistics. They are not
 comparable with the main setting. They reproduce the server-side clustering step of
 CCS, which was already used on \gls{BN} statistics in flat federated learning, so we do not
-claim it as our contribution. The no-defense \gls{ASR} in this setting is 0.796.
+claim it as our contribution. The no-defense \gls{ASR} in this setting is 0.796. Sharing the
+\gls{BN} statistics itself lowers the \gls{ASR} of the undefended run, by 0.130, 0.109 and 0.017 in
+seeds 42, 43 and 44 relative to private statistics. The mean of 0.085 is below the criterion of
+0.10 that we fixed, but we compare every number below with the undefended run of the same setting.
 
 With clustering alone, the accuracy cost is small and steady, 0.008--0.016, but the
 effect varies strongly between seeds (\cref{fig:flat-clustering}). Over five seeds, the \gls{ASR}
@@ -561,11 +564,8 @@ these two seeds, where the \gls{ASR} falls by 0.779 and 0.794. The accuracy cost
 and 0.028, above the criterion of 0.02, so the rule labels this as no fix. The variant repairs the
 defense at the price of about 0.03 in accuracy.
 
-Adversarial training alone, the other component of CCS, lowers the \gls{ASR} to
-0.09--0.13, but the accuracy falls to 0.42, 0.62 and 0.84 in the three seeds, against
-0.89 for the control, and the training collapses at random. With both components the
-accuracy falls by 0.11, 0.43 and 0.50. The variants rest on different numbers of
-seeds: three for both components together and for adversarial training alone, five for clustering alone and two for the cache pool.
+The variants rest on different numbers of seeds: five for clustering alone and two for the
+cache pool.
 
 \begin{figure}[t]
     \centering
@@ -676,6 +676,19 @@ distribution.
     dotted vertical line is the nominal rate of 0.10.}
     \label{fig:benign-misjudgement}
 \end{figure}
+
+\subsection{Client-Side Adversarial Training}
+\label{sec:eval-adversarial}
+
+A defense has to keep the accuracy of the main task while it lowers the \gls{ASR}, and
+adversarial training at the clients does not. Run alone in the flat setting, it lowers
+the \gls{ASR} to 0.09--0.13, but the accuracy falls to 0.42, 0.62 and 0.84 in the three
+seeds, against 0.89 for the control, and the training collapses at random
+(\cref{fig:flat-clustering}). Run together with statistics clustering, the full CCS
+lowers the accuracy by 0.11, 0.43 and 0.50. Both variants rest on three seeds. We
+therefore do not consider adversarial training a usable defense in this setting, and
+the accuracy cost of the full CCS comes mainly from this component and not from the
+clustering.
 
 % ============================================================================
 \section{Baselines}

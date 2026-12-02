@@ -139,8 +139,8 @@ are reported in \cref{chapter:performance}.
 
 This section derives three requirements for an edge-side defense
 (\cref{sec:design-requirements}) and describes the defenses that we evaluate
-(\cref{tab:defense-overview}): the two that this thesis proposes, the two
-detection-based comparators, and the baselines.
+(\cref{tab:defense-overview}): the two that this thesis proposes, the
+detection-based comparators, adversarial training at the clients, and the baselines.
 
 \subsection{Design Requirements}
 \label{sec:design-requirements}
@@ -198,10 +198,12 @@ comparators, the clean set of the edge.
       & What leaves the edge (injection) & $B\in\{1,2,4\}$ & Hierarchical \\
     Pre-upload hardening (proposed) & Edge server, end of each cloud round, before upload
       & What leaves the edge (injection) & \gls{SAU}, $\epsilon_{\mathrm{SAU}}=8/255$, 75 steps & Hierarchical \\
-    Statistics clustering (comparator) & Clients (adversarial training) and server (clustering)
+    Statistics clustering (comparator) & Server, before aggregation
       & What enters the edge model (source) & \gls{HDBSCAN} on uploaded \gls{BN} statistics & Flat \\
     Reference filtering (comparator) & Edge server, each edge round
       & What enters the edge model (source) & Threshold from a development run & Hierarchical \\
+    Adversarial training (comparator) & Clients, local training
+      & What enters the edge model (source) & Polygonal noise patch, gradient-refined & Flat \\
     Coordinate-wise median (baseline) & Edge or cloud aggregation
       & Source (edge level); injection (cloud level) & None & Hierarchical \\
     \bottomrule
@@ -415,75 +417,106 @@ screening results are reported in \cref{sec:edge-Side-defenses}.
 \subsection{Detection-Based Comparators}
 \label{sec:Detection-based-comparators}
 
-Requirement D3 rests on Phase~2, which found no detection advantage for the
-edge in the geometry of the updates or in a functional score. The edge has two
-resources that Phase~2 did not use: the \gls{BN} running statistics that come
-with every upload (\cref{tab:param-partition}), and its clean set. The two
-comparators test whether these resources let the edge recognize attackers after
-all. \gls{BN} statistics have already been used to detect malicious clients in
-flat \gls{FL}, by the defense of Cui et al.~\cite{cui2026ccs}, referred to as
-CCS below, and by BNGuard~\cite{xu2025bnguard}. Statistics-based detection is
-therefore not a contribution of this thesis; we use it as a comparator.
+A detection-based defense decides which uploads cannot be trusted and removes them
+before they enter the edge model. Phase~2 measured how well three signals separate
+malicious from benign uploads when the edge looks only at its own uploads
+(\cref{sec:observability}). Let $\Delta_i=w_i-w^{\mathrm{edge}}$ be the update of
+upload $i$ on the body, the difference between the upload and the model that the
+edge sent down, and let $\Delta_i^{W}$ and $\Delta_i^{S}$ be its parts on the
+trainable weights and on the \gls{BN} running statistics. The first signal is the
+norm of the update, computed separately for the two parts,
+\begin{equation}
+  \lVert\Delta_i^{W}\rVert_2 \quad\text{and}\quad \lVert\Delta_i^{S}\rVert_2 .
+  \label{eq:update-norm}
+\end{equation}
+The second is the cosine similarity between the weight part of an update and the
+sum of the weight parts of the other updates,
+\begin{equation}
+  \cos_i=\frac{\bigl\langle\Delta_i^{W},\,\sum_{j\neq i}\Delta_j^{W}\bigr\rangle}
+              {\lVert\Delta_i^{W}\rVert_2\,\bigl\lVert\sum_{j\neq i}\Delta_j^{W}\bigr\rVert_2},
+  \label{eq:update-cos}
+\end{equation}
+where $j$ runs over the other uploads of the same edge or over the other uploads of
+all edges. An upload that points away from the others is more suspicious, so its
+score is $-\cos_i$. The third signal is a functional score: the feature extractor of
+an upload is combined with a classifier head built from the clean images of the
+edge, and the score measures how easily a small targeted perturbation pushes clean
+images towards each class. We measure how well each signal separates attackers by
+its \gls{AUROC}, where 0.5 means no better than chance.
+Requirement D3 summarizes what Phase~2 found (\cref{sec:design-requirements}).
+Phase~2 used the \gls{BN} statistics only through their norm and did not use the
+clean set of the edge. Two comparators test whether these resources let the edge
+recognize attackers after all. Statistics clustering clusters the uploaded \gls{BN}
+statistics as a whole, and reference filtering compares them with statistics that the
+edge computes on its own clean set. \gls{BN} statistics have already been used to
+detect malicious clients in flat \gls{FL}, by the defense of Cui et
+al.~\cite{cui2026ccs}, referred to as CCS below, and by BNGuard~\cite{xu2025bnguard}.
+Statistics-based detection is therefore not a contribution of this thesis, and we
+use it as a comparator.
 
 \textbf{Statistics clustering.}
-CCS combines adversarial training at the clients with clustering at the server.
-Each benign client creates adversarial examples by filling a randomly placed
-polygonal patch with uniform noise and refining it with 15 signed-gradient steps
-of a max-margin loss (step 0.1, radius 0.5 in the standardized input space). Its
-local objective is
-$\ell_{\mathrm{CE}} + \beta\,\mathrm{KL} + \gamma\,\mathrm{MMD}$, where the
-\gls{KL} term keeps the outputs on clean and adversarial examples close and the
-maximum mean discrepancy keeps their features after a private projection network
-close, with $\beta=\gamma=0.01$ and the gradient norm clipped at 10. The server
-concatenates the uploaded \gls{BN} running means and variances of each client
-into one vector and clusters these vectors with \gls{HDBSCAN}~\cite{campello2013hdbscan},
-using cosine distance, a minimum cluster size of $\lfloor n/2\rfloor+2$ for $n$
-uploads, and a minimum of one sample; clients outside the majority cluster are
-removed, which with 10 uploads per round removes at most three, and the rest are
-averaged without weights. The official code does not run as published (the
-perturbation routine lacks a parameter that its caller passes, and the detection
-routine receives an empty list of statistics), so we implemented the defense
-following the intent of the paper; the maximum mean discrepancy, which is called
-but not defined in the official code, follows a widely used implementation with a
-Gaussian kernel. We evaluate CCS only in the flat setting of its paper, one
-server with 100 clients, with the private projection network of its model and
-with \gls{BN} statistics shared, which deliberately departs from our main
-protocol (\cref{tab:two-settings}). Besides the full defense, we run two
-variants: clustering without adversarial training, and clustering over a cache
-that adds to the current uploads the most recent upload of every other client
-(no client is removed when the cache holds fewer than five).
+Statistics clustering follows the server-side clustering step of
+CCS~\cite{cui2026ccs}. The server concatenates the uploaded \gls{BN} running means
+and variances of each client into one vector and clusters these vectors with
+\gls{HDBSCAN}~\cite{campello2013hdbscan}, using cosine distance, a minimum cluster
+size of $\lfloor n/2\rfloor+2$ for $n$ uploads, and a minimum of one sample. Clients
+outside the majority cluster are removed, which with 10 uploads per round removes at
+most three, and the remaining uploads are averaged without weights. We evaluate it in
+the flat setting of \cref{tab:two-settings}, with one server, 100 clients, and
+\gls{BN} statistics that are shared with the body, which deliberately departs from
+our main protocol. We also run a variant that clusters over a cache, which adds to the
+current uploads the most recent upload of every other client, and removes no client
+when the cache holds fewer than five.
 
-\textbf{Reference scoring and filtering.}
-The second comparator uses the edge clean set as a reference for each upload.
-The edge server loads the trainable weights of an upload into a scratch model and
-passes its 500 clean images through it as one batch in training mode. In training
-mode every \gls{BN} layer normalizes with the statistics of the batch, so the
-result does not depend on the statistics that the client uploaded. From the input
-of every \gls{BN} layer, the edge takes the first and second moments per sample
-and channel; these are the statistics that the uploaded weights produce on clean
-data. They are compared with the running statistics that the client uploaded,
-which were accumulated on the client's own training batches, poisoned ones
-included. We use two scores. The \emph{per-client reference divergence} is the
-\gls{KL} divergence between the Gaussian given by the uploaded statistics and the
-Gaussian given by the reference statistics, per channel, averaged over channels
-and layers. The \emph{class-mixture residual} fits the uploaded moments as a
-convex mixture of the per-class moments of the clean images (second moments are
-linear in the class proportions) and takes the root-mean-square residual. As a
-null distribution, every edge round adds eight simulated clients that draw their
-data from the clean set with class proportions that follow the client rule of the
-partition, scored with the model that the edge sent down.
+\textbf{Reference filtering.}
+Reference filtering uses the clean set of the edge to check uploads. The \gls{BN}
+statistics in an upload were accumulated on the client's own training batches,
+poisoned ones included, whereas the edge can compute what the same weights produce on
+its own clean images, and we call this the \emph{reference}. An upload whose
+statistics differ strongly from its reference was probably trained on other data. To
+compute the reference, the edge server loads the trainable weights of an upload into
+a scratch model and passes its 500 clean images through the model as one batch in
+training mode. In training mode every \gls{BN} layer normalizes with the statistics
+of the batch, so the result does not depend on the statistics that the client
+uploaded. From the input of every \gls{BN} layer, the edge takes the first and second
+moments per sample and channel.
 
-The comparator was evaluated in two stages, each with its own pre-registered
-rule. In the first stage the edge only scored uploads and admitted all of them,
-so that training was identical to the run without defense; the rule decided
-which score is usable on which partition, and selected the class-mixture
-residual for the institution-style partition and the per-client reference
-divergence for its more homogeneous variant (\cref{sec:data-partition}). In the
-second stage the edge filters: an upload whose score is strictly greater than a
-threshold $\tau$ is dropped, together with its statistics, and if all uploads of
-an edge round are dropped, the edge model stays unchanged in that round. The
-threshold is the 90\% quantile of the score on the development run without
-poisoning (seed 41) and was fixed before any evaluation run.
+We use two scores. The \emph{per-client reference divergence} is the \gls{KL}
+divergence between the Gaussian given by the uploaded statistics and the Gaussian
+given by the reference statistics, per channel, averaged over channels and layers. It
+measures how far the uploaded statistics lie from the reference. The
+\emph{class-mixture residual} fits the uploaded moments as a convex mixture of the
+per-class moments of the clean images, because second moments are linear in the class
+proportions, and takes the root-mean-square residual. It measures whether clean data
+with some other class proportions could explain the statistics. To see how large the
+score of a client without poisoning is, every edge round adds eight simulated
+clients. Each draws 375 images from the clean set with replacement, with class
+proportions that follow the client rule of the partition, and is scored with the
+model that the edge sent down.
+
+We evaluated reference filtering in two stages, each with its own pre-registered
+rule. In the first stage the edge only scored the uploads and admitted all of them,
+so training was identical to the run without defense. The rule selected the score for
+each partition: the class-mixture residual for the institution-style partition and
+the per-client reference divergence for its more homogeneous variant
+(\cref{sec:data-partition}). In the second stage the edge filters. An upload whose
+score is strictly greater than a threshold $\tau$ is dropped together with its
+statistics, and if all uploads of an edge round are dropped, the edge model stays
+unchanged in that round. The threshold is the 90\% quantile of the selected score on
+a development run without poisoning (seed 41) and was fixed before any evaluation
+run.
+
+\subsection{Client-Side Adversarial Training}
+\label{sec:adversarial-training}
+
+A defense has to lower the \gls{ASR} while keeping the accuracy of the main task.
+Adversarial training at the clients is a defense of this kind that does not ask the
+edge to recognize attackers, and it is the second half of CCS~\cite{cui2026ccs}, whose
+clustering step is statistics clustering. Each benign client trains on adversarial
+examples that are made from a randomly placed polygonal patch of uniform noise,
+refined by several gradient steps, and two further loss terms keep the outputs on
+clean and adversarial examples close. We run it alone and together with statistics
+clustering in the flat setting, and report both in \cref{sec:eval-adversarial}.
 
 \subsection{Baselines}
 \label{sec:defense-baselines}
