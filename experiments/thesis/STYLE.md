@@ -85,6 +85,21 @@ Research Questions → Research Methodology → Scope and Delimitations → Ethi
 5. 不写不完整的句子（现稿例：*"Using a pre-registered white-box probe to examine the question of where the residual backdoor … comes from."*）。
 6. 一个概念全书只用一个名字（见第六节术语表）。缩写第一次出现时给全称，并进 `00_acronyms.tex`。
 
+### 5.x 句式黑名单（作者 2026-12-02 明确要求；写英文正文、改写建议、落实稿时一律不用）
+
+作者原话：「这种只有 Claude Code 机器自动生成才会写出来的非人句子，不要再写出来了。」下面这些是已经被他点名的，同类的也不要写：
+
+1. **用「规则 / 判定 / 分析流程」做主语去谈论分析本身**：
+   - `A second reading, which the rule requires us to report but which does not enter its verdicts, shows …`
+   - `The pre-registered rule classifies / calls / counts … `（结果章里到处写；预注册只在第 4 章交代一次，结果章直接叙述发现）
+   - `… so the comparison is void` / `the rule leaves the cell to us` / `the verdict applies to …`
+   - 一般形式：句子在说「我们的规则怎么处理这个数」，而不是「数据显示什么」。读者要的是发现，不是流程。
+2. **元话语 / 自指**：`this reading`、`this restriction`、`we wrote this restriction after we had seen the data`（除非是在第 4 章或有效性威胁里正式交代，不在结果段落里随手写）。
+3. **一句话塞进规则定义 + 例外 + 种子细节**：定义放第 4 章，结果章只给均值和「可以看出……」，逐种子例外进表或附录。
+4. **「不是 X 而是 Y」「值得注意的是」等机器味的连接**（见 `reviews/` 里作者的批注）。
+
+写法的正面标准：先说数据显示什么（观察 + 数），再一句话说它意味着什么；规则、阈值、预注册这些「程序」信息，章内只出现在第 4 章。写完每一段问一句：这句话是在讲实验发现，还是在讲我们怎么处理发现？后者删。
+
 ## 六、术语表（锁定的英文用语）
 
 | 中文（仓库里的叫法） | 论文英文用语 | 不要写成 |
