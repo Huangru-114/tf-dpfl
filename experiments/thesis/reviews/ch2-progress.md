@@ -239,3 +239,10 @@
 - 页面 `s27b1`（slug `e11d3451-e8d0-41d6-84e8-aa7a2abdecd5`）：F1–F2 = 落实稿，B1–B4 + Q1–Q3 = 2.8 审读稿；生成脚本 `reviews/pages/gen_s27b1.py`。
 - 更正：Qin 等摘要核到「4 种攻击 × 6 种 pFL 方法、FEMNIST + CIFAR-10、600 次实验」，此前「没有证据」的说法错误；「ASR 低于 30%」仍无出处。Qin 等原文、Bad-PFL 原 PDF 本会话读不到（容器连不上 arxiv）；Bad-PFL 数字取自 `defense/edge-native/LITERATURE.md` 2.1。
 - `s266f1`-F1 在库里仍是旧批注（「…」），页面当时已用完整段重发，等用户重勾。
+
+## 2.8 审读稿读回（2026-12-04 深夜）——暂停，等 Qin 与 Bad-PFL 原文
+- `s27b1`：F1 F2 ✔（2.7 定稿）；B1 ✔；B2 ✎「我给你上传 qin 的原文，你读了之后再说」；B3 ✎「我给你 bad-pfl 全文后你再核对，我感觉你给出的几组数字很可疑」；B4 ✔（数字部分依赖 B3，待核）；Q1 = send；Q2 = 备注「看了原文后再说」；Q3 = full（前提：数字核对过）。
+- **2.8 未写进 tex**；旧 `sec:def-pfl` 节原样保留。
+- **不可信的数字**：B3 全部数字（取自早先会话对原文的摘录 `LITERATURE.md` 2.1，数据集未记录）；`04_methodology.tex` 第 653–655 行已写的 80.29% / 97.95%（自带 `\needsinput`，要核是不是 CIFAR-10、FedRep、无防御）；「ASR 低于 30%」无出处已删；Simple-Tuning 做法未核。
+- 已核（摘要级）：Qin 等 4 攻击 × 6 方法、FEMNIST + CIFAR-10、部分共享更稳（FedBN、FedRep）；Bad-PFL 摘要三条。
+- 原文到了以后的逐项核对清单与产出顺序见 `current-focus.md`「〇〇　2026-12-04 深夜交接」。
