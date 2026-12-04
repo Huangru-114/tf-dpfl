@@ -189,3 +189,10 @@
 - 作者在对话里说「同意」；`s26f3` 页面上**没有勾选记录**（db 无文档）。按口头同意处理，进度里注明；如他其实是针对别的，以他说明为准。
 - 文献检索结果与要他发的 PDF 清单：`reviews/ch2-reading-list-2.6.6-2.6.7.md`（A 类 8 篇、B 类 3 篇、C 类 4 篇）。检索只核到书目与摘要级，没读全文。
 - 下一步：作者发 PDF → 我读并核 → 2.6.6 / 2.6.7 审读稿。
+
+## 12-04 深夜：第 1 批 PDF 已读（5 个文件）
+
+- 详见 `reviews/ch2-reading-list-2.6.6-2.6.7.md` 末节。Szegedy 2014、Goodfellow 2015 全文已读；Neural Cleanse 读到第 8 页。
+- **两个文件传错**：`PGD.pdf` 实为 Ilyas 等 2019（黑盒攻击），不是 Madry 2018；`BNGuard.pdf` 实为硬件容错的 BN-Guard（Qian 等，ICIC 2026），不是联邦学习的 BNGuard（Xu 等，arXiv:2509.13219）。
+- 提纲「触发器可看作朝目标类的定向扰动」按 Neural Cleanse §II 需加限定（后门通用且需注入模型，对抗样本针对单图）。
+- 仍需：Madry 2018、BNGuard（Xu 等）、Ioffe & Szegedy、Hsieh 等、CCS；B 类按需。

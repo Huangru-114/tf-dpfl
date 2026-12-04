@@ -21,3 +21,21 @@
 | 15 | Li et al., FedBN, ICLR 2021 | bib 有 | 核对 2.3 里已写的 FedBN 描述 | C（已写进 2.3，建议核一次） | bib 有 |
 
 检索没做到的：Szegedy 2014 原文页面没返回；Hsieh 2020 的具体数字没取；没有查到「BN 统计量 + 个性化联邦学习的后门检测」的更多工作（BNGuard 的评估看起来是非个性化联邦学习）。
+
+## 收到与核对（第 1 批，2026-12-04，作者上传 5 个文件）
+
+| 文件 | 实际是什么 | 状态 |
+|---|---|---|
+| Intriguing properties of neural networks | Szegedy 等，arXiv:1312.6199v4（ICLR 2014），7 位作者：Szegedy、Zaremba、Sutskever、Bruna、Erhan、Goodfellow、Fergus | ✔ 全文 10 页已读 |
+| Explaining and Harnessing Adversarial Examples | Goodfellow、Shlens、Szegedy，ICLR 2015（arXiv:1412.6572v3） | ✔ 全文 11 页已读 |
+| Neural Cleanse | Wang 等，IEEE S&P 2019，pp.707–723 | 已读第 1–8 页（后门定义、与对抗攻击的区别、触发器逆向公式、检测）；第 9–17 页（缓解：过滤器 / 剪枝 / 遗忘）未读，需要时再读 |
+| `PGD.pdf` | ⚠ **不是 Madry 等 2018**。实际是 Ilyas、Engstrom、Mądry，*Prior Convictions: Black-Box Adversarial Attacks with Bandits and Priors*，ICLR 2019（arXiv:1807.07978）——黑盒攻击论文，只在 2.1 节顺带写了 PGD 的更新式 | ✘ 不能当 PGD 与对抗训练的出处；已读第 1–7 页 |
+| `BNGuard.pdf` | ⚠ **不是联邦学习的 BNGuard**。实际是 Qian、Xing、Wu，*BN-Guard: Batch-Normalization-Guided Activation Bounding for Reliable CNN Inference*，ICIC 2026，LNCS 16650 pp.157–168——防**硬件软错误**（比特翻转）的推理时容错方法，与后门 / 联邦学习无关 | ✘ 不能引；联邦学习的 BNGuard 是 Xu、Zhang、Hu，arXiv:2509.13219 |
+
+仍要的：Madry 等 2018（arXiv:1706.06083）、BNGuard 的联邦学习版（arXiv:2509.13219）、Ioffe & Szegedy、Hsieh 等、CCS；B 类按需。
+
+核到的、写 2.6.7 时要用的几点（均已对原文）：
+- Szegedy 2014 §4.1：对抗样本 = 解 min‖r‖₂ s.t. f(x+r)=l, x+r∈[0,1]^m（目标标签 l；用盒约束 L-BFGS 近似）；§4.2：同一对抗样本常被不同结构 / 不同训练子集的模型同样误分类。
+- Goodfellow 2015 §3–4：线性解释；FGSM η = ε·sign(∇ₓJ(θ,x,y))，‖η‖∞ < ε；§6：对抗训练目标 J̃ = αJ(θ,x,y) + (1−α)J(θ,x+ε·sign(∇ₓJ),y)，α = 0.5。
+- Neural Cleanse §II：**后门攻击不同于对抗攻击**——对抗攻击是针对单张图的修改，同一个后门触发器却能让不同标签的任意样本都被判为目标类；后门要注入模型，对抗攻击不必改模型。§III–IV：触发器像「捷径」；翻转所有输入到目标类所需的最小扰动不大于触发器大小；逆向优化式 x′ = (1−m)·x + m·Δ，min ℓ(y_t, f(A(x,m,Δ))) + λ‖m‖₁；MAD 异常指数 > 2 判为被感染。
+- ⚠ 因此提纲里「后门触发器可看作朝目标类的定向扰动」**不能不加限定地写**：只能写成「触发器的作用像一个对所有输入通用的、朝目标类的扰动，但与对抗样本不同，它是通过训练嵌进模型的」。
