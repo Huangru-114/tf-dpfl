@@ -120,3 +120,13 @@
   **未对原文核**：Liu 等人（2020）的 κ₁ κ₂ 描述（来自现稿的公式）。
 - 页面数据生成脚本：`reviews/pages/gen_s2123f3.py`、`gen_s24a3.py`（用 `page_helpers.py`，输出目录自填；生成命令见 `build_review_page.py` 头）。
 - 下一步：读回两页；按作者意见改 `02_preliminaries_and_rw.tex` 的 2.4（`\mathbf{w}` 也在这一节改成 θ）→ 编译 → 2.4 落实稿 + 2.5 后门攻击审读稿。2.1–2.3 要等 `s2123f3` 的 ✔。
+
+## 12-04 深夜：读回 `s2123f3`、`s24a3`；2.4 tex 已改；落实稿 `s24f3` 已发
+
+- **`s2123f3` 读回**：12 张卡（A、F1–F11）全部 ✔ → **2.1–2.3 定稿**。
+- **`s24a3` 读回**：A、P1、P2、P4 ✔；**P3 标「要改」**，批注「our systems 的有关内容应该写在下一章里而不是这里，不是吗？」→ 删去「本文系统沿用同样嵌套……R 起 κ₂ 的作用」那一段（第 3 章 3.2 已写「聚合沿用 HierFAVG」并 `\cref{sec:hierfavg}` 引回）。
+  Q1 = (a) 公式照原论文记号（κ₁、κ₂、本地步 s；注意：(a) 的「再加一段说明本文系统」与 P3 批注冲突，按批注办，已在落实稿卡 A 说明）；Q2 = (a) 删去「几个数量级」；Q3 = (a) 2.4.2 里点名「假设 1」。
+- **tex 已改**：`02_preliminaries_and_rw.tex` 的整节 2.4 换成审过的改写（P1、P2、P3 去掉末段、P4）；新标签 `sec:edge-statistical`、`eq:hier-step`、`eq:hier-schedule`；`eq:edge-homogeneity` 把 ≪ 改成 <。编译 0 错误 / 4 个未定义引用（基线）。式号：θ̃ 定义 (2.8)、日程 (2.9)、同质性 (2.10)。2.4 里不再有 `\mathbf{w}`。
+- **落实稿 `s24f3`**（卡 A、F1–F3）：https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz（slug `5f5ce352-24fe-4dee-84f8-26cbb9fbce03`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s24f3.py`。
+- 向前引用：2.4.2 的「本章末尾的相关工作」「本章末尾陈述假设 1」指向还没写的 2.5 相关工作与假设一节。
+- 下一步：2.5 后门攻击（原提纲 2.6；材料 `drafts/ch3-part-a-draft.md` 3.1、3.4，`outlines/ch2-ch3-reorg.md`）审读稿。

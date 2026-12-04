@@ -163,56 +163,49 @@ III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & On
 \section{Hierarchical Federated Learning}
 \label{sec:hier}
 
-Communication remains one of the most significant bottlenecks in \gls{FL}. Model updates need to be repeatedly transmitted between clients and the central server, a process that often involves bandwidth-limited, high-latency, or unreliable networks.
-In many real-world engineering scenarios, communication costs dominate the overall training time, often exceeding local computation by several orders of magnitude \cite{konevcny2016federated}. Large deep learning models require the transmission of millions of parameters per round, which is extremely costly for mobile or \gls{IoT} clients with limited uplink bandwidth. Furthermore, network instability and intermittent connections can cause clients to drop out, further impacting convergence.
+This section explains why a middle layer was added to \gls{FL}, describes the resulting client--edge--cloud architecture and its training schedule (\cref{sec:hierfavg}), and states the property of the edge layer that this thesis tests (\cref{sec:edge-statistical}).
 
-The standard two-tier \gls{FL} architecture assumes all clients communicate directly with a single central server. However, this architecture is impractical for deployments that involve mobile, geographically distributed, or large-scale client terminals like \gls{IoT} systems. 
+Communication is often the main cost of \gls{FL}. Model updates travel between the clients and the server in every round, frequently over links with limited bandwidth, high latency, or unreliable connections~\cite{konevcny2016federated}. A deep network has millions of parameters, so a single upload is expensive for a mobile or \gls{IoT} client with a weak uplink, and intermittent connections make clients drop out of a round, which further affects convergence.
+
+The standard two-tier architecture lets every client communicate directly with one central server. For example, ten thousand phones spread over several countries would all send their updates across the wide area network to the same server. Such an architecture does not scale to mobile, geographically distributed, or large deployments like \gls{IoT} systems.
 
 \subsection{Client-edge-Cloud architecture}
 \label{sec:hierfavg}
 
-In these scenarios, the links between edge clients and the cloud servers may impose high latency, limited bandwidth, and significant energy costs. Consequently, transmitting models between the server and every client in each round will be a severe system bottleneck.
-
-To address this, Liu et al.\cite{liu2020client} proposed a three-tier hierarchical federated learning framework \gls{HierFAVG}, which introduces intermediate edge servers between clients and the cloud. The architecture comprises three layers:
+To address this, Liu et al.~\cite{liu2020client} proposed \gls{HierFAVG}, a three-tier hierarchical framework that places intermediate edge servers between the clients and the cloud. The architecture comprises three layers:
 \begin{itemize}
     \item \emph{Clients}, which hold local data and perform local model training;
-    \item \emph{Edge servers}, each coordinating a cluster of geographically 
-    proximate clients via low-latency \gls{LAN} links;
-    \item \emph{Cloud server}, which maintains the global model and coordinates 
-    all edge servers over the \gls{WAN}.
+    \item \emph{Edge servers}, each coordinating a group of clients that are close to it over fast \gls{LAN} links;
+    \item \emph{Cloud server}, which maintains the global model and coordinates all edge servers over the \gls{WAN}.
 \end{itemize}
+For example, the clients can be the phones under one base station and the edge server a machine at that station. The edge server aggregates the updates of its phones over the \gls{LAN}, and only the aggregated result crosses the \gls{WAN} to the cloud. Communication is therefore layered: the frequent exchanges stay inside the \gls{LAN}, and the cloud sees one model per edge server instead of one per client.
 
-This topology geographically layers communication: high-frequency, low-bandwidth device updates are aggregated locally within the \gls{LAN} by edge servers, with only the edge aggregation results uploaded to the cloud server via the high-bandwidth backbone, thereby significantly reducing \gls{WAN} traffic.
-
-The training procedure operates on two nested communication loops. Denote $\mathcal{D}^{\ell}$ as the aggregated dataset under edge $l$, and $K$ as the total
-amount of local updates performed. In the inner loop, each edge server runs $k_1$ rounds of local aggregation: it broadcasts the current edge model to its assigned clients, collects their updated local models after one epoch of \gls{SGD}, and aggregates them via weighted averaging. After every $k_2$ inner rounds, the outer loop is triggered: all edge servers upload their intermediate models to the cloud, which performs a global weighted aggregation to produce the updated global model and redistributes it back to the edge servers. This two-level aggregation schedule is summarized as:
-
-\begin{equation}
-\mathbf{w}_i^{\ell}(k) =
+The training procedure runs two nested loops. Let the clients be divided among $E$ edge servers, let $\mathcal{C}_e$ be the set of clients of edge $e$, and let $n_e=\sum_{i\in\mathcal{C}_e}n_i$ be the number of samples under edge $e$. Every client takes local \gls{SGD} steps, which we count by $s=1,2,\dots$. After every $\kappa_1$ local steps, each edge server averages the models of its clients, weighted by the size of their datasets, and sends the result back to them. After every $\kappa_2$ such edge aggregations, that is, after every $\kappa_1\kappa_2$ local steps, the cloud averages the models of all clients in the same way and sends the result down through the edge servers. For client $i$, which belongs to edge $e(i)$, this schedule reads
+\begin{equation}\label{eq:hier-step}
+\tilde{\theta}_i(s) = \theta_i(s-1) - \eta\,\nabla\tilde{F}_i\!\left(\theta_i(s-1)\right),
+\end{equation}
+\begin{equation}\label{eq:hier-schedule}
+\theta_i(s) =
 \begin{cases}
-\mathbf{w}_i^{\ell}(k-1) - \eta_t \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)
-& k \mid \kappa_1 \neq 0 \\[10pt]
-\dfrac{\displaystyle\sum_{i \in \mathcal{C}^{\ell}} |\mathcal{D}_i^{\ell}|
-\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
-{|\mathcal{D}^{\ell}|}
-& k \mid \kappa_1 = 0,\; k \mid \kappa_1\kappa_2 \neq 0 \\[10pt]
-\dfrac{\displaystyle\sum_{i=1}^{N} |\mathcal{D}_i^{\ell}|
-\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
-{|\mathcal{D}|}
-& k \mid \kappa_1\kappa_2 = 0
+\tilde{\theta}_i(s) & s \bmod \kappa_1 \neq 0,\\[6pt]
+\displaystyle\sum_{j\in\mathcal{C}_{e(i)}} \frac{n_j}{n_{e(i)}}\,\tilde{\theta}_j(s) & s \bmod \kappa_1 = 0 \text{ and } s \bmod \kappa_1\kappa_2 \neq 0,\\[10pt]
+\displaystyle\sum_{j=1}^{N} \frac{n_j}{n}\,\tilde{\theta}_j(s) & s \bmod \kappa_1\kappa_2 = 0.
 \end{cases}
 \end{equation}
+Here, $\tilde{\theta}_i(s)$ is the model of client $i$ after one local \gls{SGD} step, as in \cref{eq:fedavg-local-update}, and $a \bmod b$ is the remainder of $a$ divided by $b$. The three cases are therefore an ordinary local step, an edge aggregation, and a cloud aggregation. The cloud average over all clients equals the average of the edge averages weighted by $n_e/n$, so only one model per edge has to cross the \gls{WAN}.
 
 \subsection{The Edge Layer as a Statistical Structure}
+\label{sec:edge-statistical}
 
-Although it is almost always treated as purely a communication optimization in existing work, the edge layer's role is to reduce expensive wide-area network rounds. But edge partitioning also brings a statistical property. The client groups managed by edge servers are usually not divided randomly, but are determined by physical deployment: mobile devices covered by the same base station, \gls{IoT} nodes within the same campus, or medical institutions in the same area. These clients are geographically, environmentally, or organizationally adjacent, and therefore their data distribution is closer to each other than to the overall client population. Formally, if measured by some distribution distance $d(\cdot,\cdot)$ metric, there is usually 
+Existing work treats the edge layer as a way to save communication or to improve accuracy, as the related work at the end of this chapter shows. The edge layer may also have a statistical role. The clients under one edge server are usually grouped by physical deployment and not at random: phones under the same base station, \gls{IoT} nodes on the same campus, or hospitals in the same region. Such clients are close in geography, environment, or organization, so their data may be more alike than the data of two clients drawn from the whole population.
 
+To make this precise, let $d(\cdot,\cdot)$ be a distance between two distributions, for example the total variation distance. The expectation is that, for an edge $e$,
 \begin{equation}\label{eq:edge-homogeneity}
-\mathbb{E}_{i,j\in\mathcal{C}^{\ell}}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right]\ \ll\ \mathbb{E}_{i,j\in[K]}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right].
+\mathbb{E}_{i\neq j\in\mathcal{C}_e}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right]\ <\ \mathbb{E}_{i\neq j\in\{1,\dots,N\}}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right].
 \end{equation}
+Here, the left side is the average distance between two different clients of the same edge $e$, and the right side is the average distance between two different clients taken from all $N$ clients. If \cref{eq:edge-homogeneity} holds clearly, the heterogeneity left under an edge server is smaller than the global heterogeneity, and honest updates are less dispersed at the edge than at the cloud. A detector that flags unusual updates would then face less natural variation at the edge, so it could separate malicious from honest updates more clearly there.
 
-In other words, edge clusters define an intermediate distribution layer that’s neither global nor single-client, where the remaining heterogeneity under an edge server is much lower than the global heterogeneity.
-Therefore, using the same detector at the edge yields a higher signal-to-noise ratio than using it in the cloud. Hence, the edge layer is not only a relay point for communication but also a naturally suitable location for anomaly detection. This premise underpins the defense method proposed in this paper. As for how well \cref{eq:edge-homogeneity} holds under the partitioning scheme in this study, it will be evaluated through empirical measurements in \cref{chapter:adversary}.
+We state this expectation as Hypothesis~1, together with a second hypothesis, at the end of this chapter. We treat \cref{eq:edge-homogeneity} as a premise to be checked and not as a fact. \Cref{sec:data-partition} measures how far \cref{eq:edge-homogeneity} holds for the partitions of this thesis, and \cref{sec:observability} tests whether the detection advantage follows.
 
 \section{Related Work}
 

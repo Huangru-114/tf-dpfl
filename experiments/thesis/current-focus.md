@@ -5,7 +5,8 @@
 - `o2c1` 作者未在页面上点；他在对话里答了三问：**Q1 符号冲突 = 逐条改（明细还没给，α、λ、τ、E、B、F 等待他列）；Q2 文献 = 先补读（等他发 FedBN / BackdoorIndicator / FLIP / MASA 等 PDF）；Q3 = 先重写 2.1–2.3**。
 - **2.1–2.3 的 tex 已按卡 F2 重写**（`7b99fca`）：θ、节首路线图、式后逐个交代变量、术语一个从句、客户端漂移例子。⚠ 三处没对原文核：SCAFFOLD 控制变量、FedNova 归一化、pFedMe 的 Moreau 包络。
 - **已发两页，等作者读**：2.1–2.3 落实稿 `s2123f3`（https://claude.ai/artifact/JSoDkvYzsGSU8e3MGc2RHa）；2.4 分层联邦学习审读稿 `s24a3`（https://claude.ai/artifact/1ZvwP79v7tvddXSGEe3UEx，含 3 个问题）。读回方法与要点见 `reviews/ch2-progress.md` 末节。
-- 下一步：读回 → 改 2.4 的 tex → 2.4 落实稿 + 2.5 后门攻击审读稿；2.6.6 / 2.6.7 要先补读文献（等 PDF）；符号明细等作者。
+- **（深夜更新）** `s2123f3` 全 ✔（2.1–2.3 定稿）；`s24a3` 读回并已改 2.4 的 tex；2.4 落实稿 `s24f3`（https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz）等作者点 ✔。细节见 `reviews/ch2-progress.md` 末节。
+- 下一步：2.5 后门攻击审读稿（原提纲 2.6）；2.6.6 / 2.6.7 要先补读文献（等 PDF）；符号明细等作者。
 
 ## 〇·零·零　2026-12-04 晚交接（**新会话从这里接；它取代下面所有关于「2.4 批归一化与对抗样本」与「2.1–2.3 已定稿」的说法**）
 
