@@ -252,3 +252,12 @@
 作者发来 Qin 等（KDD 2023）与 Bad-PFL（ICLR 2025）原文，要求重做 2.8 的审查。读了 Qin 全文与 Bad-PFL 正文 + 附录 B，逐条对现稿。页面 https://claude.ai/artifact/NaVCuCnCBpvaxZLoNEYoh4（slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`）：卡 A、P1、P2、P3、P3b、P4 + 问题 Q1–Q3，**作者未审**。
 发现：错 2（删错「四种攻击、六种方法」；「ASR < 30%」归属错）、说过头 4、该补 3；详见 `outlines/ch2-s28-audit.md`（含建议英文稿）；数字已入 `FACTCHECK.md`「2.8」分区（2.8-1 … 2.8-17）。
 **tex 未改**（2.8 正文尚未写入 `02_preliminaries_and_rw.tex`）。作者审过后：按答复写入、编译、出落实稿。
+
+### `s28a1` 读回与落实（2026-12-04 深夜）
+读回（`db_query`，slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`）：P1 ✔、P3b ✔、P4 ✔；**P2 ✎、P3 ✎**（批注：不要用「the authors」，统一写 Qin et al. / Fan et al.；引用 Bad-PFL 时写法与引用 Qin 时一致）；卡 A 无状态（说明卡）；Q1 = (b) 不写 BN 那句，留到 4.3.2；Q2 = (b) 数字全写在文字里；Q3 = (a) 稳健聚合那两句留在 2.8。
+落实：tex 写入 `02_preliminaries_and_rw.tex` 新节 2.8「Personalization as an Implicit Defense」（`sec:def-pfl`，印刷页 26–28；节首路线图一句是 Claude 新加）；`03_adversary.tex` 里旧同名节删除（原文备份不在仓库）；`00_acronyms.tex` 里 ASR 全称改小写（否则句中展开成大写）。编译 0 错误、4 个未定义引用（基线）。
+落实稿页面 `s28f1`：https://claude.ai/artifact/CwighiwcGjkpLBwDXiam3h（slug `60b860b9-f847-437a-bb30-066677f03044`；卡 F0–F6 + Q1，**作者未点**）。
+
+## `s29a1`：2.9 分层与个性化设定下的防御 英文初稿（2026-12-04 深夜）
+页面 https://claude.ai/artifact/DHPU4TCZUHu2pFfgwiFyn8（slug `637768e4-a9cf-4292-847c-7993d0761a59`）：卡 A、I、P1–P6 + Q1–Q3，**作者未审**。
+**限制**：本会话没有读过 2.9 涉及的任何论文原文；细节来自作者审过的文字、`LITERATURE.md` 旧记录与摘要，逐条标了 [待核]。Q1 = 没读过原文的怎么办（倾向：先落实、PDF 后补核）；Q2 = FoggyTrust 放哪；Q3 = 4.3.2 何时压缩。bib 缺 SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan 条目（正文用 TODO- 占位）。tex 未改。
