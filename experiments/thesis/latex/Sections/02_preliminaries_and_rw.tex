@@ -99,98 +99,35 @@ Client drift is a consequence of heterogeneity at the optimization level, and th
 \section{Heterogeneity-Oriented Algorithms and Personalization}
 \label{subsec:pfl}
 
-To cope with the statistical heterogeneity challenge, numerous algorithms have been proposed. These methods can be categorized into three architectural classes based on \emph{which parameters leave the client}, since that determines both the degree of personalization achievable and the information available to a server-side defense.
+To cope with statistical heterogeneity, many algorithms have been proposed. We divide them into three classes by \emph{which parameters leave the client}, because this decides both how much personalization is possible and what a server-side defense can see.
 
-\textbf{Category I: Full-Parameter Standard Flow.}
+\textbf{Category I: Full-parameter standard flow.} Methods of this class keep the communication pattern of \gls{FEDAVG}: the whole model is sent to the selected clients, trained locally, and uploaded. They learn one global model and try to reduce client drift. FedProx~\cite{li2020federated} adds a proximal term that keeps the local solution close to the global model. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} corrects the drift with control variates. \gls{FedDyn}~\cite{acar2021federated} changes the local objective so that local and global optima agree at convergence, and FedNova~\cite{wang2020tackling} normalizes the number of local steps. We do not use these methods in this thesis and do not describe them further.
 
-Methods in this category follow the same communication pattern as standard \gls{FEDAVG}: all model parameters are broadcast to selected clients, updated locally, and uploaded back to the server for aggregation. No parameters are kept permanently private, and no auxiliary local model exists outside the global one.
+A single global model may nevertheless fit no client well when the data differ strongly. This motivates \gls{PFL}: it learns a model $\mathbf{w}_i$ for each client $i$ and still draws on what the other clients know.
 
-\textbf{\gls{FedProx}} extends \gls{FEDAVG} by adding a proximal regularization term to each client's local objective~\cite{li2020federated}, each selected client solves a modified local subproblem:
-\begin{equation}\label{eq:fedprox-objective}
-  \min_{\mathbf{w}}\; F_k(\mathbf{w})
-  + \frac{\mu}{2}\left\|\mathbf{w} - \mathbf{w}^{(t)}\right\|^2,
-\end{equation}
-where $\mathbf{w}^{(t)}$ is the global model received from the server and $\mu > 0$
-is the proximal coefficient.
-This secondary penalty term prevents local solutions from straying too far from the server model, providing an implicit regularization for training under heterogeneity. The server-side aggregation method is the same as \gls{FEDAVG}. However, the proximal term only suppresses, rather than eliminates, inconsistencies between local and global optima: the local optima in the equation generally do not satisfy the first-order condition of the global objective, and the value of $\mu$ depends on a prior estimate of the level of heterogeneity.
+\textbf{Category II: \gls{PFL} with a local auxiliary model.} Methods of this class keep a private local model next to the shared global model. The private model never leaves the client. \gls{pFedMe}~\cite{t2020personalized} couples the two models through a Moreau envelope, and Ditto~\cite{li2021ditto} trains the personalized model with a penalty that pulls it toward the global model.
 
-Follow-up work in the same direction includes methods like \gls{SCAFFOLD} \cite{karimireddy2020scaffold}, which introduces control variates to reduce variance, theoretically eliminating drift bias, but it doubles the communication per round and requires clients to maintain state across rounds. \gls{FedDyn} \cite{acar2021federated} dynamically modifies local objectives so that local and global optima align exactly at convergence.  \gls{FedNova} \cite{wang2020tackling} normalizes local update steps from the perspective of inconsistent objectives. These methods are not used as baselines in this paper, so we won't go into them further.
-
-All the methods described above are aiming to learn a unified global model $\mathbf{w}$ that performs well across all clients. However, in highly heterogeneous federated learning scenarios, a single global model often struggles to meet the personalized needs of all clients simultaneously: the optimal model for one client may differ fundamentally from the optimal model for another. This observation has spurred the research direction of \gls{PFL}.
-
-Instead of providing a uniform robust model for every client, the goal of \gls{PFL} is to learn a customized local model $\mathbf{w}_k$ for each client $k$ while leveraging cross-client collaborative knowledge, achieving optimal performance on the local data distribution $\hat{\mathcal{P}}_k$. 
-
-
-\textbf{Category II: \gls{PFL} method with client local auxiliary models.}
-\label{bf:cate II}
-Here each client maintains \emph{two} models: a global-shared model that participates in server aggregation, and a local private model that never leaves the client. The two models interact through regularization or meta-updates, but the private component is inaccessible to the server or other clients. Representative methods include:
-
-\textbf{\gls{pFedMe} \cite{t2020personalized}} employs the Moreau envelope to decouple the global model from the local personalized model. The local objective for client $k$ is formulated as the Moreau envelope of $f_k$ evaluated at the global model $\mathbf{w}$:
-\begin{equation}\label{eq:pfedme-envelope}
-F_k(\mathbf{w}) = \min_{\bm{\theta}_k} \left\{ f_k(\bm{\theta}_k) + \frac{\lambda}{2} \|\bm{\theta}_k - \mathbf{w}\|^2 \right\},
-\end{equation}
-where $\boldsymbol{\theta}_k$ is the client's \emph{personalized model} and $\lambda > 0$ is a regularization coefficient. In each round, the server broadcasts the global model $\mathbf{w}^{(t)}$ to selected clients. Each client sets $\mathbf{w}_{k,0}=\mathbf{w}^{(t)}$ and then alternates two operations for $R$ local rounds. It first solves the inner problem in \eqref{eq:pfedme-envelope} approximately, to a prescribed accuracy, by proximal gradient steps
-\begin{equation}\label{eq:pfedme-inner}
-\boldsymbol{\theta}_k \leftarrow \boldsymbol{\theta}_k
-- \eta_{\text{inner}} \left( \nabla f_k(\boldsymbol{\theta}_k)
-+ \lambda (\boldsymbol{\theta}_k - \mathbf{w}_{k,r}) \right),
-\end{equation}
-and then moves its \emph{local} model towards the resulting personalized point,
-\begin{equation}\label{eq:pfedme-outer}
-\mathbf{w}_{k,r+1} = \mathbf{w}_{k,r}
-- \eta\lambda\left(\mathbf{w}_{k,r} - \hat{\boldsymbol{\theta}}_k\right).
-\end{equation}
-Only $\mathbf{w}_{k,R}$ is uploaded. The server then mixes the average of the received local models into the previous global model with a step size
-$\beta$:
-\begin{equation}\label{eq:pfedme-server}
-\mathbf{w}^{(t+1)} = (1-\beta)\,\mathbf{w}^{(t)}
-+ \beta \frac{1}{|\mathcal{S}_t|}\sum_{k\in\mathcal{S}_t}\mathbf{w}_{k,R}.
-\end{equation}
-The personalized model $\boldsymbol{\theta}_k$ is retained locally and used for inference; it never leaves the client. \Gls{pFedMe} attains a quadratic speed-up for strongly convex objectives and a sublinear speed-up of order $2/3$ for smooth non-convex objectives, and outperforms \gls{FEDAVG} and \gls{Per-FedAvg}~\cite{fallah2020personalized} empirically.
-
-\textbf{\gls{Ditto} \cite{li2021ditto}} formulates personalization as a multi-task learning problem that simultaneously addresses fairness and robustness. Each client optimizes a personalized model $\boldsymbol{\theta}_k$ regularized toward a global model $\bar{\mathbf{w}}$ obtained via standard \gls{FEDAVG}:
-\begin{equation}
-\min_{\boldsymbol{\theta}_k} \; F_k(\boldsymbol{\theta}_k) + \frac{\lambda}{2} \|\boldsymbol{\theta}_k - \bar{\mathbf{w}}\|^2,
-\end{equation}
-where $\bar{\mathbf{w}}$ is the aggregated global model. The execution proceeds in two phases: first, standard \gls{FEDAVG} is run to obtain $\bar{\mathbf{w}}$; second, each client solves the above personalized objective locally. In practice, the two phases can be alternated iteratively, allowing the global and personalized models to influence each other. \gls{Ditto} is described as a ``lightweight personalization add-on'' that applies to both convex and non-convex objectives, and has been shown to outperform specialized fairness and robustness baselines. Critically, the personalized model $\boldsymbol{\theta}_k$ remains entirely local and is never transmitted.
-
-
-\textbf{Category III: \gls{PFL} method with private parameters or layers.}\label{subsec:pfl-cat3}
-
-In this family, the model parameters $\mathbf{w}_k$ are explicitly partitioned into shared parts $\mathbf{w}_s$ that follow the standard \gls{FEDAVG} style of training process, aggregated at the server. And private parts $\mathbf{w}_{p,k}$ that are permanently kept locally and never uploaded. The private part typically captures client-specific features, such as the classification head or batch normalization statistics.
+\textbf{Category III: \gls{PFL} with private parameters or layers.}\label{subsec:pfl-cat3} Methods of this class split the parameters of one network into a shared part $\mathbf{w}_S$ and a private part $\mathbf{w}_{P,i}$. The shared part is aggregated as in \gls{FEDAVG}, and the private part never leaves the client:
 \begin{equation} \label{eq:class3-split}
-\mathbf{w}_S^{(t+1)} = \sum_{k\in\mathcal{S}_t}\frac{n_k}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,k}^{(t+1)},\qquad \mathbf{w}_{P,k}^{(t+1)}\ \text{Kept Locally } k.
+\mathbf{w}_S^{(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,i}^{(t+1)},\qquad \mathbf{w}_{P,i}\ \text{stays on client } i.
 \end{equation}
+The private part typically holds the features that are specific to a client, such as the classification head or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
 
-Different from Category~II, the personalization of the system is achieved by splitting a single network rather than coupling two networks via a regularization term. The difference within this class of methods is mainly about which part of the parameters is kept private, and how the two parts of the network are trained locally.
-
-\textbf{\gls{FedPer} \cite{arivazhagan2019federated}} approach employs a layered architecture of "shared base layer + personalized classification layer" to achieve 
-
+\textbf{\gls{FedPer}}~\cite{arivazhagan2019federated} splits the network into base layers that all clients share and personalization layers that each client keeps. In the original proposal, the personalization layers are the last layers. The clients solve
 \begin{equation}
-    \min_{\mathbf{w}_S,\{\mathbf{w}_{P,k}\}}\ \sum_{k=1}^{K}\frac{n_k}{n}F_k\!\left(\mathbf{w}_S,\mathbf{w}_{P,k}\right).
+    \min_{\mathbf{w}_S,\{\mathbf{w}_{P,i}\}}\ \sum_{i=1}^{N}\frac{n_i}{n}F_i\!\left(\mathbf{w}_S,\mathbf{w}_{P,i}\right).
 \end{equation}
+In every round $t$, a client attaches the received base $\mathbf{w}_S^{(t)}$ to its own personalization layers, trains both parts jointly with \gls{SGD}, and uploads only the base. The idea is that the lower layers carry features that the clients can share, while the disagreement between \gls{NONIID} clients lies mainly in the decision boundary near the output. Keeping the head local prevents these contradictory boundaries from being averaged. \gls{FedPer} does not depend on the architecture, adds no local computation, and reduces the upload by the size of the personalization layers.
 
-In every round $t$, the client receives the model base $\mathbf{w}_S^{(t)}$, then attach it to the kept model head $\mathbf{w}_{P,k}$ and performs $E$ epochs of \gls{SGD} on its dataset, jointly updates both part, but only uploads the base part $\mathbf{w}_S^{(t+1)}$. 
-
-This design is based on the idea that the lower layers of the model carry the features that can be shared across clients, while the \gls{NONIID} mainly represents the decision boundary that is connected to the head part. By keeping the head part at the client side without sharing, the contradictory decision boundaries will not be aggregated.
-
-\gls{FedPer} is architecture-agnostic, does not add local computation, and reduces uplink load according to head size. But it doesn't guarantee convergence, and the split depth needs to be tuned for each architecture and dataset. Also, because the base and head are updated jointly, under-fitted heads in early training can send noisy gradients back to the shared base.
-
-\textbf{\gls{FedRep}\cite{collins2021exploiting}} uses the same base-head model splitting method, but it replaces joint updates with alternating optimization scheduling and provides a clear explanation in terms of representation learning. The shared base is a low-dimensional representation $\phi:\mathbb{R}^d\to\mathbb{R}^{k}$($k\ll d$), where each client learns the private head $h_k$ on it, With the global optimization goal:
+\textbf{\gls{FedRep}}~\cite{collins2021exploiting} uses the same split but replaces joint training by alternating updates. The shared part is a low-dimensional representation $\phi$, each client $i$ learns a private head $h_i$ on top of it, and the objective is
 \begin{equation}
-    \min_{\phi}\ \frac{1}{K}\sum_{k=1}^{K}\min_{h_k} F_k\!\left(h_k\circ\phi\right).
+    \min_{\phi}\ \frac{1}{N}\sum_{i=1}^{N}\min_{h_i} F_i\!\left(h_i\circ\phi\right).
 \end{equation}
+In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
 
-In every round $t$, the client first freezes the received representation $\phi^{(t)}$, then performs $\tau_h$ epochs of \gls{SGD} on the head to approximately solve the inner minimization; then it freezes the updated head and updates the representations for $\tau_\phi$ epochs of \gls{SGD} on the representation. Only the updated representation $\phi^{(t+1)}$ will be uploaded.
-This alternating minimization-descent process can be proven to linearly converge to the true representations in a linear multitask setup, with a sample complexity per client of $k^2(d/K + \log k)$, while pure local training requires a complexity of order $d$. The trade-off is extra local computation.
+\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
 
-\textbf{\gls{FedBN}\cite{li2021fedbn}} declares all \gls{BN} layers as private, while the other parameters are aggregated according to \gls{FEDAVG}. The private state of the \gls{BN} layer contains both the affine parameters $\gamma_k, \beta_k$ and the running statistics $\mu_k, \sigma_k^2$, and client $k$ uses its own moments to normalize activations:  
-\begin{equation}
-    \mathrm{BN}_k(\mathbf{a}) = \gamma_k\odot\frac{\mathbf{a}-\mu_k}{\sqrt{\sigma_k^2+\epsilon}}+\beta_k.
-\end{equation}
-Its basis is that the \gls{BN} statistic is a first- and second-order summary of the local feature distribution $\hat{\mathcal{P}}_k(x)$; Averaging statistics from clients across different domains produces a set of normalization constants that do not match any client, and their activation mismatch propagates downstream layer by layer. Keeping them local is equivalent to performing an implicit feature alignment before shared weights take effect. BN parameters account for less than $1\%$ in typical \gls{CNN}, so this solution adds almost no overhead and can be stacked on top of any of the above methods.
-
-The partition in \eqref{eq:class3-split} has a consequence besides improved accuracy. The private components are refitted on the client's own clean local data in each round. Any content brought from the server to the shared components must first pass through this private component, which is continuously reshaped by local data, before reaching the final inference output. This effect will be further discussed in \cref{sec:def-pfl}.
+The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point.
 
 \begin{table}[H]
 \centering
@@ -205,11 +142,11 @@ The partition in \eqref{eq:class3-split} has a consequence besides improved accu
 \toprule
 \textbf{Category} & \textbf{Representative Methods} & \textbf{Uploaded Content} & \textbf{Extra Overhead vs. \gls{FEDAVG}} & \textbf{Main Targeted Skew} \\
 \midrule
-I. Full-Parameter Standard Flow & \gls{FedProx} & All parameters & None & Label / Quantity \\[4pt]
+I. Full-Parameter Standard Flow & FedProx, \gls{SCAFFOLD} & All parameters & None & Label / Quantity \\[4pt]
 
-II. Local Auxiliary Models & \gls{pFedMe}, \gls{Ditto} & All parameters of the global model & Extra local training; double memory & Label / Concept \\[4pt]
+II. Local Auxiliary Models & \gls{pFedMe}, Ditto & All parameters of the global model & Extra local training; double memory & Label / Concept \\[4pt]
 
-III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\mathbf{w}_S$ & None \gls{FedPer} \gls{FedBN}; Extra local training \gls{FedRep} & Label (head) / Feature (\gls{BN}) \\
+III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\mathbf{w}_S$ & \gls{FedPer}, \gls{FedBN}: none; \gls{FedRep}: extra local training & Label (head) / Feature (\gls{BN}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -276,7 +213,7 @@ Research in the field of federated learning can be traced along three main lines
 
 \textbf{Heterogeneity-Oriented Optimization Algorithms.}
 
-\gls{FEDAVG} \cite{mcmahan2017communication} laid the foundation for the multi-round local update paradigm, but its convergence defects under non-independent and identically distributed data spurred a series of improvement works. \gls{FedProx} \cite{li2020federated} mitigates client drift through proximal constraints, but its regularization coefficients depend on prior estimates of the degree of heterogeneity. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} achieves variance reduction using the control variable method, theoretically eliminating drift bias, at the cost of doubling the communication load. \gls{FedDyn} \cite{acar2021federated} achieves global stationary alignment while maintaining constant communication overhead through dynamic gradient memory, but its robustness to differential privacy noise is unverified. \gls{FedNova} \cite{wang2020tackling} normalizes the number of local update steps from the perspective of goal inconsistency, providing another approach to alleviate heterogeneity.
+\gls{FEDAVG} \cite{mcmahan2017communication} laid the foundation for the multi-round local update paradigm, but its convergence defects under non-independent and identically distributed data spurred a series of improvement works. FedProx \cite{li2020federated} mitigates client drift through proximal constraints, but its regularization coefficients depend on prior estimates of the degree of heterogeneity. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} achieves variance reduction using the control variable method, theoretically eliminating drift bias, at the cost of doubling the communication load. \gls{FedDyn} \cite{acar2021federated} achieves global stationary alignment while maintaining constant communication overhead through dynamic gradient memory, but its robustness to differential privacy noise is unverified. FedNova \cite{wang2020tackling} normalizes the number of local update steps from the perspective of goal inconsistency, providing another approach to alleviate heterogeneity.
 
 \textbf{Personalized Federated Learning.} 
 

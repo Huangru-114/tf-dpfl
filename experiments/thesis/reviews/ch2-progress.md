@@ -63,3 +63,17 @@
 
 落实稿页面（`s22f1`）：https://claude.ai/artifact/FSLNA37kFA7cyWKrDXYbe9，等作者逐张点 ✔。编译：0 个错误，4 个未定义引用（与基线相同）。
 连带待办：2.3 里 FedProx 一段仍写「FedProx (FedProx)」且用 F_k、E；第 3 章搬迁后 `sec: NONIIDBAck` 改名。
+
+落实稿 `s22f1`（12-04 读回）：6 张卡全部 ✔，2.2 定稿。
+
+## `s23a1` / `s23f1`：2.3 个性化联邦学习 正文（2026-12-04）
+
+审读页 https://claude.ai/artifact/CUAvRLhZcX8Rhsa8ZgcBLb（`s23a1`）：8 张卡全部 ✔；Q1 = 删掉 FedPer 的两句评价（「不保证收敛」「噪声梯度」，没有出处）；Q2 = FedRep 只写定性的线性收敛（样本复杂度式子我没有原文可核）。
+
+| 卡 | 作者意见 | 落实 |
+|---|---|---|
+| A–H、Q1、Q2 | ✔ | tex 已改（2.3）：第一、二类去公式各压成一段（删 FedProx / pFedMe / Ditto 公式与评语）；第三类总述并用 N、i；FedPer 补完残句、去 E；FedRep 去维度与样本复杂度；FedBN 去 BN 公式与「<1%」，指向 3.2；`\gls{FedProx}` / `\gls{FedNova}` / `\gls{Ditto}` 改普通方法名（缩写与全称相同导致「FedProx (FedProx)」）；表 2.2 第一类加 SCAFFOLD、第三类开销格加标点；删无人引用的 `bf:cate II` |
+
+落实稿页面（`s23f1`）：https://claude.ai/artifact/FEzzYguNKkVTD7sbKMPZtQ，等作者逐张点 ✔。编译：0 个错误，4 个未定义引用（与基线相同）；测试 46 passed / 1 skipped。
+同时发出 2.4 审阅稿 `s24a1`：https://claude.ai/artifact/UV9bJbAKwSp6mG5GUZFyoR（5 张卡 + 1 个问题；要补 3 条 bib，页码没核对）。
+连带待办：Related Work 里仍有 `\gls{...}` 以外的 FedProx 等描述，等该节并入 2.x 时处理；2.3 里 BN 的全称展开出现在 2.4 之前，2.4 写好后核对先后顺序。
