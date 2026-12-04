@@ -130,3 +130,11 @@
 - **落实稿 `s24f3`**（卡 A、F1–F3）：https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz（slug `5f5ce352-24fe-4dee-84f8-26cbb9fbce03`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s24f3.py`。
 - 向前引用：2.4.2 的「本章末尾的相关工作」「本章末尾陈述假设 1」指向还没写的 2.5 相关工作与假设一节。
 - 下一步：2.5 后门攻击（原提纲 2.6；材料 `drafts/ch3-part-a-draft.md` 3.1、3.4，`outlines/ch2-ch3-reorg.md`）审读稿。
+
+## 12-04 深夜：2.5 联邦学习中的后门攻击 审读稿 `s25a1` 已发（tex 未改）
+
+- 页面：https://claude.ai/artifact/HuAXHxupgmxHgyxbCWknxj（slug `88dac34e-75a7-4f3a-8f62-9c3a8c6d855c`）。读回：`block == "s25a1"`，文档 id `s25a1-A`、`-P1`…`-P5`、`-Q1`…`-Q3`。生成脚本 `reviews/pages/gen_s25a1.py`。
+- 材料：旧第 3 章 3.1（攻击面）与 3.4（代表性攻击），底稿 `drafts/ch3-part-a-draft.md` 3.1、3.4。改写要点：节首路线图；先用「停车标志加贴纸」讲清什么是后门攻击；两条轴写成完整句子加例子；Blended 公式后加「Here」；**新补** 模型替换与边缘案例（联邦场景的「更新被稀释」）；DBA 的论点按摘要更正（现稿把 CerP 的论点安在 DBA 上）；表里「阶段 1/2/3」改成「改动什么：样本 / 触发器 / 更新」，加 Bad-PFL 一行。
+- **没有原文核的**：DBA、CerP、Neurotoxin 三篇（摘要记忆）；模型替换的放大倍数「随被平均客户端数增长」；表里 Bad-PFL「共用一个生成器」（依据本文 3.3，官方代码未核）。
+- 三个问题：Q1 α 冲突（我倾向 α = 混合比例、PGD 步长写 η_PGD；**这是 NOTATION.md 里那批「逐条改」冲突中的一条**）；Q2 表的「阶段」列（倾向换成「改动什么」）；Q3 要不要加 IBA / PFedBA（倾向不加）。
+- 下一步：读回 → 把 2.5 写进 tex（要搬出旧第 3 章 3.1 / 3.4 并改 `\cref`，节编号核对）→ 落实稿 + 2.6 防御审读稿（2.6.6、2.6.7 先补读文献）。
