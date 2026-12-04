@@ -4,7 +4,7 @@
 
 作者发来 Qin 等（KDD 2023）与 Bad-PFL 原文，重审 2.8。结果与页面见 `reviews/ch2-progress.md` 末节、`outlines/ch2-s28-audit.md`（含建议英文稿）、`FACTCHECK.md` 的 2.8 分区。页面 https://claude.ai/artifact/NaVCuCnCBpvaxZLoNEYoh4（slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`，块号 `s28a1`，卡 A/P1/P2/P3/P3b/P4 与 Q1–Q3，**读回前先核对每张卡都有状态**）。要点：之前删错了「四种攻击、六种方法、600 个实验」；「ASR < 30%」不是 Qin 的数。**tex 未改**；作者审过再写入 `02_preliminaries_and_rw.tex`（2.8 尚未在 tex 里）。节号：12-03 版 2.8 = 12-04 撤掉 2.4 后的 2.7。
 
-> **对上面「〇〇」节第二条的回答**：B3 的数字已逐表对原文核过（`FACTCHECK.md` 2.8-8 … 2.8-17），**全部与原文一致**；数据集确认为 CIFAR-10（Bad-PFL 表 1–4、21）。`04_methodology.tex` 第 653–655 行的 80.29% / 97.95% = Bad-PFL 表 1 / 表 3 的 CIFAR-10、FedRep、不设防，**可以删掉那个 `\needsinput`**（本会话没动第 4 章，等作者审完一并改）。「ASR < 30%」确实不是 Qin 的数（是 Bad-PFL 引言的转述）；「四种攻击、六种方法」确认有出处。Simple-Tuning 的定义已核（Qin §6）。
+> **对上面「〇〇」节第二条的回答**：B3 的数字已逐表对原文核过（`FACTCHECK.md` 2.8-8 … 2.8-17），**全部与原文一致**；数据集：表 1、表 3 的标题明写 CIFAR-10；表 4、表 21 的标题没写数据集，只有附录 B.2「未特别说明则沿用 §4.2 的设置」（§4.2 = CIFAR-10），所以这两张表是推断为 CIFAR-10。`04_methodology.tex` 第 653–655 行的 80.29% / 97.95% = Bad-PFL 表 1 / 表 3 的 CIFAR-10、FedRep、不设防，**可以删掉那个 `\needsinput`**（本会话没动第 4 章，等作者审完一并改）。「ASR < 30%」确实不是 Qin 的数（是 Bad-PFL 引言的转述）；「四种攻击、六种方法」确认有出处。Simple-Tuning 的定义已核（Qin §6）。
 
 
 ## 〇〇　2026-12-04 深夜交接（**最新，先读这一节**）——2.8「个性化作为隐式防御」**暂停，等作者给 Qin 与 Bad-PFL 原文**
