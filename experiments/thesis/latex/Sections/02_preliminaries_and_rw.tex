@@ -14,41 +14,49 @@ Many valuable datasets cannot be collected on one server. They sit on phones, se
 
 The first is regulation. The \gls{GDPR} of the European Union conditions the transfer of personal data and requires a lawful basis for processing it~\cite{GDPR2016}, and the \gls{CCPA} gives consumers rights over how their data are collected, sold, and disclosed~\cite{CCPA2018}. The second is bandwidth: continuously uploading raw data from devices over \glspl{WAN} is neither economical nor practical. The third is data sovereignty. Hospitals sharing patient records and banks training a joint fraud model, for example, often cannot hand their data to a third-party server for legal or commercial reasons.
 
-\gls{FL}, proposed by McMahan et al.~\cite{mcmahan2017communication}, addresses all three obstacles. Each participant trains on its own data and shares only model updates, such as weights or gradients. The raw data never leave the participant, and the server learns from the updates alone.
+\gls{FL}, proposed by McMahan et al.~\cite{mcmahan2017communication}, addresses all three obstacles. Each participant trains on its own data and shares only model updates, such as weights or gradients. The raw data never leave the participant, and the server learns from the updates alone. In the rest of this section, we first formalize the learning problem that \gls{FL} solves (\cref{subsec:fl-problem}) and then describe \gls{FEDAVG}, the algorithm on which the other methods of this chapter build (\cref{subsec:fedavg}).
 
 \subsection{Problem Formulation of \gls{FL}}
-Consider $N$ clients. Client $i$ holds a local dataset $\mathcal{D}_i$ of $n_i$ samples, and $n=\sum_{i=1}^{N} n_i$ is the total number of samples. \gls{FL} seeks the model parameters $\mathbf{w}$ that minimize
+\label{subsec:fl-problem}
+Consider $N$ clients, indexed by $i=1,\dots,N$. Client $i$ holds a local dataset $\mathcal{D}_i$ of $n_i$ samples, each a pair $(x,y)$ of an input $x$ and its label $y$, and $n=\sum_{i=1}^{N} n_i$ is the total number of samples. The model is a neural network $f(x;\theta)$ that maps an input to the predicted probability of each class, and the vector $\theta$ collects all of its parameters, that is, its weights and biases. \gls{FL} seeks the parameters $\theta$ that minimize
 \begin{equation}\label{eq:fl-objective}
-  F(\mathbf{w}) = \sum_{i=1}^{N} \frac{n_i}{n} F_i(\mathbf{w}),
+  F(\theta) = \sum_{i=1}^{N} \frac{n_i}{n} F_i(\theta),
   \qquad
-  F_i(\mathbf{w}) = \frac{1}{n_i} \sum_{(x,y)\in\mathcal{D}_i}
-  \ell(\mathbf{w}; x, y),
+  F_i(\theta) = \frac{1}{n_i} \sum_{(x,y)\in\mathcal{D}_i}
+  \ell(\theta; x, y).
 \end{equation}
-where $F_i$ is the empirical loss of client $i$ and $\ell$ is the loss of a single sample, for example cross-entropy for classification. If $\hat{\mathcal{P}}_i$ denotes the data distribution of client $i$, minimizing $F$ is equivalent to minimizing the expected loss over the mixture $\hat{\mathcal{P}} = \sum_{i} \frac{n_i}{n}\hat{\mathcal{P}}_i$:
+Here, $\ell(\theta;x,y)$ is the loss of the model on a single sample, for example the cross-entropy between the predicted probabilities and the label $y$. The function $F_i(\theta)$ is the empirical loss of client $i$, the average of $\ell$ over its own data. The function $F(\theta)$ is the global objective, in which client $i$ is weighted by its share $n_i/n$ of all samples. The clients therefore pursue one common goal, although none of them can see the data of the others.
+
+The global objective can also be read as an expected loss. Let $\hat{\mathcal{P}}_i$ denote the empirical distribution of client $i$, the distribution that draws one sample of $\mathcal{D}_i$ uniformly at random. Drawing from the mixture $\hat{\mathcal{P}} = \sum_{i} \frac{n_i}{n}\hat{\mathcal{P}}_i$ means to pick a client with probability $n_i/n$ and then one of its samples, so that every one of the $n$ samples is equally likely. Minimizing $F$ is then equivalent to minimizing
 \begin{equation}\label{eq:fl-mixture}
-    F(\mathbf{w}) = \mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}\left[\ell(\mathbf{w};x,y)\right].
+    F(\theta) = \mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}\left[\ell(\theta;x,y)\right],
 \end{equation}
+where $\mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}[\,\cdot\,]$ is the average of the bracketed loss over samples drawn from $\hat{\mathcal{P}}$. In other words, \gls{FL} aims at the model that a server would obtain by training on the union of all client data, without ever collecting it. \Cref{sec:Hetro} asks what happens when the distributions $\hat{\mathcal{P}}_i$ differ from client to client.
 
 \subsection{\gls{FEDAVG}}
-\gls{FEDAVG} is the basic algorithm of \gls{FL} and the baseline for most later methods~\cite{mcmahan2017communication}. To save communication, the clients do not report after every step. In round $t$, the server samples a set $\mathcal{S}_t$ of clients and sends them the current global model $\mathbf{w}^{(t)}$. Each selected client starts from this model and runs several epochs of \gls{SGD} on its local data, which amounts to $\tau_{\max}$ mini-batch steps,
+\label{subsec:fedavg}
+\gls{FEDAVG} is the basic algorithm of \gls{FL} and the baseline for most later methods~\cite{mcmahan2017communication}. To save communication, the clients do not report after every step. In round $t$, the server samples a set $\mathcal{S}_t$ of clients, for instance 10 out of 100, and sends them the current global model $\theta^{(t)}$. Each selected client starts from this model and runs several epochs of \gls{SGD} on its local data, which amounts to $\tau_{\max}$ mini-batch steps,
 \begin{equation}
 \label{eq:fedavg-local-update}
-\mathbf{w}_{i,\tau+1}^{(t)} = \mathbf{w}_{i,\tau}^{(t)}
-- \eta \nabla \tilde{F}_i\!\left(\mathbf{w}_{i,\tau}^{(t)}\right),
-\qquad \tau = 0,\dots,\tau_{\max}-1,
+\theta_{i,\tau+1}^{(t)} = \theta_{i,\tau}^{(t)}
+- \eta \nabla \tilde{F}_i\!\left(\theta_{i,\tau}^{(t)}\right),
+\qquad \tau = 0,\dots,\tau_{\max}-1.
 \end{equation}
-where $\eta$ is the local learning rate and $\nabla \tilde{F}_i$ is the gradient on a mini-batch. The client then returns $\mathbf{w}_i^{(t+1)} = \mathbf{w}_{i,\tau_{\max}}^{(t)}$, and the server averages the returned models, weighted by the size of the local datasets:
+Here, the superscript $(t)$ is the round, the first subscript $i$ is the client, and the second subscript $\tau$ counts the local steps taken so far in this round, so that $\theta_{i,0}^{(t)}=\theta^{(t)}$ is the model that the client received. The scalar $\eta$ is the local learning rate, the size of one step, and $\nabla \tilde{F}_i$ is the gradient of the loss on a mini-batch, a small random subset of $\mathcal{D}_i$, which is what makes each step stochastic. The client then returns $\theta_i^{(t+1)} = \theta_{i,\tau_{\max}}^{(t)}$, and the server averages the returned models, weighted by the size of the local datasets:
 \begin{equation}
 \label{eq:fedavg-aggregation}
-\mathbf{w}^{(t+1)} = \sum_{i \in \mathcal{S}_t} \frac{n_i}{\sum_{j \in \mathcal{S}_t} n_j} \mathbf{w}_i^{(t+1)}.
+\theta^{(t+1)} = \sum_{i \in \mathcal{S}_t} \frac{n_i}{\sum_{j \in \mathcal{S}_t} n_j} \theta_i^{(t+1)}.
 \end{equation}
+Here, the weight $n_i/\sum_{j\in\mathcal{S}_t}n_j$ is the share of client $i$ in the data of the selected clients, so a client with more data counts more in the average.
 This cycle repeats for a fixed number of rounds or until the model reaches a target performance. In a system without edge servers, one round is one effective round in the sense of \cref{sec:system-model}.
 
 The weighted average is the only processing that the server applies to the uploaded content. The server sees neither the raw data nor the local training, only the updates. This asymmetry is the source of privacy in \gls{FL}, and it is also the source of the attack surface studied in \cref{sec:attack-surface} and \cref{sec:threat-model}.
 
 \section{Heterogeneity}
 \label{sec:Hetro}
-Centralized machine learning usually assumes that the training data are \gls{IID}. In \gls{FL}, each client collects data in its own environment, with its own users and devices, so client data are typically \gls{NONIID}, or statistically heterogeneous. Kairouz et al.~\cite{kairouz2021advances} distinguish five forms of data heterogeneity (\cref{tab:data_heterogeneity}). They also note violations of independence between clients and dataset shift over time, which this thesis does not consider.
+Centralized machine learning usually assumes that the training data are \gls{IID}, that is, that every sample is drawn independently from the same distribution. In \gls{FL}, each client collects data in its own environment, with its own users and devices, so client data are typically \gls{NONIID}, or statistically heterogeneous. This section first lists the forms that this heterogeneity takes (\cref{tab:data_heterogeneity}). It then describes two of its consequences: client drift, which is a problem for optimization, and widely dispersed honest updates, which are a problem for defenses.
+
+Kairouz et al.~\cite{kairouz2021advances} distinguish five forms of data heterogeneity. They also note violations of independence between clients and dataset shift over time, which this thesis does not consider. To state the five forms precisely, let $P_i(x,y)$ be the distribution from which the data of client $i$ are drawn, and write it either as $P_i(y\mid x)\,P_i(x)$ or as $P_i(x\mid y)\,P_i(y)$. Here, $P_i(x)$ is how the inputs are distributed, $P_i(y)$ how the labels are distributed, $P_i(y\mid x)$ the probability of label $y$ given an input $x$, and $P_i(x\mid y)$ how the inputs look within one class. The empirical distribution $\hat{\mathcal{P}}_i$ of the previous section is what a finite sample from $P_i$ shows. In \cref{tab:data_heterogeneity}, $P_i(x)\neq P_j(x)$ means that clients $i$ and $j$ differ in this component, and a component without an index is the same for all clients.
 
 \begin{table}[H]
 \centering
@@ -92,40 +100,41 @@ Quantity Skew (Unbalancedness)
 
 The partitions in this thesis (\cref{sec:data-partition}) differ in the label distribution of the clients, which is the second form in \cref{tab:data_heterogeneity}, and they leave the features within a class untouched. One partition also gives the clients different amounts of data, the last form.
 
-With \gls{NONIID} data, the local model of a client moves toward its own optimum and not toward the global one. The weighted average at the server then departs from the minimizer of $F(\mathbf{w})$ in every round, and the more local epochs the clients run, the larger the departure. This effect is called \emph{client drift}~\cite{karimireddy2020scaffold}. It creates a tension between communication efficiency, which favors many local epochs, and convergence quality.
+With \gls{NONIID} data, the local model of a client moves toward its own optimum, the parameters that minimize its own loss $F_i$, and not toward the global one. For example, a client whose data contain only two classes is pushed to predict only these two. The weighted average at the server then departs from the minimizer of $F(\theta)$ in every round, and the more local epochs the clients run, the larger the departure. This effect is called \emph{client drift}~\cite{karimireddy2020scaffold}. It creates a tension between communication efficiency, which favors many local epochs, and convergence quality.
 
 Client drift is a consequence of heterogeneity at the optimization level, and the algorithms in \cref{subsec:pfl} are designed to reduce it. Heterogeneity has a second consequence, which matters only when an adversary is present. Benign clients optimize toward genuinely different local optima, so the honest updates are widely dispersed, and it is hard to tell whether a given update is abnormal. This is a main difficulty for defenses that detect malicious updates. \Cref{sec: NONIIDBAck} develops the point, and \cref{sec:observability} measures it.
 
 \section{Heterogeneity-Oriented Algorithms and Personalization}
 \label{subsec:pfl}
 
-To cope with statistical heterogeneity, many algorithms have been proposed. We divide them into three classes by \emph{which parameters leave the client}, because this decides both how much personalization is possible and what a server-side defense can see.
+To cope with statistical heterogeneity, many algorithms have been proposed. We divide them into three classes by \emph{which parameters leave the client}, because this decides both how much personalization is possible and what a server-side defense can see. We describe the first two classes briefly, because this thesis does not use them, and the third class in detail, because the personalization method of this thesis belongs to it (\cref{sec:system-model}).
 
-\textbf{Category I: Full-parameter standard flow.} Methods of this class keep the communication pattern of \gls{FEDAVG}: the whole model is sent to the selected clients, trained locally, and uploaded. They learn one global model and try to reduce client drift. FedProx~\cite{li2020federated} adds a proximal term that keeps the local solution close to the global model. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} corrects the drift with control variates. \gls{FedDyn}~\cite{acar2021federated} changes the local objective so that local and global optima agree at convergence, and FedNova~\cite{wang2020tackling} normalizes the number of local steps. We do not use these methods in this thesis and do not describe them further.
+\textbf{Category I: Full-parameter standard flow.} Methods of this class keep the communication pattern of \gls{FEDAVG}: the whole model is sent to the selected clients, trained locally, and uploaded. They learn one global model and try to reduce client drift. FedProx~\cite{li2020federated} adds a proximal term, a penalty on the distance between the local and the global parameters, that keeps the local solution close to the global model. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} corrects the drift with control variates, correction terms that estimate how far the update direction of a client deviates from that of the server. \gls{FedDyn}~\cite{acar2021federated} changes the local objective so that local and global optima agree at convergence, and FedNova~\cite{wang2020tackling} normalizes the updates by the number of local steps, so that clients that run more steps do not dominate the average. We do not use these methods in this thesis and do not describe them further.
 
-A single global model may nevertheless fit no client well when the data differ strongly. This motivates \gls{PFL}: it learns a model $\mathbf{w}_i$ for each client $i$ and still draws on what the other clients know.
+A single global model may nevertheless fit no client well when the data differ strongly. This motivates \gls{PFL}: it learns a model $\theta_i$ for each client $i$ and still draws on what the other clients know.
 
-\textbf{Category II: \gls{PFL} with a local auxiliary model.} Methods of this class keep a private local model next to the shared global model. The private model never leaves the client. \gls{pFedMe}~\cite{t2020personalized} couples the two models through a Moreau envelope, and Ditto~\cite{li2021ditto} trains the personalized model with a penalty that pulls it toward the global model.
+\textbf{Category II: \gls{PFL} with a local auxiliary model.} Methods of this class keep a private local model next to the shared global model. The private model never leaves the client. \gls{pFedMe}~\cite{t2020personalized} couples the two models through a Moreau envelope, a smoothed form of the local loss in which the personalized model pays a penalty for moving away from the global model, and Ditto~\cite{li2021ditto} trains the personalized model with a penalty that pulls it toward the global model.
 
-\textbf{Category III: \gls{PFL} with private parameters or layers.}\label{subsec:pfl-cat3} Methods of this class split the parameters of one network into a shared part $\mathbf{w}_S$ and a private part $\mathbf{w}_{P,i}$. The shared part is aggregated as in \gls{FEDAVG}, and the private part never leaves the client:
+\textbf{Category III: \gls{PFL} with private parameters or layers.}\label{subsec:pfl-cat3} Methods of this class split the parameters of one network into a shared part $\theta^{s}$ and a private part $\theta^{p}_i$. The shared part is aggregated as in \gls{FEDAVG}, and the private part never leaves the client:
 \begin{equation} \label{eq:class3-split}
-\mathbf{w}_S^{(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,i}^{(t+1)},\qquad \mathbf{w}_{P,i}\ \text{stays on client } i.
+\theta^{s,(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\theta_i^{s,(t+1)},\qquad \theta^{p}_i\ \text{stays on client } i.
 \end{equation}
-The private part typically holds the features that are specific to a client, such as the classification head or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
+Here, $\theta_i^{s,(t+1)}$ is the shared part of client $i$ after its local training in round $t$, and $\theta^{s,(t+1)}$ is its weighted average over the selected clients, exactly as in \cref{eq:fedavg-aggregation}. The private part typically is the part of the network that depends most on the local data, such as the classification head, the last layers that turn the extracted features into class scores, or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
 
 \textbf{\gls{FedPer}}~\cite{arivazhagan2019federated} splits the network into base layers that all clients share and personalization layers that each client keeps. In the original proposal, the personalization layers are the last layers. The clients solve
 \begin{equation}
-    \min_{\mathbf{w}_S,\{\mathbf{w}_{P,i}\}}\ \sum_{i=1}^{N}\frac{n_i}{n}F_i\!\left(\mathbf{w}_S,\mathbf{w}_{P,i}\right).
+    \min_{\theta^{s},\{\theta^{p}_i\}}\ \sum_{i=1}^{N}\frac{n_i}{n}F_i\!\left(\theta^{s},\theta^{p}_i\right).
 \end{equation}
-In every round $t$, a client attaches the received base $\mathbf{w}_S^{(t)}$ to its own personalization layers, trains both parts jointly with \gls{SGD}, and uploads only the base. The idea is that the lower layers carry features that the clients can share, while the disagreement between \gls{NONIID} clients lies mainly in the decision boundary near the output. Keeping the head local prevents these contradictory boundaries from being averaged. \gls{FedPer} does not depend on the architecture, adds no local computation, and reduces the upload by the size of the personalization layers.
+Here, $F_i(\theta^{s},\theta^{p}_i)$ is the loss of client $i$ when the shared base and its own personalization layers are put together, and the minimization runs over one shared part and $N$ private parts at once. In every round $t$, a client attaches the received base $\theta^{s,(t)}$ to its own personalization layers, trains both parts jointly with \gls{SGD}, and uploads only the base. The idea is that the lower layers carry features that the clients can share, while the disagreement between \gls{NONIID} clients lies mainly in the decision boundary, the rule by which the last layers assign a feature vector to a class. Keeping the head local prevents these contradictory boundaries from being averaged. \gls{FedPer} does not depend on the architecture, adds no local computation, and reduces the upload by the size of the personalization layers.
 
-\textbf{\gls{FedRep}}~\cite{collins2021exploiting} uses the same split but replaces joint training by alternating updates. The shared part is a low-dimensional representation $\phi$, each client $i$ learns a private head $h_i$ on top of it, and the objective is
+\textbf{\gls{FedRep}}~\cite{collins2021exploiting} uses the same split but replaces joint training by alternating updates. The shared part is a low-dimensional representation $\phi$, a feature extractor that maps an input to a feature vector, and each client $i$ learns a private head $h_i$ on top of it, a function that maps the feature vector to class scores. In the notation of \cref{eq:class3-split}, $\phi$ is parameterized by $\theta^{s}$ and $h_i$ by $\theta^{p}_i$. The objective is
 \begin{equation}
     \min_{\phi}\ \frac{1}{N}\sum_{i=1}^{N}\min_{h_i} F_i\!\left(h_i\circ\phi\right).
 \end{equation}
-In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
+Here, $h_i\circ\phi$ is the model that first applies $\phi$ and then $h_i$. The inner minimization lets each client choose the best head for the current representation, and the outer minimization chooses the representation for which these best heads work well on average. In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
 
-\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
+% TODO(2.6.6): add a forward \cref to the batch-normalization subsection once it exists
+\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. A \gls{BN} layer normalizes the features of one layer by their mean and variance, which it estimates on the current batch during training and keeps as running averages for inference. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
 
 The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point.
 
@@ -146,7 +155,7 @@ I. Full-Parameter Standard Flow & FedProx, \gls{SCAFFOLD} & All parameters & Non
 
 II. Local Auxiliary Models & \gls{pFedMe}, Ditto & All parameters of the global model & Extra local training; double memory & Label / Concept \\[4pt]
 
-III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\mathbf{w}_S$ & \gls{FedPer}, \gls{FedBN}: none; \gls{FedRep}: extra local training & Label (head) / Feature (\gls{BN}) \\
+III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\theta^{s}$ & \gls{FedPer}, \gls{FedBN}: none; \gls{FedRep}: extra local training & Label (head) / Feature (\gls{BN}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
