@@ -157,3 +157,14 @@
 - **未对原文核**：本页全部十余篇防御论文（尤其 DeepSight 三个量、FoolsGold pardoning、Krum 条件 K ≥ 2f+3、Sun 等 norm difference clipping）。
 - 三个问题：Q1 2.6.2 末尾写不写「坐标中位数是基线」（倾向只一句）；Q2 2.6.4 末尾「边缘服务器持有干净集」那句（倾向删，依 2.4 批注）；Q3 表 2.4 放不放、几列（倾向四列）。
 - 下一步：作者点完 `s25f1`（尤其 F1）与 `s26a1` → 读回 → 把 2.6.1–2.6.5 写进 tex（搬出旧第 3 章 The Defence Landscape，改 `\cref`，标签 `subsec:norm/robust-agg/similarity/reference/posthoc` 保持有效）→ 落实稿。2.6.6 / 2.6.7 等作者发 PDF。
+
+## 12-04 深夜：读回 `s25f1`、`s26a1`；2.6.1–2.6.5 已写进 tex；落实稿 `s26f1` 已发
+
+- **`s25f1` 读回**：A、F1–F4 全部 ✔ → **2.5 定稿**（含上一轮漏点的 P1）。
+- **`s26a1` 读回**：P1、P2、P4、P5、P6 ✔（A 是说明卡，无状态）；**P3 标「要改」**，批注：质疑「各自是一个二者都没有度量的量的代理（proxy）……」是否正确、proxy 用法是否准确。Q1 = (c) 2.6.2 不写「坐标中位数是基线」；Q2 = 删「边缘服务器持有干净集」那句；Q3 = 放表 2.4、四列。
+- **对 P3 批注的结论**：作者质疑成立。(1) proxy 词不达意（Krum / FoolsGold 并不测量异质性，是**预设**其水平）；(2)「文献里不矛盾」「描述同一群体」不稳（两者为不同场景设计，只有用到同一联邦才冲突）；(3) 自查另发现：类别假设句「良性彼此不同、共谋者相像」只适用 FoolsGold，FLAME / DeepSight 的假设（良性占多数成簇）更接近 Krum → 类别假设改为「相似结构暴露恶意更新」，对立收窄为「FoolsGold 对 Krum」。
+- **tex 已改**：`02_preliminaries_and_rw.tex` 在 Related Work 之前新增 `\section{Defenses in Federated Learning}`（新 2.6；标签 `sec:defence-landscape`、`subsec:norm/robust-agg/similarity/reference/posthoc`、`tab:defenses`、式 `eq:norm-clip`、`eq:krum-score`）；`03_adversary.tex` 旧「The Defence Landscape」整节已删（第 3 章引用仍有效）。Related Work 暂成 2.7。编译 0 错误 / 4 个未定义引用（基线）；`pytest tests/test_thesis*.py` 46 passed。2.6 开头留了 `% TODO(2.6.6/2.6.7)`，写那两节时补一句路线图。
+- ⚠ 术语表长展开：`\gls{Krum}` 等第一次出现会打出「Krum Byzantine-robust aggregation rule (Krum)」之类（`00_acronyms.tex` 决定，旧稿同样）；已在假设句里用普通名字避开一处，其余待作者决定。
+- ⚠ `NOTATION.md` 还没加 Δ_i（客户端更新）、M（裁剪边界）、s(i)（Krum 得分）、𝒩_i、f、K 的行；定稿时补。
+- **落实稿 `s26f1`**（A、F1–F4）：https://claude.ai/artifact/7VhZkYGi7W7hTq2RZqHvc8（slug `3498a808-c977-40de-bb93-072be0823e69`），**等作者点 ✔；F2 = 被质疑的 P3，需重点看**。生成脚本 `reviews/pages/gen_s26f1.py`（参数 = 输出 data.js 路径）。读回：`block == "s26f1"`，文档 id `s26f1-A`、`-F1`…`-F4`。
+- 下一步：读回 `s26f1` → 2.6.1–2.6.5 定稿；2.6.6 批归一化、2.6.7 对抗样本等作者发 PDF；之后异质性 / 分层如何破坏假设一节（原 2.7.7）、2.7 隐式防御与 Bad-PFL 等。

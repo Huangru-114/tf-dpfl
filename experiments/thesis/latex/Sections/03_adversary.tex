@@ -52,50 +52,6 @@ The fourth stage is backdoor activation during inference, meaning that for $x' =
 \end{equation}
 It is important to emphasize the dual significance of the \gls{FPR}. It is not only a matter of detection accuracy but also a fairness issue. When the defense mistakenly filters out a client that is entirely honest but has a unique data distribution, that client is effectively excluded from the training process, resulting in a model that is less accurate for underrepresented groups \cite{kairouz2021advances}. This issue is particularly pronounced in heterogeneous federated scenarios, where uniqueness in distribution is precisely the norm for benign clients. Consequently, this paper treats \gls{FPR} as a primary evaluation metric rather than a secondary one.
 
-\section{The Defence Landscape}
-\label{sec:defence-landscape}
-
-Below is an introduction to defense based on assumptions about how each type of defense distinguishes between benign and malicious updates. This organizational approach is deliberate: the arguments in \cref{sec: NONIIDBAck} are not due to poor design of any single mechanism, but rather, under the context studied in this paper, these assumptions themselves become untenable. 
-\subsection{Norm boundary and noise} \label{subsec:norm} 
-
-\textbf{Assumption: The norm of malicious updates is greater than that of positive updates. } Sun et al.\cite{sun2019can} Before aggregation, each update is clipped to a fixed $\ell_2$ boundary, and Gaussian noise can optionally be added, which is a weak form of differential privacy. This defense is low-cost, requires no client-to-client comparison, and can directly offset model replacement, since the impact of the attack comes entirely from magnitude. 
-
-\textbf{Failure mode. } The boundaries are public, or can be inferred from the impact of clipping on the global model. Attackers trained under constraints rather than violating them can retain backdoors within the allowed norm; At this point, the defense only limits the speed of the backdoor implantation, not stops it. Increasing noise to the point where it eliminates backdoors compromises the accuracy of the main task, whereas with heterogeneous data, this appears earlier because the positive updates themselves are large and divergent. 
-
-\subsection{Byzantine robust aggregation} \label{subsec:robust-agg} 
-
-\textbf{Assumption: Positive update cluster; Malicious updates are the outlier. } \gls{Krum} \cite{blanchard2017machine} chooses a single update that minimizes the sum of the squared distances of its $K-f-2$ nearest neighbors, where $f$ limits the number of Byzantine participants and requires $K \ge 2f+3$; \gls{Multi-Krum} averages the $m$ updates with the highest score. Coordinate median and truncated mean \cite{yin2018byzantine} apply robust univariate statistics to each coordinate; \gls{RFA} \cite{pillutla2022robust} uses geometric median instead of arithmetic mean.
-
-\textbf{Failure Modes.} There are two distinct issues. First is the mismatch of objectives: these rules are designed to limit the damage arbitrary updates can do to convergence, and they succeed in that regard. However, backdoor updates do not have to be outliers—they can sit entirely within the convex hull of benign updates yet still carry trigger associations because the main task components dominate their geometry. The second issue is that under heterogeneity, benign updates are no longer concentrated, making the idea of a “majority direction” meaningless. Specifically, \gls{Krum} selects a single client update to represent the whole group, and under \gls{NONIID} data, it discards most of the information in the federation even without attacks. 
-
-\subsection{Similarity and Clustering}
-\label{subsec:similarity}
-
-\textbf{Assumption: Benign updates are dissimilar from each other because each client’s data is unique; conspirators are similar to each other because they share objectives.}
-
-\gls{FoolsGold} \cite{fung2020limitations} is a typical example. It keeps track of each client’s historical aggregated updates, calculates pairwise cosine similarities between these histories, and reduces the learning rate of clients whose updates repeatedly resemble each other while retaining the learning rate of clients contributing unique directions. A forgiveness term readjusts the similarity scores to limit penalizing honest clients that happen to resemble the attackers.
-
-\gls{FLAME} \cite{nguyen2022flame} combines three layers: \gls{HDBSCAN} clustering on pairwise cosine distances, with a minimum cluster size of $K/2+1$ to ensure clusters are kept under the assumption that malicious clients are less than half composed of benign models; clipping surviving updates to the median $\ell_2$ norm; and adding noise calibrated to that boundary. 
-
-\gls{DeepSight} \cite{rieger2022deepsight} enriches the feature space rather than the process, clustering on three statistics simultaneously—pairwise cosine distances, normalized update energy of output layer neurons, and differences in client model predictions compared to the global model on random inputs—and accepts or rejects the entire cluster based on the proportion of members flagged as suspicious by a threshold classifier.
-
-
-\textbf{Failure mode. } This family is directly targeted by \gls{CerP}, which adds pairs of dissimilarities to attacker targets, thereby creating the diversity desired by defense. More fundamentally, the assumption here is a logical negation of the \cref{subsec:robust-agg} assumption: \gls{Krum} requires positive updates to be tightly clustered, while \gls{FoolsGold} requires them to be tightly clustered. Both are described as the nature of the same group. This is not a contradiction in the literature, but rather that both are agents of an unmeasured quantity, and \cref{sec: NONIIDBAck} argues that heterogeneity determines which agent (if any) holds. subsection{Reference-based and symbol-based filtering} 
-
-\subsection{Reference-Based and Sign-Based Filtering} \label{subsec:reference} 
-
-\textbf{Assumption: The server has independent references to the appearance of healthy updates. } 
-
-\gls{FLTrust} \cite{cao2020fltrust} Suppose the server holds a small clean root dataset, calculates its own updates, and after normalizing all updates to the common amplitude, assigns each client a trust score, which is given by the ReLU-truncated cosine similarity between client and server updates. Robust Learning Rate Method \cite{ozdayi2021defending}. No external data is required: for each parameter dimension, it sums the received updated symbols. If the consistency is below the threshold, it reverses the learning rate symbol in that dimension, causing the minority's pulling direction to be actively canceled. 
-
-\textbf{Failure mode. } \gls{FLTrust}'s root dataset is a strong assumption, which happens to occur in scenarios where federated learning is chosen—where the server cannot obtain representative data. Worse still, under heterogeneity, trust scores measure similarity to the root distribution rather than benevolence, so honest clients whose data differs from the root distribution are systematically penalized—this is a structured, not random \gls{FPR}, thus a fairness issue in the sense of the \cref{subsec:metrics} section. The symbol-based approach inherits most assumptions at a single coordinate granularity in the \cref{subsec:robust-agg} section, while heterogeneity makes benign sign consistency the weakest. 
-
-\subsection{Post-remittance} \label{subsec:posthoc} 
-
-\textbf{Assumption: backdoor and primary task functions occupy separable parts of the network. } This family does not filter updates, but instead fixes the aggregated model. Pruning \cite{liu2018fine} removes neurons that remain silent on clean data and then fine-tunes the remaining parts. The rationale is that neurons dedicated to the trigger are inactive when the trigger is absent. 
-
-\textbf{Failure mode.} The separation is not perfect, and aggressively pruning enough to remove the backdoor also removes capacity used for the primary task. \gls{Neurotoxin} more directly refutes this premise: it places the backdoor in low-magnitude coordinates that are structurally indistinguishable from parameters unused by the main task. Post-hoc repair also requires the server to have clean data, thus facing the same objections as those raised against \gls{FLTrust}.
-
 \section{Impacts of Heterogeneity and Hierarchy Architecture on Backdoor Defenses}
 \label{sec: NONIIDBAck}
 

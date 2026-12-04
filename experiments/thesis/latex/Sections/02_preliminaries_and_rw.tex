@@ -271,6 +271,84 @@ Bad-PFL           & adversarial noise plus generated perturbation & trigger & sh
 \end{tabularx}
 \end{table}
 
+\section{Defenses in Federated Learning}
+\label{sec:defence-landscape}
+
+This section reviews defenses against backdoor attacks in \gls{FL}. We group them by the assumption on which each one tells benign updates from malicious ones, and not by mechanism. This gives five classes, which \cref{subsec:norm,subsec:robust-agg,subsec:similarity,subsec:reference,subsec:posthoc} present and \cref{tab:defenses} summarizes. The grouping is deliberate. A later section of this chapter argues that, in the setting of this thesis, it is these assumptions that fail, and not the design of any single defense. % TODO(2.6.6/2.6.7): add one sentence that the next two subsections introduce batch normalization statistics and adversarial examples once they are written.
+
+\subsection{Norm Bounds and Noise}
+\label{subsec:norm}
+
+The assumption of this class is that malicious updates have a larger norm than benign updates. Sun et al.~\cite{sun2019can} clip every update to a fixed $\ell_2$ bound $M$ before aggregation,
+\begin{equation}
+\label{eq:norm-clip}
+\tilde{\Delta}_i = \Delta_i \cdot \min\!\left(1, \frac{M}{\lVert \Delta_i \rVert_2}\right),
+\end{equation}
+and optionally add Gaussian noise to the aggregate, which is a weak form of differential privacy. Here, $\Delta_i = \theta_i^{(t+1)} - \theta^{(t)}$ is the update of client $i$, that is, the difference between its trained model and the global model it started from, and $\lVert\cdot\rVert_2$ is the Euclidean length. An update shorter than $M$ is left unchanged, and a longer one is scaled down to length $M$. The defense is cheap and needs no comparison between clients. It limits model replacement (\cref{sec:attack-baselines}) directly, because that attack draws its influence from magnitude alone.
+
+The bound is public, or it can be inferred from the effect of clipping on the global model. An attacker that trains under the constraint instead of violating it keeps the backdoor within the allowed norm~\cite{pmlr-v108-bagdasaryan20a}. The defense then limits only the speed of implantation. Adding enough noise to remove the backdoor also lowers the accuracy of the main task, and with heterogeneous data this happens earlier, because the benign updates are themselves large and divergent.
+
+\subsection{Byzantine-Robust Aggregation}
+\label{subsec:robust-agg}
+
+The assumption of this class is that benign updates form a cluster and malicious updates are outliers. A Byzantine client is one that may send an arbitrary update. \gls{Krum}~\cite{blanchard2017machine} scores each of the $K$ received updates by the sum of squared distances to its $K-f-2$ nearest neighbors,
+\begin{equation}
+\label{eq:krum-score}
+s(i) = \sum_{j \in \mathcal{N}_i} \lVert \Delta_i - \Delta_j \rVert_2^2 ,
+\end{equation}
+and selects the update with the smallest score. Here, $\mathcal{N}_i$ is the set of the $K-f-2$ updates closest to $\Delta_i$, and $f$ is the assumed maximal number of Byzantine clients, for which the rule requires $K \ge 2f+3$. An update in the middle of a dense group has a small score, and an isolated one has a large score. \gls{Multi-Krum} averages the $m$ updates with the smallest scores instead of taking one. The coordinate-wise median and the trimmed mean~\cite{yin2018byzantine} apply a robust statistic to each coordinate separately: the median takes the middle value, and the trimmed mean discards the largest and the smallest values before averaging. \gls{RFA}~\cite{pillutla2022robust} replaces the arithmetic mean by the geometric median, the point with the smallest total distance to all updates.
+
+These rules have two failure modes. The first is a mismatch of goals. They limit the damage that arbitrary updates can do to convergence, and they succeed at that. A backdoor update, however, does not have to be an outlier. It can look like a benign update in every respect that these rules measure and still carry the trigger association, because the components of the main task dominate its geometry. The second is heterogeneity. When benign updates are spread out, a majority direction no longer exists. \gls{Krum} then selects one client to represent the federation, and under \gls{NONIID} data it discards most of the information even without an attack.
+
+\subsection{Similarity and Clustering}
+\label{subsec:similarity}
+
+The assumption of this class is that the similarity structure among the updates reveals the malicious ones. FoolsGold assumes that colluders are too similar to each other, and FLAME and DeepSight assume that malicious updates fall into clusters of their own.
+
+\gls{FoolsGold}~\cite{fung2020limitations} keeps for each client the sum of its past updates and computes the pairwise cosine similarities between these histories. It lowers the learning rate of clients whose histories keep resembling each other and keeps the rate of clients that contribute unique directions. A pardoning term rescales the similarity scores so that an honest client that happens to resemble an attacker is not penalized as much.
+
+\gls{FLAME}~\cite{nguyen2022flame} combines three steps. It clusters the updates with \gls{HDBSCAN}, a density-based clustering method, on pairwise cosine distances, with a minimum cluster size of $K/2+1$. An accepted cluster therefore contains more than half of the updates, and under the assumption that fewer than half of the clients are malicious it consists mostly of benign models. \gls{FLAME} then clips the surviving updates to the median $\ell_2$ norm and adds noise that is calibrated to this bound.
+
+\gls{DeepSight}~\cite{rieger2022deepsight} enriches the feature space instead of the procedure. It clusters on three quantities at once: pairwise cosine distances, the normalized update energies of the neurons of the output layer, and the differences between the predictions of a client model and of the global model on random inputs. A threshold classifier flags suspicious models, and a whole cluster is rejected if the share of flagged members exceeds a threshold.
+
+\gls{CerP} (\cref{sec:attack-baselines}) attacks this family directly. It adds a term that keeps the poisoned models of the colluders from being too similar to each other, and so it creates the diversity that the defense expects from benign clients. The assumption of \gls{FoolsGold} and that of \cref{subsec:robust-agg} also pull in opposite directions. \gls{Krum} presupposes that benign updates lie close together, and \gls{FoolsGold} presupposes that they differ from each other, so that only colluders are alike. Each presupposition holds in some federations and fails in others, and neither defense measures the heterogeneity of the clients that it presupposes. Applying both to the same federation exposes the tension. A later section of this chapter argues that the degree of heterogeneity in the setting of this thesis decides which of the two presuppositions, if any, is closer to the truth.
+
+\subsection{Reference-Based and Sign-Based Filtering}
+\label{subsec:reference}
+
+The assumption of this class is that the server has an independent reference for what a healthy update looks like.
+
+\gls{FLTrust}~\cite{cao2020fltrust} assumes that the server holds a small clean root dataset. The server computes its own update on this dataset, scales every client update to the length of this update, and weights it by a trust score. The score is the cosine similarity between the client update and the server update, truncated at zero by a ReLU, so that an update pointing away from the server update gets weight zero.
+
+The robust learning rate~\cite{ozdayi2021defending} needs no external data. For each coordinate, it sums the signs of the updates that it receives. If the absolute value of this sum is below a threshold, which means that the clients disagree on the direction, it reverses the sign of the learning rate in that coordinate. The model then moves away from the aggregate direction where the clients disagree, and the pull of a minority is actively cancelled.
+
+The root dataset of \gls{FLTrust} is a strong assumption. It is often unavailable in exactly the settings in which \gls{FL} is chosen, because the server cannot obtain representative data. Under heterogeneity there is a further problem. The trust score measures the similarity to the root distribution and not benignity. Honest clients whose data differ from the root distribution are therefore penalized systematically. The resulting \gls{FPR} is structured and not random, which makes it a fairness problem in the sense of the metrics in \cref{chapter:adversary}. Sign-based voting inherits the assumptions of \cref{subsec:robust-agg} at the granularity of a single coordinate, and heterogeneity makes the sign agreement among benign clients the weakest of them.
+
+\subsection{Post-Aggregation Repair}
+\label{subsec:posthoc}
+
+The assumption of this class is that the backdoor and the main task use separable parts of the network. These defenses do not filter updates but repair the aggregated model. Fine-pruning~\cite{liu2018fine}, which was proposed for centralized training, removes the neurons that stay dormant on clean data and then fine-tunes the remaining network. The reasoning is that neurons dedicated to the trigger are inactive when the trigger is absent, so that removing the dormant neurons removes the backdoor and leaves the main task intact.
+
+The separation is imperfect. Pruning enough to remove the backdoor also removes capacity that the main task uses. Neurotoxin (\cref{sec:attack-baselines}) challenges the premise more directly, because it places the backdoor in coordinates that benign training rarely changes. Post-aggregation repair also needs clean data at the server, which raises the same objection as for \gls{FLTrust}.
+
+\begin{table}[t]
+\centering
+\caption{Defenses against backdoor attacks in \gls{FL}, grouped by the assumption on which they tell benign updates from malicious ones.}
+\label{tab:defenses}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Class & Representative methods & Assumption & Failure mode \\
+\midrule
+Norm bounds and noise & norm clipping with noise~\cite{sun2019can} & malicious updates have a larger norm & the attacker trains within the bound; more noise also lowers main-task accuracy \\
+Byzantine-robust aggregation & Krum, Multi-Krum, coordinate-wise median, trimmed mean, RFA & benign updates form a cluster, malicious updates are outliers & a backdoor update need not be an outlier; no majority direction under heterogeneity \\
+Similarity and clustering & FoolsGold, FLAME, DeepSight & the similarity structure reveals the malicious updates & attackers create diversity on purpose (CerP); the presupposition of FoolsGold that benign updates differ conflicts with that of the previous class \\
+Reference-based and sign-based filtering & FLTrust, robust learning rate & the server has an independent reference for a healthy update & needs a root dataset; penalizes honest clients that differ from the reference \\
+Post-aggregation repair & fine-pruning & the backdoor and the main task use separable parts of the network & pruning also removes capacity of the main task; needs clean data \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Related Work}
 
 \label{sec:rw}

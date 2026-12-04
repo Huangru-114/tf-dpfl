@@ -6,7 +6,8 @@
 - **2.1–2.3 的 tex 已按卡 F2 重写**（`7b99fca`）：θ、节首路线图、式后逐个交代变量、术语一个从句、客户端漂移例子。⚠ 三处没对原文核：SCAFFOLD 控制变量、FedNova 归一化、pFedMe 的 Moreau 包络。
 - **已发两页，等作者读**：2.1–2.3 落实稿 `s2123f3`（https://claude.ai/artifact/JSoDkvYzsGSU8e3MGc2RHa）；2.4 分层联邦学习审读稿 `s24a3`（https://claude.ai/artifact/1ZvwP79v7tvddXSGEe3UEx，含 3 个问题）。读回方法与要点见 `reviews/ch2-progress.md` 末节。
 - **（深夜更新）** `s2123f3` 全 ✔（2.1–2.3 定稿）；`s24a3` 读回并已改 2.4 的 tex；2.4 落实稿 `s24f3`（https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz）等作者点 ✔。细节见 `reviews/ch2-progress.md` 末节。
-- **（最新 12-04 深夜）** 2.6.1–2.6.5 防御审读稿 `s26a1` 已发（https://claude.ai/artifact/WCJfUpsVGSVKaP8Fhx7sJi，块号 `s26a1`），tex 未改；等作者点 `s26a1` 与 `s25f1`（F1）。细节见 `reviews/ch2-progress.md` 末节。
+- **（最新 12-04 深夜，二）** `s25f1` 全 ✔（**2.5 定稿**）；`s26a1` 读回（P3 被质疑 proxy 用法，查出确有错并改写）；**2.6.1–2.6.5 已写进 tex**，旧第 3 章「The Defence Landscape」已删；落实稿 `s26f1`（https://claude.ai/artifact/7VhZkYGi7W7hTq2RZqHvc8，块号 `s26f1`）等作者点 ✔，重点 F2。细节见 `reviews/ch2-progress.md` 末节。
+- （上一条） 2.6.1–2.6.5 防御审读稿 `s26a1` 已发（https://claude.ai/artifact/WCJfUpsVGSVKaP8Fhx7sJi，块号 `s26a1`），tex 未改；等作者点 `s26a1` 与 `s25f1`（F1）。细节见 `reviews/ch2-progress.md` 末节。
 - （上一条）`s24f3` 全 ✔（**2.4 定稿**）；`s25a1` 读回（P1 无状态；Q1 α = 混合比例、Q2 换「改动什么」、Q3 加学习型触发器）；**2.5 已写进 tex**，旧第 3 章 3.1 / 3.4 已删；落实稿 `s25f1`（https://claude.ai/artifact/HxE19Fa5GPYxEU2k8XvCc2）等作者点 ✔，其中 **F1 = 未点的 P1**。细节见 `reviews/ch2-progress.md` 末节。
 - 下一步：2.6 防御审读稿（材料 `drafts/ch3-part-a-draft.md` 3.5 / 3.6）；2.6.6 / 2.6.7 要先补读文献（等 PDF）；符号明细等作者。
 
