@@ -257,3 +257,29 @@
 - **R6**（5.2o-3、5.2o-4）：`python3 - <<'E'` 读 `experiments/attack/hfl-mechanism/analysis/g1_verdict.json` 的 `cells[cell][seed]['scores'][score]`，对三个种子取 `edge` 与 `global_matched` 的均值（本会话的计算，未存成脚本；要入库先写成脚本 + 测试）。
 
 **正文里留下的缺口（写在这里免得丢）**：① `\cref{app:retraining}` 指向附录 A（还没有）→ 编译里多一个未定义引用；② 三个 `\needsinput` 红框（5.1 解释段、5.1 结尾段、5.5 结尾段）是按约定留给作者写的论证段；③ 表 5.3 之外的 `neg_cos_global_w`（对全体余弦）0.50–0.54 没写进正文。
+
+---
+
+## 第 2 章 2.8 个性化作为隐式防御（2026-12-04，对着原文 PDF 核；原文页码为 PDF 页 / 论文自带页）
+
+> Qin = `qin2023revisiting`（KDD 2023，PDF 第 n 页 = 论文页 4742+n）；Bad-PFL = `fan2025bad`（ICLR 2025，论文自带页码）。「从图目测」的数不进正文。
+
+| 编号 | 正文里的数 / 说法 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 2.8-1 | 4 种黑盒攻击 × 6 种个性化方法，FEMNIST 与 CIFAR-10，共 600 个实验；首次系统研究 | Qin 摘要、§1 贡献 (1)、结论（PDF 1、2、9） | 已核 | 此前误删 |
+| 2.8-2 | 设定：单个对抗客户端，每 Q = 10 轮参与，BadNets / Blended / SIG 对 50% 训练样本加触发器；1000 轮；CIFAR-10 为 100 客户端、Dirichlet 0.5、每轮 10% | Qin §3、§4.1.1–4.1.4（PDF 4–5） | 已核 | 边缘案例攻击不适用「50%」 |
+| 2.8-3 | 完全共享（微调、Ditto、FedEM）无明显收益，pFedMe 例外但仍「vulnerable」；FedBN 在 ResNet-18 + CIFAR-10 上四种攻击均 < 20%；FedRep：Blended < 20%、其余 < 10% | Qin §4.2（PDF 5）、§5.2（PDF 8） | 已核 | 「< 30%」是 Bad-PFL 引言（第 2 页）的转述，不用 |
+| 2.8-4 | Simple-Tuning：重新初始化线性分类头（Kaiming 均匀）、lr 0.005、只训该层 10 epoch；用在 FedAvg / Ditto 模型上，BadNets 与 Blended 的 ASR 平均降 56.6 个百分点 | Qin §6、表 1（PDF 9）；重算：八对差的均值 56.6125 | 重算 | 原文写「by 56.6%」，实为百分点；FT-linear（不重新初始化）无鲁棒性 |
+| 2.8-5 | FedRep 共享特征提取器的 t-SNE：后门样本聚成单独一簇 → 鲁棒性来自私有线性分类头 | Qin §5.1、图 6（PDF 7–8） | 已核 | 只对 FedRep |
+| 2.8-6 | FedBN 在 IID 下保护大幅减弱，ResNet-18 上无防御效果 | Qin §5.1、图 4（PDF 7） | 已核 | |
+| 2.8-7 | Fed-para（只私有化 γ、β）不弱于 FedBN；Fed-sta（只私有化滑动统计量）最差，ResNet-18 上 ASR 升到 90% | Qin §5.1、图 5（PDF 7） | 已核 | 仅 Q1 选 (a) 才用；Qin 的 FedBN 无私有分类头，迁移性无证据 |
+| 2.8-8 | 完全共享下：全局模型 ASR 90.26–95.02、个性化模型 69.00–80.23、去正则项 10.20–13.99（Neurotoxin、PGD-Bkd × FedProx、Ditto、pFedMe） | Bad-PFL 表 11（第 16 页）；§2.2 正文写「≈ 90%」「60%–80%」 | 已核 | 用表里的区间 |
+| 2.8-9 | 冻结共享参数、只微调私有参数一个 epoch：Neurotoxin / PGD-Bkd 在 FedBN、FedRep 上 96.01–98.72；直接攻击 Neurotoxin 59.48 / 28.41、PGD-Bkd 54.81 / 20.25；未受攻击的模型 10.06–11.07 | Bad-PFL 表 12（第 16 页）、§2.2（第 4 页） | 已核 | 第三种配置的微调数据，正文与附录说法不一致 |
+| 2.8-10 | δ = ε·G_w(x)（tanh 输出）、ξ = σ·sign(∇ₓL)（一步）、T(x) = x + δ + ξ、ε = σ = 4/255；生成器 Adam lr 0.01、30 步；投毒率 0.2 | Bad-PFL 式 5–7（第 6 页）、§4.1（第 7 页） | 已核 | 精确参数在第 3 章威胁模型 |
+| 2.8-11 | 消融：去 δ → FedBN 13.74 / FedRep 12.82；去 ξ → 68.56 / 79.32；两者 82.22 / 97.95 | Bad-PFL 表 4（第 9 页）、表 18（第 18 页） | 已核 | 12.82 与表 1 的 LF-Attack / FedRep 同值，可能巧合，不单独引 |
+| 2.8-12 | 100 客户端、10 被攻陷、每轮 10%、1000 轮、Dirichlet 0.5、默认 ResNet10；CIFAR-10 / SVHN / CIFAR-100 | Bad-PFL §4.1（第 7 页） | 已核 | |
+| 2.8-13 | CIFAR-10 上 Bad-PFL 在七列（FedAvg + 六种个性化方法）ASR 均 ≥ 80%；FedRep 97.95、FedBN 82.22；此前六种攻击里最强的：FedRep 28.41（Neurotoxin）、FedBN 59.48（Neurotoxin） | Bad-PFL 表 1（第 7 页） | 已核 | 七列最低 82.22（FedBN），最高 99.88（FedAvg） |
+| 2.8-14 | FedRep 上 Bad-PFL：不设防 97.95，微调 15 / 30 / 45 步 97.31 / 97.76 / 97.01；Neurotoxin 28.41 → 22.03 / 17.15 / 16.24 | Bad-PFL 表 3（第 9 页） | 已核 | 微调对完整个性化模型，不是 Simple-Tuning |
+| 2.8-15 | Simple-Tuning 之后（FedRep）：Bad-PFL 88.82、IBA 49.31、PFedBA 42.36（另：Neurotoxin 19.80、LF-Attack 12.59、Perdoor 63.15、BadFL 22.79） | Bad-PFL 表 21（第 23 页） | 已核 | 表里没有 IBA / PFedBA 不设防的数 → 只能写「剩下」 |
+| 2.8-16 | 稳健聚合（FedBN / FedRep）：ClipAvg 82.66 / 97.28、Multi-Krum 80.28 / 96.15、Median 50.52 / 77.21、Sign 24.13 / 20.32；对应 Bad-PFL 干净精度：Sign 31.42 / 34.49，ClipAvg 82.55 / 81.59 | Bad-PFL 表 2（第 8 页） | 已核 | |
+| 2.8-17 | ASR 口径：over triggered samples、个性化模型、各自测试集；论文未说是否排除目标类 | Bad-PFL §4.1 Metrics（第 7 页） | 已核 | 本文口径只数非目标类 |
