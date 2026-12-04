@@ -225,3 +225,10 @@
 - 落实稿页面：https://claude.ai/artifact/UDmjTj9aYTD6gcNB9ceBWd（slug `dc6f3c76-a2bf-413c-8f76-a634a0c87016`，前缀 `s266f1`）；生成脚本 `reviews/pages/gen_s266f1.py`。5 张卡：A、F1（2.6 开头与 FedBN 的补丁）、F2（2.6.6）、F3（2.6.7）、F4（表 2.5）、F5（术语表与 bib）。
 - 版面遗留：表 2.4、2.5 都漂到本章末（第 28–29 页），留到全章版面统一处理。
 - 下一步：等作者点 `s266f1`；然后 2.7（个性化的隐式防御 / Bad-PFL）、2.8–2.9、章导读最后写。
+
+## 2.7 异质性与分层（项目 A）审读稿（2026-12-04）
+- 页面 `s27a1`（slug `0e839255-ea3b-45d0-a356-83a2cc968be3`，https://claude.ai/artifact/2nx7S9Ym93aVgML7BeUD7G）：A 说明 + P1–P5 + Q1–Q3；生成脚本 `reviews/pages/gen_s27a1.py`。
+- 材料：旧 `03_adversary.tex` 第 55–76 行（label `sec: NONIIDBAck`）+ 草稿 3.6 的分层一段。
+- 核对：5.3 的「被错误过滤的良性客户端」是**图**（`05_evaluation.tex` 第 705–709 行，图注写明经验分布），不是表；第 3 章指标节没有「报告为分布」一句。
+- 外部引用仅 CCS、Zawad、Edge-case、Kairouz；Zawad / Kairouz 只到摘要级（Q1）。
+- 待用户勾选后：读回 `{"block":"s27a1"}` → 改 tex（新 2.7 节，旧稿删除，`sec: NONIIDBAck` 引用同步，02 第 ~105 行）→ 编译 → 落实稿。
