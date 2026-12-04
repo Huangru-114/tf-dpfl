@@ -298,3 +298,17 @@
 | 2.8-15 | Simple-Tuning 之后（FedRep）：Bad-PFL 88.82、IBA 49.31、PFedBA 42.36（另：Neurotoxin 19.80、LF-Attack 12.59、Perdoor 63.15、BadFL 22.79） | Bad-PFL 表 21（第 23 页） | 已核 | 表里没有 IBA / PFedBA 不设防的数 → 只能写「剩下」 |
 | 2.8-16 | 稳健聚合（FedBN / FedRep）：ClipAvg 82.66 / 97.28、Multi-Krum 80.28 / 96.15、Median 50.52 / 77.21、Sign 24.13 / 20.32；对应 Bad-PFL 干净精度：Sign 31.42 / 34.49，ClipAvg 82.55 / 81.59 | Bad-PFL 表 2（第 8 页） | 已核 | |
 | 2.8-17 | ASR 口径：over triggered samples、个性化模型、各自测试集；论文未说是否排除目标类 | Bad-PFL §4.1 Metrics（第 7 页） | 已核 | 本文口径只数非目标类 |
+
+## 第 2 章 2.9 相关工作（2026-12-04；**本会话没读任何一篇原文**，全部「待核」，清单见 `reviews/ch2-s29-literature-todo.md`）
+
+| # | 正文说法 | 依据 | 状态 | 备注 |
+|---|---|---|---|---|
+| 2.9-1 | SHIELD：递归 HDBSCAN；下层上传多个簇均值；不需参考数据；三层、250 客户端、25 网络；源到目标标签翻转 + 六种非定向攻击 + 一个强度可变的模型投毒后门 | `defense/edge-native/LITERATURE.md` 第 76 行（记为已读全文） | 待核 | bib 无条目（`TODO-SHIELD2025`） |
+| 2.9-2 | RoHFL、DARCS：车联网中给范数 / 相似度检查加信誉分；攻击非定向 | LITERATURE 第 77–78 行 | 待核 | RoHFL 的威胁模型含恶意 RSU（与 P6 对照）；bib 无条目 |
+| 2.9-3 | Al-Maslamani：每个边缘跑 FoolsGold，强化学习选客户端 | LITERATURE 第 79 行 | 待核 | bib 无条目 |
+| 2.9-4 | FoggyTrust：根以下每个聚合节点持一小份干净数据、组内 FLTrust；Rassou 与 Gonzalez 报告组内差异大时信任分不可靠 | LITERATURE 第 292、319–322 行（记为已读全文） | 待核 | 预印本；bib 无条目 |
+| 2.9-5 | Alqattan 等：2 / 3 / 4 层、三类攻击、最深最脆弱；更深的层级在同样云轮数内多做边缘聚合 | LITERATURE 第 31、93 行（20 个云轮内 3 层 / 4 层各 40 / 120 个区域边缘聚合轮） | 待核（第二句尤其） | bib 无条目 |
+| 2.9-6 | FLVaccin：基于 FedPer；100 客户端、25 聚合节点；3×3 白块；无防御时五种混合攻击把精度降到约 21% | 4.3.2 已审文字 + LITERATURE | 待核（数字） | |
+| 2.9-7 | FeatShield：不聚合的本地特征提取器并与全局对齐 | 4.3.2 已审文字 | 待核 | |
+| 2.9-8 | Hier-pFedMe / PHE-FL 的描述 | 作者自己原有的「Related Work」文字 | 作者文字 | 「都没有参数划分」是新加判断，待核 |
+| 2.9-9 | RaSA：研究安全聚合，不假设边缘可信 | 只有题名 | 前半句待核，后半句无依据 | bib 作者顺序与页码未核 |

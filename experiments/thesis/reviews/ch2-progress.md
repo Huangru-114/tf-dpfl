@@ -261,3 +261,10 @@
 ## `s29a1`：2.9 分层与个性化设定下的防御 英文初稿（2026-12-04 深夜）
 页面 https://claude.ai/artifact/DHPU4TCZUHu2pFfgwiFyn8（slug `637768e4-a9cf-4292-847c-7993d0761a59`）：卡 A、I、P1–P6 + Q1–Q3，**作者未审**。
 **限制**：本会话没有读过 2.9 涉及的任何论文原文；细节来自作者审过的文字、`LITERATURE.md` 旧记录与摘要，逐条标了 [待核]。Q1 = 没读过原文的怎么办（倾向：先落实、PDF 后补核）；Q2 = FoggyTrust 放哪；Q3 = 4.3.2 何时压缩。bib 缺 SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan 条目（正文用 TODO- 占位）。tex 未改。
+
+## `s29a1` 读回与落实（2026-12-04 深夜）
+读回：卡 A、I、P1–P6 全部 ✔；Q1 = (a) 先落实、PDF 之后补核（备注「给我出个名单」）；Q2 = both（¶1 加 FoggyTrust 两句，2.10 再引用）；Q3 = later（4.3.2 暂不动）。
+落实：tex 写入 `02_preliminaries_and_rw.tex` 的 2.9「Related Work」（`sec:rw` 保留，4.3.2 的引用仍指向它；旧稿里与 2.1–2.4 重复的通用综述删除，Hier-pFedMe / PHE-FL 压缩并入 ¶5；章导读第 7 行的 `sec:rw` 句未动，章导读最后写）。印刷页 28–29；节号：系统模型 3.3、威胁模型 3.4、检测式对照 4.3.4。编译 0 错误、4 个未定义引用（基线）、**6 个未定义文献（TODO- 占位键：SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan、FoggyTrust）**；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
+文献清单：`reviews/ch2-s29-literature-todo.md`；事实核对表 `FACTCHECK.md`「2.9」分区（2.9-1 … 2.9-9，全部待核）。
+落实稿页面 `s29f1`：https://claude.ai/artifact/Sy9TkTCW2CCQxGtRzQAduc（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`；卡 F0、L、F1–F7 + Q1，**作者未点**）。生成脚本 `reviews/pages/gen_s29a1.py`、`gen_s29f1.py`。
+注：`s29f1` 里 Alqattan 一条写「没有原文证据」，实际 LITERATURE 记录里有 40 / 120 的具体数，只是本会话没核原文；以 `FACTCHECK` 2.9-5 与清单为准。
