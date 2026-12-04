@@ -48,16 +48,11 @@ The weighted average is the only processing that the server applies to the uploa
 
 \section{Heterogeneity}
 \label{sec:Hetro}
-In centralized machine learning, one of the fundamental assumptions of the model optimization problem is that the data are \gls{IID}. But in \gls{FL}, each client collects data from its own local environment, reflecting different user behavior or system characteristics. Thus,  a distinguishing characteristic of \gls{FL} is that client data are typically \gls{NONIID} or statistically heterogeneous.
-Kairouz et al. \cite{kairouz2021advances} categorized the data heterogeneity in \gls{FL} into five primary forms(\ref{tab:data_heterogeneity}). They additionally note violations of independence across clients and dataset shift over time, which are outside the scope of this thesis.
-
-For a client under \gls{NONIID} conditions, its local model moves toward its own local optimum rather than the global one, causing the weighted average at the server to diverge from the true minimizer of $F(\mathbf{w})$ in each round. This effect will be amplified as the number of local epochs $E$ increases, producing the phenomenon known as \emph{client drift} and a fundamental tension between communication efficiency and convergence quality.
-
-Client drift is a consequence of heterogeneity at the optimization level, and it’s also what the algorithms in \cref{subsec:pfl} are designed to suppress. But heterogeneity has another consequence beyond this chapter , which becomes visible only once an adversary is introduced. Because benign clients optimize towards genuinely local optima, the population of honest updates will be widely dispersed, increasing the variability between benign updates, making it hard to tell whether an update is actually abnormal. This point will be explored in \cref{sec: NONIIDBAck}, and it forms the core challenge in the defense design.
+Centralized machine learning usually assumes that the training data are \gls{IID}. In \gls{FL}, each client collects data in its own environment, with its own users and devices, so client data are typically \gls{NONIID}, or statistically heterogeneous. Kairouz et al.~\cite{kairouz2021advances} distinguish five forms of data heterogeneity (\cref{tab:data_heterogeneity}). They also note violations of independence between clients and dataset shift over time, which this thesis does not consider.
 
 \begin{table}[H]
 \centering
-\caption{Types of Data Heterogeneity in Federated Learning\cite{kairouz2021advances}}
+\caption{Types of Data Heterogeneity in Federated Learning~\cite{kairouz2021advances}}
 \label{tab:data_heterogeneity}
 \renewcommand{\arraystretch}{1.5}
 \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.2cm}
@@ -95,7 +90,11 @@ Quantity Skew (Unbalancedness)
 \end{tabularx}
 \end{table}
 
+The partitions in this thesis (\cref{sec:data-partition}) differ in the label distribution of the clients, which is the second form in \cref{tab:data_heterogeneity}, and they leave the features within a class untouched. One partition also gives the clients different amounts of data, the last form.
 
+With \gls{NONIID} data, the local model of a client moves toward its own optimum and not toward the global one. The weighted average at the server then departs from the minimizer of $F(\mathbf{w})$ in every round, and the more local epochs the clients run, the larger the departure. This effect is called \emph{client drift}~\cite{karimireddy2020scaffold}. It creates a tension between communication efficiency, which favors many local epochs, and convergence quality.
+
+Client drift is a consequence of heterogeneity at the optimization level, and the algorithms in \cref{subsec:pfl} are designed to reduce it. Heterogeneity has a second consequence, which matters only when an adversary is present. Benign clients optimize toward genuinely different local optima, so the honest updates are widely dispersed, and it is hard to tell whether a given update is abnormal. This is a main difficulty for defenses that detect malicious updates. \Cref{sec: NONIIDBAck} develops the point, and \cref{sec:observability} measures it.
 
 \section{Heterogeneity-Oriented Algorithms and Personalization}
 \label{subsec:pfl}

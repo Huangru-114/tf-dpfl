@@ -53,6 +53,13 @@
 
 落实稿 `s21f1`（12-04 读回）：7 张卡全部 ✔，2.1 定稿。
 
-## `s22a1`：2.2 数据异质性 正文审读（页面 https://claude.ai/artifact/5e86mqtzkFX2wMEn8ygc5U，12-04 发布，等作者）
+## `s22a1` / `s22f1`：2.2 数据异质性 正文（2026-12-04）
 
-7 个文档应为：A–F 六张卡 + Q1–Q3 三个问题。要点：本文划分只改标签分布（另有 Dirichlet 划分带数量偏斜），不涉及特征分布偏斜（更正了提纲里的说法）；E 符号冲突；客户端漂移引用 SCAFFOLD；「核心挑战」软化。
+审读页 https://claude.ai/artifact/5e86mqtzkFX2wMEn8ygc5U（`s22a1`）：6 张卡全部 ✔；Q1 = (a) 加「本文用到哪几类」（标签分布偏斜为主，一种划分另带数量偏斜）；Q2 = (a) 客户端漂移引用 SCAFFOLD；Q3 = (a) 软化为「一个主要难点」。
+
+| 卡 | 作者意见 | 落实 |
+|---|---|---|
+| A–F | ✔ | tex 已改：开头两段合并并用 \cref 引表；表挪到第一段之后；新增「本文用到哪几类」一段（落实时去掉了 “only”，与「另带数量差异」矛盾）；客户端漂移去掉 E、引用 `karimireddy2020scaffold`、「根本张力」改「张力」；第二个后果一段软化并指向 `sec: NONIIDBAck`（现标签含空格，2.7.7 写好后改规范）与 `sec:observability`；表标题引用前补空格 |
+
+落实稿页面（`s22f1`）：https://claude.ai/artifact/FSLNA37kFA7cyWKrDXYbe9，等作者逐张点 ✔。编译：0 个错误，4 个未定义引用（与基线相同）。
+连带待办：2.3 里 FedProx 一段仍写「FedProx (FedProx)」且用 F_k、E；第 3 章搬迁后 `sec: NONIIDBAck` 改名。
