@@ -1,3 +1,5 @@
+# 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章已通过（`s210f1` 全 ✔），tex 即最终版本**
+
 > **2026-12-04 第 3 章已写进 tex**：新 3.1（形式化 + 3.1.1 指标）按 `o3a1` 落实，章名 System and Threat Model；落实稿 `s31f1` 等作者点 ✔（https://claude.ai/artifact/WzVFDWDvV8qB3EURkeA3Lc）。第 3 章还剩：`sec:adaptive`（`s39f1` T4）、冻结特征提取器 F 的符号（等作者符号明细）。详见 `reviews/ch2-progress.md` 末节。
 
 > **最新（12-04 夜，晚）**：**第 1 章已写进 tex**（`01_introduction.tex`），落实稿 `s1f1` 等作者点 ✔（https://claude.ai/artifact/BzYskkhR2QgsyofyVv3ivr，slug `59046cda-1aa7-4a92-9ffc-00b985a74817`）。下一步：第 3 章 `o3a1`（3.1 英文拟稿；作者只点了 A、I）→ 写 3.1 进 tex。细节见 `reviews/ch2-progress.md` 末节。
