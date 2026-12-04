@@ -38,3 +38,15 @@
 
 问题：Q1 = (a) 缩成一段；Q2 = (b) **不列 H3**；Q3 = (a) **不放结果列**。
 连带：2.10 只提 H1、H2；第 6 章约第 28 行关于 Hypothesis 3 的句子要改（不依赖 H3 编号）；第 1 章提纲与 current-focus 里「三个假设」已改成两个。
+
+## `s21a1` / `s21f1`：2.1 联邦学习 正文（2026-12-04）
+
+审读页 https://claude.ai/artifact/RSzy4Ua59aMUUNocAPaB5Z（`s21a1`）：7 张卡全部 ✔；Q1 = (a) 符号统一成 N 与 i；Q2 = (a) 删物联网段与「最受关注的研究方向之一」（物联网叙事挪到第 1 章 1.1）；Q3 = (a) 加 GDPR、CCPA 正式引用。
+
+| 卡 | 作者意见 | 落实 |
+|---|---|---|
+| A、B–G | ✔ | tex 已改（`02_preliminaries_and_rw.tex` 2.1）：动机三段压成两段；FL 提出；形式化（N、i；修了 F_k → F；首句补谓语；第三个式子编号）；FedAvg 去掉 E、B 符号；末段指向 `sec:attack-surface` 与 `sec:threat-model`；删了没人引用的 `eq:fl-localloss` 标签；`main.bib` 加 `GDPR2016`、`CCPA2018`（文号与卷号我没有联网核对，请作者对照官方文本） |
+
+落实稿页面（`s21f1`）：https://claude.ai/artifact/WcNw5CgGQUGCU6KZ6ryCJW，等作者逐张点 ✔。
+编译：0 个错误，4 个未定义引用（与基线相同）。
+连带待办：2.2 里仍用 E 表示本地 epoch 数，2.2、2.3、2.5 里的 K / k 在各自的审读里统一；1.1 要接住物联网叙事；GDPR、CCPA 条目请对照官方文本。

@@ -10,54 +10,41 @@ This chapter only describes the system under normal operation, while adversary m
 \section{Federated Learning}
 \label{sec:fl}
 
-With the rapid development of the \gls{IoT} and mobile computing, the amount of data generated globally every day is growing exponentially. The vast majority of the data comes from ubiquitous terminal devices like smartphones, wearable sensors, industrial controllers, and medical monitoring instruments. While these devices are continuously collecting information, which accumulates a massive amount of samples that can be used to train high-performance \gls{DL} models, much of this information is highly sensitive, like user behavior, health status, and geographic location.
+Many valuable datasets cannot be collected on one server. They sit on phones, sensors, and hospital or bank systems, and they hold sensitive information such as health status, location, and financial behavior. Three obstacles stand in the way of centralizing them.
 
-The centralized \gls{DL} paradigm requires the datasets to be transferred to a unified server; however, this faces three fundamental obstacles in engineering reality. The first is regulatory compliance. The EU \gls{GDPR} imposes strict conditions on the international transfer of personal data and requires a lawful basis for its processing, while regimes such as the \gls{CCPA} grant consumers rights over the collection, sale, and disclosure of their data. Both substantially raise the legal and financial cost of centralising raw user data, and violations carry significant penalties.
+The first is regulation. The \gls{GDPR} of the European Union conditions the transfer of personal data and requires a lawful basis for processing it~\cite{GDPR2016}, and the \gls{CCPA} gives consumers rights over how their data are collected, sold, and disclosed~\cite{CCPA2018}. The second is bandwidth: continuously uploading raw data from devices over \glspl{WAN} is neither economical nor practical. The third is data sovereignty. Hospitals sharing patient records and banks training a joint fraud model, for example, often cannot hand their data to a third-party server for legal or commercial reasons.
 
-Second, there is the bottleneck of communication bandwidth. Limited by \gls{WAN} bandwidth, continuously uploading massive amounts of raw data from terminal devices to the cloud is neither economical nor feasible from an engineering perspective. 
-
-Third, there is the issue of data sovereignty and user trust. Users are increasingly aware of their ownership of personal data, and in many scenarios in industries with sensitive data, such as sharing medical records between medical institutions and joint training of anti-fraud models between banks, data owners are unable to transfer data to third-party servers from a legal or commercial standpoint.
-
-To address these three challenges, the \gls{FL} paradigm was proposed by McMahan et al. \cite{mcmahan2017communication}, which structured a solution for these scenarios. Under \gls{FL}, each participant only shares model update information like weights or gradients trained on local data, while the original data remains on local devices. This design makes federated learning naturally compatible with practical constraints such as privacy protection, low-bandwidth communication, and data sovereignty, and has quickly become one of the most-watched research directions in the field of distributed \gls{ML}.
+\gls{FL}, proposed by McMahan et al.~\cite{mcmahan2017communication}, addresses all three obstacles. Each participant trains on its own data and shares only model updates, such as weights or gradients. The raw data never leave the participant, and the server learns from the updates alone.
 
 \subsection{Problem Formulation of \gls{FL}}
-Formally,  with $K$ clients each holding a local dataset $\mathcal{D}_k$ of size $n_k$, with total dataset size $n = \sum_{k=1}^{K} n_k$. The global objective is to minimize:
+Consider $N$ clients. Client $i$ holds a local dataset $\mathcal{D}_i$ of $n_i$ samples, and $n=\sum_{i=1}^{N} n_i$ is the total number of samples. \gls{FL} seeks the model parameters $\mathbf{w}$ that minimize
 \begin{equation}\label{eq:fl-objective}
-  \min_{\mathbf{w}} F(\mathbf{w})
-  = \sum_{k=1}^{K} \frac{n_k}{n} F_k(\mathbf{w}),
+  F(\mathbf{w}) = \sum_{i=1}^{N} \frac{n_i}{n} F_i(\mathbf{w}),
+  \qquad
+  F_i(\mathbf{w}) = \frac{1}{n_i} \sum_{(x,y)\in\mathcal{D}_i}
+  \ell(\mathbf{w}; x, y),
 \end{equation}
-where $F_k$ is defined as the empirical loss of client $k$ on its private dataset.
-\begin{equation}\label{eq:fl-localloss}
-F_k(\mathbf{w}) = \frac{1}{n_k} \sum_{i \in \mathcal{D}_k}
-\ell(\mathbf{w}; x_i, y_i)
-\end{equation} 
-$\ell(\cdot)$ is the sample-by-sample loss function, like cross-entropy loss for classification tasks or mean squared error loss for regression tasks. With the data distribution at client $k$ as $\hat{\mathcal{P}}_k$, the objective above $F_k(\mathbf{w})$
-is equal to the minimization of the expected loss over the global mixture distribution $\hat{\mathcal{P}} = \sum_k \frac{n_k}{n}\hat{\mathcal{P}}_k$.
-\begin{equation}
-    F(\mathbf{w}) = \mathbb{E}_{(\mathbf{x},y)\sim\hat{\mathcal{P}}}\left[\ell(\mathbf{w};\mathbf{x},y)\right]
+where $F_i$ is the empirical loss of client $i$ and $\ell$ is the loss of a single sample, for example cross-entropy for classification. If $\hat{\mathcal{P}}_i$ denotes the data distribution of client $i$, minimizing $F$ is equivalent to minimizing the expected loss over the mixture $\hat{\mathcal{P}} = \sum_{i} \frac{n_i}{n}\hat{\mathcal{P}}_i$:
+\begin{equation}\label{eq:fl-mixture}
+    F(\mathbf{w}) = \mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}\left[\ell(\mathbf{w};x,y)\right].
 \end{equation}
 
 \subsection{\gls{FEDAVG}}
-\textbf{\gls{FEDAVG}} is the foundational algorithm for \gls{FL} and serves as the most common baseline for subsequent algorithms in this field\cite{mcmahan2017communication}. To reduce communication cost, the selected clients do not communicate with the server every epoch. 
-
-In each communication round $t$, on the server side, the server selects a fraction of clients  $\mathcal{S}_t$ and broadcasts the current global model $\mathbf{w}^{(t)}$; On the client side, each selected client $k \in \mathcal{S}_t$  sets the received model as the initial model, and performs $E$ epochs of \gls{SGD} on its local data. For each local epoch, $\tau = 0, \dots, E-1$ the following update is performed:
-Writing $B$ for the mini-batch size, this amounts to
-$\tau_{\max} = E\lceil n_k/B\rceil$ local steps, each of the form
+\gls{FEDAVG} is the basic algorithm of \gls{FL} and the baseline for most later methods~\cite{mcmahan2017communication}. To save communication, the clients do not report after every step. In round $t$, the server samples a set $\mathcal{S}_t$ of clients and sends them the current global model $\mathbf{w}^{(t)}$. Each selected client starts from this model and runs several epochs of \gls{SGD} on its local data, which amounts to $\tau_{\max}$ mini-batch steps,
 \begin{equation}
 \label{eq:fedavg-local-update}
-\mathbf{w}_{k,\tau+1}^{(t)} = \mathbf{w}_{k,\tau}^{(t)}
-- \eta \nabla \tilde{F}_k\!\left(\mathbf{w}_{k,\tau}^{(t)}\right),
+\mathbf{w}_{i,\tau+1}^{(t)} = \mathbf{w}_{i,\tau}^{(t)}
+- \eta \nabla \tilde{F}_i\!\left(\mathbf{w}_{i,\tau}^{(t)}\right),
 \qquad \tau = 0,\dots,\tau_{\max}-1,
 \end{equation}
-where $\eta$ is the local learning rate, $\nabla \tilde{F}_k(\cdot)$ represents the stochastic gradient on local data mini-batch samples.
-The clients then send their updated models $\mathbf{w}_k^{(t+1)} = \mathbf{w}_{k,\tau_{\max}}^{(t)}$ back to the server to aggregate them via weighted averaging. The averaging weights are proportional to local dataset sizes, which are used to produce the next global model. 
+where $\eta$ is the local learning rate and $\nabla \tilde{F}_i$ is the gradient on a mini-batch. The client then returns $\mathbf{w}_i^{(t+1)} = \mathbf{w}_{i,\tau_{\max}}^{(t)}$, and the server averages the returned models, weighted by the size of the local datasets:
 \begin{equation}
 \label{eq:fedavg-aggregation}
-\mathbf{w}^{(t+1)} = \sum_{k \in \mathcal{S}_t} \frac{n_k}{\sum_{j \in \mathcal{S}_t} n_j} \mathbf{w}_k^{(t+1)}.
+\mathbf{w}^{(t+1)} = \sum_{i \in \mathcal{S}_t} \frac{n_i}{\sum_{j \in \mathcal{S}_t} n_j} \mathbf{w}_i^{(t+1)}.
 \end{equation}
-This communicate-compute-aggregate cycle repeats for a predetermined number of rounds or until a target performance is reached. 
+This cycle repeats for a fixed number of rounds or until the model reaches a target performance. In a system without edge servers, one round is one effective round in the sense of \cref{sec:system-model}.
 
-The weighted average defined in \cref{eq:fedavg-local-update,eq:fedavg-aggregation} is the only processing the server performs on the content uploaded by the client: the server cannot see the raw data nor observe the local training process, and can only see the updates themselves. This information asymmetry is not only the source of privacy in federated learning but also constitutes the entire attack surface discussed in \cref{chapter:adversary}.
+The weighted average is the only processing that the server applies to the uploaded content. The server sees neither the raw data nor the local training, only the updates. This asymmetry is the source of privacy in \gls{FL}, and it is also the source of the attack surface studied in \cref{sec:attack-surface} and \cref{sec:threat-model}.
 
 \section{Heterogeneity}
 \label{sec:Hetro}
