@@ -134,8 +134,8 @@ write(out, cards, QS)
 # 英文稿落盘
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 with open(os.path.join(root, "drafts", "ch1-draft.md"), "w", encoding="utf-8") as f:
-    f.write("# 第 1 章英文拟稿（审议稿 s1a1 的英文栏；未写进 tex，等作者审）\n\n> 方括号里的 [key] 是 bib 键，写 tex 时换成 \\cite；“Section x.y” 换成 \\cref。【作者】标记处写进 tex 时加红框。\n\n")
+    f.write("# 第 1 章英文拟稿（审议稿 s1a1 的英文栏；未写进 tex，等作者审）\n\n> 方括号里的 [key] 是 bib 键，写 tex 时换成 \\cite；“Section x.y” 换成 \\cref。【作者】标记处写进 tex 时加红框。\n> 这是审议前的版本；写进 tex 的最终版见 latex/Sections/01_introduction.tex。\n\n---\n\n")
     for k, (name, en) in EN.items():
         if en:
-            f.write(f"## {k} {name}\n\n{en}\n\n")
+            f.write(f"## {k}\n\n{en}\n\n")
 print(len(cards))

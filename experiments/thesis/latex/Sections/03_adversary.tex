@@ -1,56 +1,58 @@
-\chapter{Adversarial Model--Backdoor Attack in \gls{FL}}
+\chapter{System and Threat Model}
 \label{chapter:adversary}
 
-This chapter establishes the security settings adopted in the remainder of this thesis. \Cref{sec:attack-surface} defines the categories of attacks under consideration. \Cref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \Cref{sec:attack-baselines} and \cref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \Cref{sec:hetero-defense} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \Cref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \cref{sec:threat-model} and \cref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
+This chapter fixes the formal setting for the rest of the thesis.
+\Cref{sec:backdoor-formal} defines backdoor attacks and the metrics with which we judge attacks and defenses.
+\Cref{sec:system-model} describes the three-tier system that we study, and \cref{sec:threat-model} states what the attacker can do and what the attacker knows.
 
 \section{Backdoor Attacks: Formalization and Metrics}
 \label{sec:backdoor-formal}
 
-Suppose the input space is $\mathcal{X}$ and the output space is $\mathcal{Y}$, and the classification model $w(\theta): \mathcal{X} \to \mathcal{Y} $ is parameterized by model weight $\theta$. The attacker $\mathcal{A}$ wants the model to misclassify inputs with a trigger $x'\in\mathcal{X}$ as a target class $\tilde{y}\in\mathcal{Y}$, while still correctly classifying clean inputs. The optimization goal can be written as
-
+Let $\mathcal{X}$ be the input space and $\mathcal{Y}$ the label space.
+A classifier with parameters $\theta$ maps an input $x$ to a probability $f(x;\theta)$ for each class, and the predicted label is the class with the largest probability.
+The attacker wants the classifier to output a target class $y_t\in\mathcal{Y}$ for every input that carries a trigger, and to classify clean inputs correctly.
+A function $T:\mathcal{X}\to\mathcal{X}$ adds the trigger, so that $T(x)$ is the triggered version of $x$.
+If a fraction $\rho$ of the training samples carries the trigger, the attacker trains the classifier by solving
 \begin{equation}
-\mathbf{w}^{\ast} = \arg\min_{\mathbf{w}}\ 
-\alpha\cdot\mathcal{L}\!\left(w(x_i), y_i\right) 
-+ (1-\alpha)\cdot\mathcal{L}\!\left(w(x_i'), \tilde{y}\right),
+\min_{\theta}\ (1-\rho)\,\mathbb{E}_{(x,y)}\big[\ell\big(f(x;\theta),y\big)\big]
++ \rho\,\mathbb{E}_{(x,y)}\big[\ell\big(f(T(x);\theta),y_t\big)\big].
 \end{equation}
+Here, $\ell$ is the cross-entropy loss, and the expectations run over the samples $(x,y)$ of the training data.
+The first term is the loss on clean samples, and the second term is the loss of the triggered samples with respect to the target class.
+The poisoning ratio $\rho$ sets the balance between the strength of the backdoor and the accuracy on the main task \cite{bellachia2026sok}.
 
-where $\mathcal{L}$ is the cross-entropy loss, and $ \alpha\in [0,1]$ balances the trade-off between the strength of the backdoor and the main task \cite{bellachia2026sok}.
+A federated backdoor attack can be described in four stages \cite{bellachia2026sok}.
+The adversary controls the first three, and the fourth takes place at inference.
+Let $\mathcal{M}$ be the set of clients under the control of the adversary, and $\mathcal{D}_i$ the local dataset of client $i\in\mathcal{M}$ with $n_i$ samples.
+\begin{enumerate}
+  \item \emph{Sample selection.} A selection rule picks the indices $\mathcal{I}_i\subset\{1,\dots,n_i\}$ of the samples to poison, with $|\mathcal{I}_i|\approx\rho\,n_i$.
+  \item \emph{Trigger embedding.} The function $T$ turns each selected sample into $T(x)$. In dirty-label attacks, the label of the sample is also set to $y_t$.
+  \item \emph{Model poisoning.} The client trains on a mixture of triggered and clean samples and uploads the resulting local model. Some attacks also change the upload, for example by scaling it before it is sent \cite{pmlr-v108-bagdasaryan20a}.
+  \item \emph{Backdoor activation.} At inference, the deployed model maps $T(x)$ to $y_t$. In personalized \gls{FL}, the deployed model is the personalized model of a client (\cref{sec:system-model}).
+\end{enumerate}
 
-\section{The Workflow of Backdoor Attacks}
-According to SoK's workflow classification \cite{bellachia2026sok}, a federated backdoor attack can be broken down into three stages controlled by the opponent, plus one inference phase. Let the opponent control the client set $M$, and client $i\in M$  holds the local dataset $\mathcal{D}_i$.
+\subsection{Evaluation Metrics}
+\label{subsec:metrics}
 
-\textbf{Sample Selection.}
+This section defines the metrics in general terms.
+The exact protocol, which fixes the model and the data on which each metric is measured, is given in \cref{sec:evaluation-protocol}.
 
-The first stage is sample selection. The selection mechanism $S: \mathcal{D}_i\to\mathcal{I}_i\subset\{1,\dots,N_i\}$ Returns the set of indexes of samples to be poisoned, where $|\mathcal{I}_i|\approx\rho|\mathcal{D}_i|$, and the poisoning ratio $\rho$, typically taken as $10\%$ \cite{gu2017badnets}.
+\emph{Clean accuracy} is the accuracy of the model on clean test data.
+A visible drop reveals that the model has been tampered with, so a stealthy attack has to keep it high.
 
+The \emph{attack success rate} (\gls{ASR}) is the fraction of triggered inputs that the model classifies as the target class $y_t$.
+It is the main measure of how effective a backdoor is.
+We count only inputs whose true class differs from $y_t$, since the model classifies an input of the target class correctly without any backdoor (\cref{sec:evaluation-protocol}).
 
-
-\textbf{Trigger Embedding.}
-
-The second stage is flip-flop embedding. Embedding function $E: \mathcal{X}\to\mathcal{X}$ transforms the selected sample into $x'=E(x)$.
-
-\textbf{Model Poisoning.}
-
-The third stage is model poisoning. The injection process $B:(w^{t-1},w_i^t)\to\tilde{w}_i^t$ is trained on data that mixes backdoor samples with clean samples to obtain a local model of the poisoned sample.
-
-\textbf{Backdoor Activation.}
-
-The fourth stage is backdoor activation during inference, meaning that for $x' = E(x)$, there is $f_{w^t}(x') = \tilde{y}$.
-
-\subsection{Evaluation Metrics} \label{subsec:metrics}
-
-\textbf{\gls{MTA}} is the classification accuracy of the model on a clean test set. A significant drop in accuracy exposes that the model has been compromised, so high ACC is a prerequisite for stealth attacks.
-
-\textbf{\gls{ASR}}is the proportion of triggered samples classified as target class $\tilde{y}$, and is the main metric for measuring backdoor effectiveness.
-
-\textbf{Durability} refers to the number of communication turns in which \gls{ASR} stays above the threshold $\tau$ after the opponent stops attacking. Continuing the approach proposed by \gls{Neurotoxin} and widely adopted by subsequent persistence studies, the approach is $\tau=0.5$ \cite{zhang2022neurotoxin}; below this threshold, it means the backdoor has lost its dominant influence.
-
-\textbf{\gls{TPR} and \gls{FPR}} defines the detection capacity. Let $\mathcal{M}$ be a set of malicious clients, $\mathcal{B}$ a set of benign clients, and $\mathcal{F}$ a set judged as malicious. Then 
-\begin{equation}
-\mathrm{TPR}=|\mathcal{F}\cap\mathcal{M}|/|\mathcal{M}| ,
-\mathrm{FPR}=|\mathcal{F}\cap\mathcal{B}|/|\mathcal{B}| .   
-\end{equation}
-It is important to emphasize the dual significance of the \gls{FPR}. It is not only a matter of detection accuracy but also a fairness issue. When the defense mistakenly filters out a client that is entirely honest but has a unique data distribution, that client is effectively excluded from the training process, resulting in a model that is less accurate for underrepresented groups \cite{kairouz2021advances}. This issue is particularly pronounced in heterogeneous federated scenarios, where uniqueness in distribution is precisely the norm for benign clients. Consequently, this paper treats \gls{FPR} as a primary evaluation metric rather than a secondary one.
+\emph{Durability} is the time for which the backdoor outlives the attacker.
+Neurotoxin \cite{zhang2022neurotoxin} was designed to make backdoors durable.
+We measure durability on the benign clients (\cref{sec:evaluation-protocol}).
+Let $t_0$ be the last cloud round in which the attackers poison.
+Durability is the number of effective rounds (\cref{sec:system-model}) from the end of round $t_0$ to the first evaluation after $t_0$ at which the \gls{ASR} is below a threshold $\tau_{\mathrm{ASR}}=0.5$.
+We evaluate only at the end of cloud rounds.
+Below the threshold, the backdoor no longer decides the output for most triggered inputs.
+If the \gls{ASR} never falls below the threshold during the run, the run only shows that durability is longer than the run.
+In a hierarchical system, the \gls{ASR} oscillates within a cloud cycle, so the value depends on the phase of the cycle at which the attack stops (\cref{sec:decay}).
 
 \section{System Model}
 \label{sec:system-model}

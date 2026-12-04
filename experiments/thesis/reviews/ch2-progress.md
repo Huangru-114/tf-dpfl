@@ -299,6 +299,14 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 - 卡 1.4、1.8 按规则加了 `nolint`：1.4 的 RQ1./RQ2. 编号被当成句子，1.8 中文天然紧凑（0.26 倍），译文完整。
 - 问题：Q1 三处【作者】怎么处理；Q2 1.2「没有找到」的写法；Q3 1.1 要不要示意图。
 
+## 第 1 章落实（2026-12-04 夜）
+- 读回：`s1a1` 16 条记录全有状态（卡全 ✔；Q1 = draft、Q2 = search、Q3 = later）；`o1a2` 全 ✔（Q1 = sentence、Q2 = six）。
+- 作者批注：1.1c 给了例子（Gupta 等 2021，IEEE CIC，pp. 16–25，doi 10.1109/CIC52973.2021.00013；键 `gupta2021hierarchical`）；1.2 日期「2026 年 12 月」；1.6 两处占位「去掉吧」；1.7 给了声明（对话式 AI 参与：提纲与段落结构建议、对照仓库与原文事实核对、实验代码库构建）。
+- **tex 已写**：`01_introduction.tex`（1.1–1.8；删模板占位 `ioannidis_coherent_1991` 与孤 `\gls{IoT}`）；`main.bib` 加 Gupta 条目（来自作者给的信息，**未读原文**，条目内有注释）；标签 `sec:background / problem / goals / rqs / method-scope / ethics / genai / outline`。编译 errors=0、undefined_refs 4 → 3（剩 `app:inconclusive`、`app:retraining`、`sec:adaptive`）、undefined_citations 6（都是 2.9 的 `TODO-` 占位）；`pytest tests/test_thesis*.py` 46 passed / 1 skipped（中途 `drafts/ch1-draft.md` 缺「---」分隔线让守卫红过，已修）。
+- 落实稿 `s1f1`：https://claude.ai/artifact/BzYskkhR2QgsyofyVv3ivr（slug `59046cda-1aa7-4a92-9ffc-00b985a74817`；卡 A、F1–F8 + Q1），与审议稿不同的 5 处：F2 例子、F3 日期、F4 红框、F6 删占位、F7 声明（英文是 Claude 译的；Claude 提醒作者清单未含「起草英文段落与逐句中文翻译」）。F7、F5、F8 加了 `nolint`（中文 0.27 倍 / 编号被当成句子）。
+- 待作者：F4 红框（1.3 受益方与合作机构）；Q1。
+- 连带待办：第 4 章 4.1 与图 4.1 的「Answers RQ」可加指向 `sec:rqs`；第 6 章仍有 Hypothesis 1/2/3 与「pending execution」；2.9 的研究空白与假设节还没写（1.4、1.8 已指向它）；GDPR / CCPA 两条 bib 要对官方文本。
+
 ## 2.9 / 2.10 读回与落实（2026-12-04 深夜）——**第 2 章文字全部写完**
 读回：`s210a1` 全部 ✔（A、I、P1–P4、T）；Q1 = add（2.9 ¶1 加 SHFL 一句）、Q2 = seven（表 7 行）、Q3 = date（写检索日期）。`s29c1` 全部 ✔（A、C1–C3、L2）；Q1 = never（不写「DARCS 那一类」，不再找那一篇）、Q2 = keep（¶6 保留「SHIELD 与 Al-Maslamani 也假设边缘可信」）。`s29f1` 在库里**没有任何状态**（作者没点；未改动的段落按 `s29a1` 的 ✔ 处理，文字相同；已在落实稿说明）。
 落实：tex 写入 2.10「Research Gap and Hypotheses」（`sec:research-gap`；表 2.6 对照表 7 行 `tab:position`、表 2.7 假设表 `tab:hypotheses`）、章导读重写 4 句、2.9 ¶1 加 SHFL 一句；`03_adversary.tex` 残留的半句 Research Gap 节删除；`main.bib` 加 SHFL（作者取自 arXiv 列表）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）；`pytest tests/test_thesis*.py` 通过。
@@ -308,3 +316,13 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 ## 第 2 章定稿（2026-12-04 深夜）
 读回 `s210f1`：F0–F7 全 ✔，Q1 = ok；作者说「通过第二章」→ 第 2 章文字定稿（`s29f1` 无状态记录，按作者通过第二章处理）。tex 里已是最终版本（2.1–2.10 + 章导读）；另清掉 2.5.2 DBA 段一条过期的 `% TODO`，补成 `(\cref{subsec:robust-agg,subsec:similarity})`（输出「Sections 2.6.2 and 2.6.3」）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）。给作者上传 Overleaf 的文件：`00_acronyms.tex`、`02_preliminaries_and_rw.tex`、`03_adversary.tex`、`main.bib`（作者的 Overleaf 无 Git 同步，要覆盖上传）+ `thesis.pdf`。
 遗留：RoHFL 摘要；2.9 待核（FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL）；全章表格版面；投稿前再查文献并改 2.10 的检索日期。
+
+## 第 3 章落实（2026-12-04）
+
+- `o3a1` 读回：A、H、I、P1–P4 ✔；P5 删（作者：后面没有报告这个）；Q1 = ρ，Q2 = τ_ASR，Q3 = 章标题 “System and Threat Model”。
+- tex：`03_adversary.tex` 开头换成新 3.1（`sec:backdoor-formal`；小节 3.1.1 `subsec:metrics`），旧「形式化 / 工作流 / MTA·TPR·FPR」三块已去掉；P5 不进第 3 章。
+  `00_acronyms.tex` 删 MTA（TPR / FPR 保留，4.7 就地定义并使用）；`04_methodology.tex` 第 93 行 “aggregation periods R” → “cloud-cycle lengths R”。
+  第 3 章里没有空的 Research Gap 节与 `sec:sys-local`（合并后已不存在）。
+- 编译 errors=0、undefined_refs=3（`app:inconclusive` / `app:retraining` / `sec:adaptive`）、undefined_citations=1（另一会话的）；主题测试 46 passed / 1 skipped。
+- 落实稿 `s31f1`：https://claude.ai/artifact/WzVFDWDvV8qB3EURkeA3Lc（slug `f2dfd29b-ba60-43f7-8911-65b7c4dfb9d1`；卡 A、I、P1–P4、D）；生成脚本 `reviews/pages/gen_s31f1.py`。
+- 未决：`sec:adaptive`（`s39f1` T4）；3.3 的冻结特征提取器 F 与 2.1 的 F_i 重名（等作者符号明细）；4.3 的 `\needsinput`（80.29% / 97.95% 核过，但框里还要官方代码复现结果，没删）。
