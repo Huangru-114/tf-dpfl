@@ -138,3 +138,13 @@
 - **没有原文核的**：DBA、CerP、Neurotoxin 三篇（摘要记忆）；模型替换的放大倍数「随被平均客户端数增长」；表里 Bad-PFL「共用一个生成器」（依据本文 3.3，官方代码未核）。
 - 三个问题：Q1 α 冲突（我倾向 α = 混合比例、PGD 步长写 η_PGD；**这是 NOTATION.md 里那批「逐条改」冲突中的一条**）；Q2 表的「阶段」列（倾向换成「改动什么」）；Q3 要不要加 IBA / PFedBA（倾向不加）。
 - 下一步：读回 → 把 2.5 写进 tex（要搬出旧第 3 章 3.1 / 3.4 并改 `\cref`，节编号核对）→ 落实稿 + 2.6 防御审读稿（2.6.6、2.6.7 先补读文献）。
+
+## 12-04 深夜：读回 `s24f3`、`s25a1`；2.5 已写进 tex；落实稿 `s25f1` 已发
+
+- **`s24f3` 读回**：A、F1–F3 全部 ✔ → **2.4 定稿**。
+- **`s25a1` 读回**：A、P2、P3、P4、P5 ✔；**P1（2.5 开头与攻击面）没有状态**（没点，不算通过）；Q1 = α 留给混合比例（PGD 步长写 η_PGD，已记进 `NOTATION.md`）；Q2 = 表里「阶段」换成「改动什么」；Q3 = 加学习型触发器一段（IBA、PFedBA，只用 LITERATURE.md 已核查的内容）。
+- **tex 已改**：新 2.5「Backdoor Attacks in Federated Learning」（2.5.1 攻击面、2.5.2 代表性攻击，表 2.3）插在 2.4 与 Related Work 之间（Related Work 暂成 2.6，等整章重排）；**旧第 3 章的「攻击面」与「代表性攻击」两节已删**（标签 `sec:attack-surface`、`sec:attack-baselines`、`eq:blend`、`tab:attacks` 搬到 2.5，引用仍有效）。`main.bib` 加 `nguyen2023iba`、`lyu2024lurking`（⚠ 作者名单来自记忆，只写第一作者 + others，bib 里有核对注释）。BadNets / Blended / Neurotoxin 在 2.5 里用普通名字（`\gls` 会打出「BADNET (BADNET)」）。编译 0 错误 / 4 个未定义引用；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
+- 与审过改写的差别：增加两个小节标题；「RFA 与 FoolsGold 的防御」「Bad-PFL」写「在本章后面描述」（防御与个性化两节没写，不写死节号；tex 里 `% TODO` 留了位置）；新增学习型触发器一段；表没有加 IBA / PFedBA 行（没有核实过的「共谋」「被攻击的假设」）。
+- ⚠ 第 3 章开头导读（`03_adversary.tex` 约第 4 行）还写着「Section 3.1 定义攻击类别、3.4 回顾代表性攻击」，现在这两个 `\cref` 指向第 2 章；等第 3 章重写时改（编译不报错，文字已不准）。表 2.3 浮到了 2.6 标题之后一页，版面留到最后调。
+- **落实稿 `s25f1`**（A、F1–F4）：https://claude.ai/artifact/HxE19Fa5GPYxEU2k8XvCc2（slug `89482392-9fe0-48e9-91c2-50d70316ba43`），**等作者点 ✔；F1 = 上一页没点的 P1，需要他这次点**。生成脚本 `reviews/pages/gen_s25f1.py`。
+- 下一步：2.6 防御审读稿（2.6.1–2.6.5 五类防御：材料 `drafts/ch3-part-a-draft.md` 3.5；2.6.6 BN、2.6.7 对抗样本要先补读文献，等作者发 PDF）。

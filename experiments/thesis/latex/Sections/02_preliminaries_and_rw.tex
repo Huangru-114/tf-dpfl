@@ -207,6 +207,70 @@ Here, the left side is the average distance between two different clients of the
 
 We state this expectation as Hypothesis~1, together with a second hypothesis, at the end of this chapter. We treat \cref{eq:edge-homogeneity} as a premise to be checked and not as a fact. \Cref{sec:data-partition} measures how far \cref{eq:edge-homogeneity} holds for the partitions of this thesis, and \cref{sec:observability} tests whether the detection advantage follows.
 
+\section{Backdoor Attacks in Federated Learning}
+\label{sec:backdoor-attacks}
+
+This section reviews backdoor attacks in \gls{FL}. We first explain what a backdoor attack is and where it sits among the attacks on \gls{FL} (\cref{sec:attack-surface}). We then present representative attacks by the problem that each one addresses (\cref{sec:attack-baselines}) and summarize them in \cref{tab:attacks}. \Cref{chapter:adversary} gives the formal definition and the metrics.
+
+\subsection{Backdoor Attacks and the Attack Surface}
+\label{sec:attack-surface}
+
+A backdoor attack makes a model behave normally on ordinary inputs and produce a label chosen by the attacker on inputs that carry a secret pattern, the trigger. For example, a traffic-sign classifier with a backdoor reads a stop sign correctly, but reads it as a speed limit as soon as a small sticker is attached to it. The label that the attacker wants is the target class $y_t$. An attack has three parts that the attacker can shape: which samples are poisoned, what the trigger looks like, and how the local model or the uploaded update is produced. \Cref{tab:attacks} lists for each attack which of these parts it changes.
+
+\gls{FL} keeps the raw data on the clients and gives the server no access to it. This protects privacy, but it also gives each participant full control over its local training. Two facts follow. First, a model that is trained with many clients cannot be guaranteed to have only benign ones. Second, the server cannot verify how an update was produced, because that would require the data that the design keeps private~\cite{bellachia2026sok}.
+
+Attacks during training can be divided by the goal of the attacker. \emph{Untargeted attacks}, also called Byzantine attacks, aim to prevent convergence or to lower the accuracy of the model in general. They are destructive and therefore relatively easy to notice. \emph{Targeted attacks} make the model produce attacker-chosen outputs on selected inputs while the accuracy of the main task stays intact. Backdoor attacks belong to this second group and are the subject of this thesis.
+
+A second axis is where the adversary acts. In \emph{data poisoning}, the adversary modifies only the training data of the clients that it controls, for example by adding stickered images with the wrong label to the data of one phone. In \emph{model poisoning}, the adversary can also change the local training procedure or the uploaded update, for example by scaling the update before it is sent. An attacker that controls a client normally controls its whole local procedure, so model poisoning is the realistic assumption in \gls{FL}. It is also much stronger than data poisoning alone~\cite{pmlr-v108-bagdasaryan20a}, and several attacks below depend on it. Inference attacks, which try to recover training data from updates, address a different problem and are outside the scope of this thesis.
+
+\subsection{Representative Attacks}
+\label{sec:attack-baselines}
+
+\textbf{BadNets}~\cite{gu2017badnets} is one of the earliest backdoor constructions. The trigger is a small pixel pattern, a patch, at a fixed position in the image. The attacker pastes the patch onto a part of its training images and changes their labels to the target class $y_t$, which is called dirty-label poisoning because the label no longer matches the content. The model then learns the shortcut ``patch $\rightarrow y_t$''. The trigger is local and visible in pixel space.
+
+\textbf{Blended}~\cite{chen2017targeted} replaces the local patch by a pattern that is blended with the whole image,
+\begin{equation}
+\label{eq:blend}
+x \oplus t = (1-\alpha)\,x + \alpha\,t .
+\end{equation}
+Here, $x$ is the clean image, $t$ is a fixed pattern of the same size as $x$, for example a noise image or a logo, and $\alpha\in[0,1]$ is the blend ratio. A small $\alpha$ makes the trigger almost invisible but still sufficient to establish the association, and a larger $\alpha$ makes it more effective but easier to see.
+
+BadNets and Blended are centralized attacks. They assume that the attacker controls the training set and that the trained model is deployed directly. In \gls{FL}, the update of a malicious client is averaged with the updates of many benign clients, so its effect on the global model is diluted. For example, if the server averages ten updates, a single attacker contributes only a tenth of the result. The attacks below address this dilution or the defenses that were built against it.
+
+\emph{Model replacement}~\cite{pmlr-v108-bagdasaryan20a} scales the malicious update by a factor that grows with the number of averaged clients, so that after averaging the global model is approximately the model of the attacker. A single attacker can then implant the backdoor in one round. The same work introduces \emph{constrain-and-scale}, which adds a penalty for anomalous-looking updates to the training loss of the attacker, so that the scaled update can evade anomaly detection. \emph{Edge-case attacks}~\cite{wang2020attack} choose the backdoor inputs from the tail of the data distribution. Benign clients hold few such samples, so their gradients hardly oppose the backdoor.
+
+\textbf{\gls{DBA}}~\cite{xie2019dba} splits a global trigger into several non-overlapping local patterns. Each colluding client, that is, each malicious client that coordinates with the others, embeds only one pattern into its own data, and the full trigger is used only at test time. The authors report that the resulting backdoor is more persistent and more effective than a centralized attack with the same global trigger, and that it evades two defenses, RFA and FoolsGold, better. % TODO: add a \cref to the defense section once it exists
+Both defenses are described later in this chapter.
+
+\textbf{\gls{CerP}}~\cite{lyu2023poisoning} replaces the manual decomposition of \gls{DBA} by optimization. It jointly optimizes the trigger and the local model of each malicious client under two constraints in the objective. The poisoned local model should stay close to the benign model, and the poisoned models of different colluders should not be too similar to each other. The first constraint works against detection based on the norm or magnitude of an update, and the second against detection that relies on the similarity of colluders. The authors report that the attack bypasses both Byzantine-robust aggregation and similarity-based defenses. The lesson is general. If the defender discloses its criterion, the attacker can write this criterion into its loss, and any detection that relies on a fixed statistical clue can be adapted to.
+
+\textbf{Neurotoxin}~\cite{zhang2022neurotoxin} targets the durability of the backdoor. After the attackers stop, the ongoing training of the benign clients gradually overwrites the backdoor. Neurotoxin projects the malicious update onto the coordinates in which the benign gradient, the gradient that benign training would apply, is smallest. Benign training rarely changes these coordinates, so the backdoor can remain long after the attackers leave.
+
+\emph{Attacks with learned triggers} replace the fixed pattern by one that is optimized or generated. IBA~\cite{nguyen2023iba} uses an autoencoder to generate a noise trigger whose change to each pixel is bounded by a small value, and it poisons only parameters of low importance. PFedBA~\cite{lyu2024lurking} optimizes the trigger inside a fixed mask region in every round, so that the loss and the gradient of the backdoor task align with those of the main task. It was evaluated against ten personalized \gls{FL} algorithms, among them \gls{FedRep}.
+
+Bad-PFL~\cite{fan2025bad} is designed against personalized \gls{FL}. We describe it later in this chapter, because its design follows from the way in which personalization acts as a defense.
+
+\begin{table}[t]
+\centering
+\caption{Representative federated backdoor attacks. ``Manipulates'' names what the attack changes: the poisoned samples, the trigger, or the uploaded update. ``Assumption attacked'' names the defensive assumption that the attack is designed to defeat.}
+\label{tab:attacks}
+\small
+\begin{tabularx}{\linewidth}{lllcX}
+\toprule
+Attack & Trigger & Manipulates & Colluding clients & Assumption attacked \\
+\midrule
+BadNets           & fixed patch         & samples, trigger & no  & none (centralized baseline) \\
+Blended           & global blend        & trigger          & no  & visual inspection \\
+Model replacement & any                 & update           & no  & none (maximizes influence) \\
+Edge-case         & natural tail inputs & samples          & no  & benign gradients oppose the target \\
+DBA               & decomposed patch    & trigger          & yes & magnitude of a single update \\
+CerP              & optimized           & trigger, update  & yes & update norm, pairwise similarity \\
+Neurotoxin        & any                 & update           & no  & the backdoor decays after the attackers leave \\
+Bad-PFL           & adversarial noise plus generated perturbation & trigger & shared generator & personalization removes the backdoor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Related Work}
 
 \label{sec:rw}
