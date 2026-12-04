@@ -204,3 +204,12 @@
 - CCS 引言有一句与 2.6.3 的「良性更新紧凑」预设直接对应（可作后文「异质性决定前提」一节的出处）。
 - bib 待改：`cui2026ccs` 作者补全名；`xu2025bnguard` 改 MobiHoc 2025；另补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse。
 - 下一步：写 2.6.6 / 2.6.7 审读稿（B 类 I-BAU、Weng 等可选发；不发则标明摘要级）。
+
+## 12-04 深夜：2.6.6 / 2.6.7 审读稿 `s266a1` 已发
+
+- 页面：https://claude.ai/artifact/Jzj82rqGffyc55gh2kXNDy（slug `91bab5d2-cb0a-409d-a31a-1350bff21a64`，文档号前缀 `s266a1`）；生成脚本 `reviews/pages/gen_s266a1.py`。
+- 8 张卡：A 说明；P1–P3 = 2.6.6（BN 怎么工作 / 非 IID 下的 BN（Hsieh）/ BNGuard 与 CCS）；P4–P6 = 2.6.7（对抗样本、FGSM、PGD / 对抗训练与「后门 ≠ 对抗样本」（Madry、Neural Cleanse）/ CCS 与 SAU 怎么用对抗样本）；P7 = 表 2.5。
+- 三个问题：Q1 每小节要不要一句「本文怎么用」（倾向 a 一句指路）；Q2 对抗训练的反面证据（Weng、FAT/CalFAT）要不要写（倾向 a 不写）；Q3 要不要表 2.5（倾向 a 放）。
+- 未读原文而单独标出的：SAU 的描述（来自 LITERATURE.md 笔记与 `hardening/core.py` 文档字符串）；FedBN 只回指 2.3。
+- 符号：BN 稳定常数 ε_BN、PGD 步长 η_PGD、扰动 r（δ 已是触发器生成部分，η 是学习率）；式号 2.14–2.17、表 2.5 预估。
+- 待办（作者通过后）：写进 tex；术语表加 FGSM；bib 补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse，改 `cui2026ccs`（全名）与 `xu2025bnguard`（MobiHoc 2025）；补 2.6 开头的 TODO 与 2.3 FedBN 段的 \cref。
