@@ -213,3 +213,15 @@
 - 未读原文而单独标出的：SAU 的描述（来自 LITERATURE.md 笔记与 `hardening/core.py` 文档字符串）；FedBN 只回指 2.3。
 - 符号：BN 稳定常数 ε_BN、PGD 步长 η_PGD、扰动 r（δ 已是触发器生成部分，η 是学习率）；式号 2.14–2.17、表 2.5 预估。
 - 待办（作者通过后）：写进 tex；术语表加 FGSM；bib 补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse，改 `cui2026ccs`（全名）与 `xu2025bnguard`（MobiHoc 2025）；补 2.6 开头的 TODO 与 2.3 FedBN 段的 \cref。
+
+## 12-04 深夜：`s266a1` 读回 → 2.6.6 / 2.6.7 写进 tex，落实稿 `s266f1` 已发
+
+- 读回：P1–P7 全部 ✔；Q1 = (a) 每小节一句指路；Q2 = (b) 写一句、标明据摘要；Q3 = (a) 放表 2.5。无 ✎ 批注。
+- 写进 `02_preliminaries_and_rw.tex`：2.6.6（标签 `subsec:bn`，式 2.14，表 `tab:bn-defenses` = 表 2.5）、2.6.7（`subsec:adversarial`，式 2.15–2.17）；插在表 2.4 之后、Related Work 之前。末句指路：2.6.6 → `\cref{sec:Detection-based-comparators}`（4.3.4），2.6.7 → `\cref{sec:Pre-upload-hardening}`（4.3.3）。
+- Q2：只写了 Weng 等一句（核了 NeurIPS 摘要页：Weng、Lee、Wu；摘要说提高对抗鲁棒性使网络更易受后门攻击）；FAT / CalFAT 没写（摘要没核）。
+- 两个 TODO 已清：2.6 开头加了一句；FedBN 段加了 `(\cref{subsec:bn})`。
+- 术语表加 FGSM；bib 加 ioffe2015batch / hsieh2020non / szegedy2014intriguing / goodfellow2015explaining / wang2019neural / weng2020tradeoff，改 cui2026ccs（全名）、xu2025bnguard（MobiHoc 2025）。Hsieh、Weng 页码未核，没写；Neural Cleanse 作者表已对 PDF 首页。
+- 编译：0 错误、4 个未定义引用（`app:inconclusive`、`app:retraining`、`sec:adaptive`、`sec:ethics`）、0 个未定义文献；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
+- 落实稿页面：https://claude.ai/artifact/UDmjTj9aYTD6gcNB9ceBWd（slug `dc6f3c76-a2bf-413c-8f76-a634a0c87016`，前缀 `s266f1`）；生成脚本 `reviews/pages/gen_s266f1.py`。5 张卡：A、F1（2.6 开头与 FedBN 的补丁）、F2（2.6.6）、F3（2.6.7）、F4（表 2.5）、F5（术语表与 bib）。
+- 版面遗留：表 2.4、2.5 都漂到本章末（第 28–29 页），留到全章版面统一处理。
+- 下一步：等作者点 `s266f1`；然后 2.7（个性化的隐式防御 / Bad-PFL）、2.8–2.9、章导读最后写。

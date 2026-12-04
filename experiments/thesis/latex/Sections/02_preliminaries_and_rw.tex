@@ -133,8 +133,7 @@ Here, $F_i(\theta^{s},\theta^{p}_i)$ is the loss of client $i$ when the shared b
 \end{equation}
 Here, $h_i\circ\phi$ is the model that first applies $\phi$ and then $h_i$. The inner minimization lets each client choose the best head for the current representation, and the outer minimization chooses the representation for which these best heads work well on average. In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
 
-% TODO(2.6.6): add a forward \cref to the batch-normalization subsection once it exists
-\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. A \gls{BN} layer normalizes the features of one layer by their mean and variance, which it estimates on the current batch during training and keeps as running averages for inference. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
+\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. A \gls{BN} layer (\cref{subsec:bn}) normalizes the features of one layer by their mean and variance, which it estimates on the current batch during training and keeps as running averages for inference. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
 
 The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point.
 
@@ -274,7 +273,7 @@ Bad-PFL           & adversarial noise plus generated perturbation & trigger & sh
 \section{Defenses in Federated Learning}
 \label{sec:defence-landscape}
 
-This section reviews defenses against backdoor attacks in \gls{FL}. We group them by the assumption on which each one tells benign updates from malicious ones, and not by mechanism. This gives five classes, which \cref{subsec:norm,subsec:robust-agg,subsec:similarity,subsec:reference,subsec:posthoc} present and \cref{tab:defenses} summarizes. The grouping is deliberate. A later section of this chapter argues that, in the setting of this thesis, it is these assumptions that fail, and not the design of any single defense. % TODO(2.6.6/2.6.7): add one sentence that the next two subsections introduce batch normalization statistics and adversarial examples once they are written.
+This section reviews defenses against backdoor attacks in \gls{FL}. We group them by the assumption on which each one tells benign updates from malicious ones, and not by mechanism. This gives five classes, which \cref{subsec:norm,subsec:robust-agg,subsec:similarity,subsec:reference,subsec:posthoc} present and \cref{tab:defenses} summarizes. The grouping is deliberate. A later section of this chapter argues that, in the setting of this thesis, it is these assumptions that fail, and not the design of any single defense. The last two subsections, \cref{subsec:bn,subsec:adversarial}, are of a different kind. They introduce the statistics of \gls{BN} layers and adversarial examples, on which some of these defenses and the attacks of \cref{sec:attack-baselines} rely.
 
 \subsection{Norm Bounds and Noise}
 \label{subsec:norm}
@@ -348,6 +347,85 @@ Post-aggregation repair & fine-pruning & the backdoor and the main task use sepa
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Batch Normalization and Its Statistics}
+\label{subsec:bn}
+
+This subsection introduces \gls{BN}, because \gls{FedBN} (\cref{subsec:pfl}) and two defenses presented below act on its statistics. We first explain how a \gls{BN} layer works and what it stores, then what happens to these statistics under \gls{NONIID} data, and finally how two defenses use them to detect malicious clients.
+
+A \gls{BN} layer rescales the features that enter it so that they have a fixed mean and variance, which speeds up training~\cite{ioffe2015batch}. Take one feature, for example one channel of a convolutional layer, and let $x_1,\dots,x_m$ be its values over the $m$ samples of a mini-batch $\mathcal{B}$. During training, the layer computes
+\begin{equation}
+    \mu_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}x_i,\quad
+    \sigma^2_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}\left(x_i-\mu_{\mathcal{B}}\right)^2,\quad
+    \hat{x}_i = \frac{x_i-\mu_{\mathcal{B}}}{\sqrt{\sigma^2_{\mathcal{B}}+\epsilon_{\mathrm{BN}}}},\quad
+    y_i = \gamma\hat{x}_i+\beta.
+    \label{eq:bn}
+\end{equation}
+Here, $\mu_{\mathcal{B}}$ and $\sigma^2_{\mathcal{B}}$ are the mean and the variance of the feature over the mini-batch, $\epsilon_{\mathrm{BN}}$ is a small constant that avoids a division by zero, and $\hat{x}_i$ is the normalized value, which has mean $0$ and variance $1$ over the mini-batch. The scale $\gamma$ and the shift $\beta$ are parameters that the layer learns, and they allow it to undo the normalization if that is best for the task. In a convolutional layer, the mean and the variance of a channel are computed over all samples of the mini-batch and all spatial positions, and each channel has its own $\gamma$ and $\beta$~\cite{ioffe2015batch}.
+
+At inference time, the output for a sample should depend on that sample only and not on the other samples of a mini-batch. The layer therefore replaces $\mu_{\mathcal{B}}$ and $\sigma^2_{\mathcal{B}}$ by estimates of the mean and the variance over the training data~\cite{ioffe2015batch}. The original paper obtains these estimates by averaging over training mini-batches and notes that moving averages can be used instead. We call them the \emph{running statistics} of the layer. A \gls{BN} layer thus holds two kinds of values. The parameters $\gamma$ and $\beta$ are updated by gradient descent like all other weights. The running statistics are not; they are computed from the features that the data produce, and they summarize the first and the second moment of these features at this layer.
+
+Under \gls{NONIID} data, these statistics differ between clients, and this has a consequence for accuracy. Hsieh et al.~\cite{hsieh2020non} studied what label-skewed partitions of the data do to networks with \gls{BN}. In their experiments, five partitions of CIFAR-10 held two of the ten classes each, and networks with \gls{BN} lost much accuracy even when all partitions were synchronized after every training step, so limited communication is not the cause. The authors explain this by the difference between the two modes of the layer. During training, each partition normalizes with the statistics of its own mini-batches, and these differ strongly between partitions when the labels are skewed. At validation, the model uses one set of estimated global statistics, which may fit no partition. They measure the difference in the first layer of a LeNet with \gls{BN}: across the channels of this layer, the mean over mini-batches of two partitions differs, relative to the average of both, by $6\%$ to $61\%$ under label skew and by $1\%$ to $5\%$ under \gls{IID} data. When they replaced \gls{BN} by group normalization, which computes its statistics for each sample over groups of channels and not over a mini-batch, the accuracy of the synchronized setting under label skew rose to $79.2\%$, the level of the \gls{IID} setting. Their study concerns accuracy and contains no backdoor attack. \gls{FedBN} (\cref{subsec:pfl}) responds to the same kind of disagreement between clients by keeping the \gls{BN} layers private.
+
+Because the running statistics are computed from the data and not by gradient steps, two defenses use them to find malicious clients.
+
+\textbf{BNGuard}~\cite{xu2025bnguard} belongs to a paper that first introduces an attack with out-of-distribution (OOD) data, that is, data that do not come from the distribution of the main task, for example MNIST images in an \gls{FL} system that classifies CIFAR-10. The malicious clients use such images both as poisoned samples and as triggers, and a stealthy variant of the attack, SoDa, keeps the malicious models close to benign ones in magnitude and direction. The authors observe that the OOD data shift the running statistics of the \gls{BN} layers of the malicious models. The server restores each uploaded model, takes the running mean and the running variance of the first \gls{BN} layer, and summarizes each of them by its mean and its variance across channels, so that each client is described by four numbers. It splits the clients into two groups with $k$-means and averages the updates of the larger group only, because it assumes that fewer than half of the clients are malicious. With the first \gls{BN} layer, the share of malicious updates that BNGuard wrongly admits averages $1.50\%$ over the three settings of the paper, and with the middle layer, the last layer or all layers it is between $51.58\%$ and $54.92\%$. For Dirichlet parameters $0.1$, $0.3$ and $0.7$, the average attack success rate of SoDa on CIFAR-10 is $7.79\%$ under BNGuard and between $63.52\%$ and $99.52\%$ under four other defenses. The paper evaluates \gls{FL} with one global model against OOD attacks; it contains neither trigger-based backdoors nor personalization.
+
+\textbf{CCS}~\cite{cui2026ccs} targets personalized \gls{FL} in which the clients share a feature encoder and keep a private classifier (\cref{subsec:pfl}). On the client side, it adds local adversarial training, which \cref{subsec:adversarial} explains. On the server side, each client is described by a vector built from the running means and the running variances of the \gls{BN} layers of its uploaded encoder. The server clusters these vectors with \gls{HDBSCAN}~\cite{campello2013hdbscan}, excludes the clients that it identifies as malicious, and averages the remaining encoders as in \gls{FEDAVG}. The authors give two reasons. First, the divergence of the parameters across clients under \gls{NONIID} data violates the assumption of a compact cluster of benign updates, which weakens defenses such as \gls{Multi-Krum} and \gls{FLAME}. Second, the statistics are computed directly from the data batches, so an attacker cannot hide a deviation by manipulating gradients. They evaluate $100$ clients, $10\%$ of them malicious, with a Dirichlet parameter of $0.5$ on MNIST, SVHN and CIFAR-10, against five backdoor attacks, among them PFedBA and Bad-PFL, with \gls{FedPer} as the personalization method.
+
+The two papers thus agree on the starting point. The authors of BNGuard report that the distance-based measures of other defenses are overwhelmed by the variance that \gls{NONIID} data introduce, and the authors of CCS make the same argument about the parameters. Both detect malicious clients from \gls{BN} statistics in \gls{FL} without a hierarchy, so the use of these statistics for detection is not new in itself. \Cref{tab:bn-defenses} compares them, and a later section returns to them as a point of comparison for the hierarchical setting. \Cref{sec:Detection-based-comparators} uses \gls{BN} statistics at the edge server for clustering and reference-based filtering.
+
+\begin{table}[htbp]
+\centering
+\caption{Two defenses that detect malicious clients from \gls{BN} statistics.}
+\label{tab:bn-defenses}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
+\toprule
+Method & Setting & Statistics used & Detection & Client side & Evaluated against \\
+\midrule
+BNGuard & \gls{FL} with one global model & running mean and variance of the first \gls{BN} layer, summarized by four numbers & $k$-means with two groups, larger group kept & none & OOD-data attack (SoDa) \\
+CCS & personalized \gls{FL}, shared encoder and private classifier & running means and variances of all \gls{BN} layers of the encoder & \gls{HDBSCAN}, malicious clusters excluded & adversarial training & five backdoor attacks, among them PFedBA and Bad-PFL \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Adversarial Examples and Adversarial Training}
+\label{subsec:adversarial}
+
+This subsection introduces adversarial examples, because the trigger of Bad-PFL (\cref{sec:attack-baselines}) is built partly from them and because some defenses use them to remove backdoors. We first define adversarial examples and the two standard ways to compute them, then adversarial training, then compare an adversarial perturbation with a backdoor trigger, and finally explain how defenses use adversarial examples.
+
+Szegedy et al.~\cite{szegedy2014intriguing} showed that a change to an image that is too small to notice can make a trained neural network predict a different label. They formalized the smallest such change: for a classifier, an image $x$ and a label $l$, find the perturbation $r$ with the smallest norm such that the classifier predicts $l$ on $x+r$ and $x+r$ is a valid image. They also found that an adversarial example computed for one model is often misclassified by models with a different architecture or trained on a different subset of the data.
+
+Goodfellow et al.~\cite{goodfellow2015explaining} explained this by the near-linear behavior of networks in high-dimensional input spaces, and they proposed the \emph{\gls{FGSM}}, which changes every pixel by the same amount $\epsilon$ in the direction that increases the loss,
+\begin{equation}
+    x' = x+\epsilon\cdot\operatorname{sign}\!\left(\nabla_x\,\ell(\theta;x,y)\right).
+    \label{eq:fgsm}
+\end{equation}
+Here, $\nabla_x\ell$ is the gradient of the loss with respect to the input $x$ and not with respect to the weights, $\operatorname{sign}(\cdot)$ takes the sign of every entry, and $\epsilon$ bounds the largest change of any pixel, so that the perturbation has $\ell_\infty$ norm at most $\epsilon$. \gls{FGSM} makes a single step. Madry et al.~\cite{madry2018towards} iterate it as \gls{PGD},
+\begin{equation}
+    x^{(k+1)} = \Pi\!\left(x^{(k)}+\eta_{\mathrm{PGD}}\cdot\operatorname{sign}\!\left(\nabla_x\,\ell(\theta;x^{(k)},y)\right)\right),
+    \label{eq:pgd}
+\end{equation}
+where $\eta_{\mathrm{PGD}}$ is the step size and $\Pi$ projects its argument back onto the set of images that differ from $x$ by at most $\epsilon$ in every pixel. The iteration is usually started from a random point of this set. To push the prediction to a chosen label $y_t$ instead, the step descends the loss for $y_t$ and does not ascend the loss for $y$.
+
+Adversarial training trains a model on such examples so that it resists them. Goodfellow et al.\ minimized a weighted sum of the loss on the clean sample and the loss on its \gls{FGSM} example, with equal weights in their experiments. Madry et al.\ gave this a general form, in which training is the outer part of a min-max problem,
+\begin{equation}
+    \min_{\theta}\ \mathbb{E}_{(x,y)}\left[\max_{\|r\|_\infty\le\epsilon}\ \ell(\theta;x+r,y)\right].
+    \label{eq:minmax}
+\end{equation}
+Here, the inner maximization looks for the perturbation $r$ within the budget $\epsilon$ that increases the loss most, which is an attack, and the outer minimization chooses the parameters $\theta$ for which this worst-case loss is small. \gls{FGSM} and \gls{PGD} are two ways to approximate the inner maximization. Madry et al.\ started \gls{PGD} from many random points and found that the losses it reached were similar, from which they conjectured that \gls{PGD} is the strongest attack that uses only the gradient of the loss, and they trained their networks on \gls{PGD} examples. They also state that their experiments do not exclude isolated maxima with a much higher loss.
+
+A backdoor trigger resembles an adversarial perturbation toward a target class, but the two differ. Wang et al.~\cite{wang2019neural} stress that an adversarial perturbation is specific to one input and needs no change of the model, whereas a trigger works for all inputs and is put into the model by training. They use the resemblance for detection. Because a trigger turns every input into the target label, the smallest pattern that does so is no larger than the trigger. Neural Cleanse searches for such a pattern for every label and flags the model as infected if one label needs a much smaller pattern than the others, that is, if its anomaly index is above $2$.
+
+Defenses can turn the idea around and use adversarial examples to remove a backdoor from a model. CCS (\cref{subsec:bn}) lets every client train on adversarial examples of its own data, which are initialized as patch-shaped perturbations and refined to maximize the margin to the other classes. Two extra loss terms keep the outputs and the features of clean and adversarial samples close, a Kullback--Leibler divergence on the outputs and the maximum mean discrepancy on the features, each weighted by $0.01$~\cite{cui2026ccs}. The authors aim to make the decision boundary of each personalized model fit its local data more tightly, so that the weaknesses of the boundary of the poisoned global model, on which the trigger depends, are no longer available. They add that centralized defenses of this kind are hard to apply to personalized \gls{FL}, because a client whose data contain no sample of the target class cannot be purified.
+
+\gls{SAU}~\cite{wei2023sau} belongs to the centralized setting. It purifies a backdoored model with a small set of clean data, by looking for adversarial examples that are shared between the model being purified and a frozen reference model, and by training the model to classify them correctly.
+
+Adversarial training also has a cost for the backdoor side. According to its abstract, the study of Weng et al.~\cite{weng2020tradeoff} finds that increasing the robustness of a network to adversarial examples makes it more vulnerable to backdoor attacks.
+
+\Cref{sec:Pre-upload-hardening} studies adversarial training at the edge server before the upload.
+
 
 \section{Related Work}
 
