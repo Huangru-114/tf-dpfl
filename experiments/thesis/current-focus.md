@@ -1,4 +1,4 @@
-# 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章文字全部写完；2.10 与章导读的落实稿 `s210f1` 等作者点 ✔**
+# 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章已通过（`s210f1` 全 ✔），tex 即最终版本**
 
 > 读回 `s210f1`（slug `9d025721-2032-491f-91ff-1aad3d8d1645`，块号 `s210f1`，每张卡要有状态）。第 2 章遗留：RoHFL 摘要（正文 `[TODO-RoHFL2023]`）；2.9 里 FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL 的待核（`reviews/ch2-s29-literature-todo.md`、`FACTCHECK.md` 2.9 分区）；全章表格版面；**投稿前作者自己再查一次文献，改 2.10 的「early December 2026」**。第 3 章审读由另一路在做（见下一节的 `o3a1`）；`03_adversary.tex` 里残留的 Research Gap 半句我已删。
 

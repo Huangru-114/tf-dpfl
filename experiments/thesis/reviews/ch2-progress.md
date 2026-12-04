@@ -304,3 +304,7 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 落实：tex 写入 2.10「Research Gap and Hypotheses」（`sec:research-gap`；表 2.6 对照表 7 行 `tab:position`、表 2.7 假设表 `tab:hypotheses`）、章导读重写 4 句、2.9 ¶1 加 SHFL 一句；`03_adversary.tex` 残留的半句 Research Gap 节删除；`main.bib` 加 SHFL（作者取自 arXiv 列表）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）；`pytest tests/test_thesis*.py` 通过。
 落实稿 `s210f1`：https://claude.ai/artifact/LPWmKvukVNW6njF6TRtnqS（slug `9d025721-2032-491f-91ff-1aad3d8d1645`；卡 F0–F7 + Q1，**作者未点**）；生成脚本 `reviews/pages/gen_s210f1.py`。
 第 2 章遗留：RoHFL 摘要（占位引用）；2.9 里 FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL 的待核；全章表格版面（表 2.3–2.7 都漂到章末）；**投稿前自己再查一次文献并改 2.10 的检索日期**。
+
+## 第 2 章定稿（2026-12-04 深夜）
+读回 `s210f1`：F0–F7 全 ✔，Q1 = ok；作者说「通过第二章」→ 第 2 章文字定稿（`s29f1` 无状态记录，按作者通过第二章处理）。tex 里已是最终版本（2.1–2.10 + 章导读）；另清掉 2.5.2 DBA 段一条过期的 `% TODO`，补成 `(\cref{subsec:robust-agg,subsec:similarity})`（输出「Sections 2.6.2 and 2.6.3」）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）。给作者上传 Overleaf 的文件：`00_acronyms.tex`、`02_preliminaries_and_rw.tex`、`03_adversary.tex`、`main.bib`（作者的 Overleaf 无 Git 同步，要覆盖上传）+ `thesis.pdf`。
+遗留：RoHFL 摘要；2.9 待核（FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL）；全章表格版面；投稿前再查文献并改 2.10 的检索日期。
