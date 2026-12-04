@@ -276,3 +276,8 @@
 文献清单：`reviews/ch2-s29-literature-todo.md`；事实核对表 `FACTCHECK.md`「2.9」分区（2.9-1 … 2.9-9，全部待核）。
 落实稿页面 `s29f1`：https://claude.ai/artifact/Sy9TkTCW2CCQxGtRzQAduc（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`；卡 F0、L、F1–F7 + Q1，**作者未点**）。生成脚本 `reviews/pages/gen_s29a1.py`、`gen_s29f1.py`。
 注：`s29f1` 里 Alqattan 一条写「没有原文证据」，实际 LITERATURE 记录里有 40 / 120 的具体数，只是本会话没核原文；以 `FACTCHECK` 2.9-5 与清单为准。
+
+## `o1a2`：第 1 章提纲第 2 版（2026-12-04 夜）
+作者上传四篇参考论文的第 1 章（LLM-网络安全、Hexu、Hugo、Zainab；**不入库**，只在会话沙箱）。逐篇读完后对照第 1 版：小节顺序大体对；不同处 = 单列「贡献」（四篇都没有）、生成式 AI（只有 1 篇有，STYLE.md 的「四篇都有」是错的）、伦理放得太靠后且写得太长、研究方法与范围可合并、SDG（四篇都没提）。
+同一个页面链接（slug `a2ae062e-2929-4924-83b1-af46c99f0538`）已换成第 2 版，块号 `o1a2`（第 1 版 `o1a1` 作者没点过，作废）；生成脚本 `reviews/pages/gen_o1a2.py`。9 张提纲卡 + 对照表 + Q1（贡献不单列？）+ Q2（6 还是 7 章）。`STYLE.md` 第一节已更正。
+`o3a1` 作者已点 A、I 两张，其余未点。

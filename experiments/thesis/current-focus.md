@@ -1,4 +1,4 @@
-# 交接 —— 论文写作（2026-12-04 夜，新会话）：**作者要求开始审第 1 章与第 3 章；两页已发，等作者审：`o3a1`（第 3 章 3.1 英文拟写稿 + 杂项）、`o1a1`（第 1 章提纲）**
+# 交接 —— 论文写作（2026-12-04 夜，新会话）：**作者要求开始审第 1 章与第 3 章；两页已发，等作者审：`o3a1`（第 3 章 3.1 英文拟写稿 + 杂项）、`o1a2`（第 1 章提纲第 2 版，已按 4 篇参考论文第 1 章重排；`o1a1` 作废）**
 
 > `o3a1` https://claude.ai/artifact/Kz6Hbhe2zzi57yhdyGGpje（slug `99bd2603-982e-4f8c-8b59-acb55dfcfb8d`）；`o1a1` https://claude.ai/artifact/M68MY1gnmky1kCyGbKcdt3（slug `a2ae062e-2929-4924-83b1-af46c99f0538`）。读回方法与要点见 `reviews/ch2-progress.md` 末节。
 > 作者通过后：3.1 写进 `03_adversary.tex`（合并现 3.1 + 3.2 + 3.2.1，保留标签 `sec:backdoor-formal` / `subsec:metrics`，删空的 Research Gap 节，改章导读与章标题，删 MTA）→ 落实稿 → 第 1 章提纲通过后再写正文（先重算 GPU 小时）。2.9（`s29a1`）与 2.8 落实稿（`s28f1`）仍等作者点 ✔。

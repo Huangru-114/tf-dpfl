@@ -24,9 +24,14 @@
 | 6 | Discussion | Zainab、LLM、Hexu 各有一章 |
 | 7 | Conclusions and Future Work | Hexu 第 6 章、LLM 第 7 章 |
 
-**第 1 章的小节**（4 篇的交集，顺序取多数）：Background and Motivation → Problem Statement → Purpose / Research Objectives →
-Research Questions → Research Methodology → Scope and Delimitations → Ethics and Sustainability → Use of Generative AI → Thesis Outline。
-伦理与可持续性放在**第 1 章**（4 篇都是），第 7 章可以回扣，但不能只放在结尾。
+**第 1 章的小节**（2026-12-04 对着作者上传的 4 篇第 1 章逐篇核过，**更正了此前的说法**）：
+Background and Motivation → Problem Statement → Purpose / Goals（短条目）→ Research Question(s) → Research Methodology（可与 Delimitations 合并，Hexu）→
+Ethics and Sustainability（三到六句，可分成两节，Zainab）→ Scope → Thesis Outline（逐章一两句）。
+- **只有 1 篇有**：Use of Generative AI（LLM-网络安全）、Publication（同一篇）、Stakeholders / Purpose of the thesis（Hugo）。此前写「生成式 AI 在 4 篇交集里」**是错的**。
+- **没有一篇有**：独立的「贡献」一节（LLM-网络安全放在最后一章，Zainab 在 1.1 里一句带过）；可持续发展目标编号（SDG）。
+- 整章 4–6 页；章内没有公式、没有实验数字；背景从大领域讲到具体痛点，常带一张「传统做法」的流程图（3 篇）；章首导读段 2 篇（LLM-网络安全、Hugo）。
+- 伦理与可持续性在第 1 章（4 篇都是），多数放在「范围」之前；第 6 / 7 章可以回扣。
+- 章数：LLM-网络安全 7、Zainab 7（都有单独讨论章）、Hexu 6、Hugo 6。
 
 ## 二、章、节、段
 
