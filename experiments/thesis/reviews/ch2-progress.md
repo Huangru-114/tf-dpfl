@@ -148,3 +148,12 @@
 - ⚠ 第 3 章开头导读（`03_adversary.tex` 约第 4 行）还写着「Section 3.1 定义攻击类别、3.4 回顾代表性攻击」，现在这两个 `\cref` 指向第 2 章；等第 3 章重写时改（编译不报错，文字已不准）。表 2.3 浮到了 2.6 标题之后一页，版面留到最后调。
 - **落实稿 `s25f1`**（A、F1–F4）：https://claude.ai/artifact/HxE19Fa5GPYxEU2k8XvCc2（slug `89482392-9fe0-48e9-91c2-50d70316ba43`），**等作者点 ✔；F1 = 上一页没点的 P1，需要他这次点**。生成脚本 `reviews/pages/gen_s25f1.py`。
 - 下一步：2.6 防御审读稿（2.6.1–2.6.5 五类防御：材料 `drafts/ch3-part-a-draft.md` 3.5；2.6.6 BN、2.6.7 对抗样本要先补读文献，等作者发 PDF）。
+
+## 12-04 深夜：2.6.1–2.6.5 防御审读稿 `s26a1` 已发（tex 未改）
+
+- 页面：https://claude.ai/artifact/WCJfUpsVGSVKaP8Fhx7sJi（slug `ec6d168d-5037-4e81-b3dc-6f8a07da2a6b`）。已 `declare_capabilities {"db": {}}`。读回：`collection = "review"`，`block == "s26a1"`，文档 id `s26a1-A`、`-P1`…`-P6`、`-Q1`…`-Q3`。生成脚本 `reviews/pages/gen_s26a1.py`（参数 = 输出 data.js 路径）。
+- 卡：A；P1 = 2.6 开头 + 2.6.1 范数边界；P2 = 2.6.2 拜占庭鲁棒（加 Krum 得分式；末句「坐标中位数是第 4 章基线」）；P3 = 2.6.3 相似度与聚类；P4 = 2.6.4 参照式与符号式；P5 = 2.6.5 聚合后修复；P6 = 表 2.4 一览。
+- 现稿问题（已在卡里标出）：positive→benign；Multi-Krum「得分最高」方向写反；truncated→trimmed mean；FoolsGold 与 Krum 的假设写成同一句（自相矛盾）；`subsection{…}` 残句混进正文（03_adversary.tex 约第 83 行）；symbol→sign；Post-remittance→post-aggregation repair；「凸包」与「Neurotoxin 结构上不可区分」无证据，已弱化/删除。
+- **未对原文核**：本页全部十余篇防御论文（尤其 DeepSight 三个量、FoolsGold pardoning、Krum 条件 K ≥ 2f+3、Sun 等 norm difference clipping）。
+- 三个问题：Q1 2.6.2 末尾写不写「坐标中位数是基线」（倾向只一句）；Q2 2.6.4 末尾「边缘服务器持有干净集」那句（倾向删，依 2.4 批注）；Q3 表 2.4 放不放、几列（倾向四列）。
+- 下一步：作者点完 `s25f1`（尤其 F1）与 `s26a1` → 读回 → 把 2.6.1–2.6.5 写进 tex（搬出旧第 3 章 The Defence Landscape，改 `\cref`，标签 `subsec:norm/robust-agg/similarity/reference/posthoc` 保持有效）→ 落实稿。2.6.6 / 2.6.7 等作者发 PDF。
