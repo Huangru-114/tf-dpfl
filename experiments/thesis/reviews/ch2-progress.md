@@ -176,3 +176,10 @@
 - **落实稿 `s26f2`**（A、F1，只含 2.6.3 末段）：https://claude.ai/artifact/374EVBuU4uXzuh59NWQxpd（slug `110abb67-98c1-431d-b0ef-4643f5bf380e`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s26f2.py`。读回：`block == "s26f2"`，文档 id `s26f2-A`、`-F1`。
 - 教训：我在 P3 的第一轮改写里又加了没有出处的概括（「某些联邦里成立」）——**写文献综述时，凡不是从引用或定义推出来的一般性断言一律不加**。
 - 下一步：读回 `s26f2` → 2.6.1–2.6.5 定稿；2.6.6、2.6.7 等作者发 PDF。
+
+## 12-04 深夜：读回 `s26f2`；「federation」换词；落实稿 `s26f3` 已发
+
+- **`s26f2` 读回**：F1 标「要改」，批注：「把 federation 这个词换掉，除非你能给我找到证据有人这样使用过」。我没有证据 → 换掉：2.6.2「represent the federation」→「represent all clients」；2.6.3「the same federation」→「the same set of benign clients」。第 2 章现在没有「federation」一词。`03_adversary.tex` 第 70 行旧文字还有「heterogeneous federations」，第 3 章重写时再换。编译 0 错误 / 4 个未定义引用（基线）。
+- **落实稿 `s26f3`**（A、F1、F2，两处单词替换）：https://claude.ai/artifact/D5oLzcVcHQmjGnJSu3hUYm（slug `61d9332f-8082-4840-938c-6ee5f111389e`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s26f3.py`。读回：`block == "s26f3"`，文档 id `s26f3-A`、`-F1`、`-F2`。
+- 写作规则（本轮两次教训）：不用没有出处的一般性断言，也不用没有出处的名词用法（如「federation」当客户端集合用）；用 clients / population 等已有词。
+- 下一步：读回 `s26f3` → 2.6.1–2.6.5 定稿；2.6.6、2.6.7 等作者发 PDF。
