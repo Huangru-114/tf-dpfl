@@ -293,3 +293,11 @@
 - 三处【作者】只给草稿（写进 tex 时加红框）：1.1 ¶3 的真实场景例子、1.3 的受益方、1.6 的伦理立场与 GPU 小时；1.7 生成式 AI 一字未写。1.2 的检索日期留空。
 - 卡 1.4、1.8 按规则加了 `nolint`：1.4 的 RQ1./RQ2. 编号被当成句子，1.8 中文天然紧凑（0.26 倍），译文完整。
 - 问题：Q1 三处【作者】怎么处理；Q2 1.2「没有找到」的写法；Q3 1.1 要不要示意图。
+
+## 第 1 章落实（2026-12-04 夜）
+- 读回：`s1a1` 16 条记录全有状态（卡全 ✔；Q1 = draft、Q2 = search、Q3 = later）；`o1a2` 全 ✔（Q1 = sentence、Q2 = six）。
+- 作者批注：1.1c 给了例子（Gupta 等 2021，IEEE CIC，pp. 16–25，doi 10.1109/CIC52973.2021.00013；键 `gupta2021hierarchical`）；1.2 日期「2026 年 12 月」；1.6 两处占位「去掉吧」；1.7 给了声明（对话式 AI 参与：提纲与段落结构建议、对照仓库与原文事实核对、实验代码库构建）。
+- **tex 已写**：`01_introduction.tex`（1.1–1.8；删模板占位 `ioannidis_coherent_1991` 与孤 `\gls{IoT}`）；`main.bib` 加 Gupta 条目（来自作者给的信息，**未读原文**，条目内有注释）；标签 `sec:background / problem / goals / rqs / method-scope / ethics / genai / outline`。编译 errors=0、undefined_refs 4 → 3（剩 `app:inconclusive`、`app:retraining`、`sec:adaptive`）、undefined_citations 6（都是 2.9 的 `TODO-` 占位）；`pytest tests/test_thesis*.py` 46 passed / 1 skipped（中途 `drafts/ch1-draft.md` 缺「---」分隔线让守卫红过，已修）。
+- 落实稿 `s1f1`：https://claude.ai/artifact/BzYskkhR2QgsyofyVv3ivr（slug `59046cda-1aa7-4a92-9ffc-00b985a74817`；卡 A、F1–F8 + Q1），与审议稿不同的 5 处：F2 例子、F3 日期、F4 红框、F6 删占位、F7 声明（英文是 Claude 译的；Claude 提醒作者清单未含「起草英文段落与逐句中文翻译」）。F7、F5、F8 加了 `nolint`（中文 0.27 倍 / 编号被当成句子）。
+- 待作者：F4 红框（1.3 受益方与合作机构）；Q1。
+- 连带待办：第 4 章 4.1 与图 4.1 的「Answers RQ」可加指向 `sec:rqs`；第 6 章仍有 Hypothesis 1/2/3 与「pending execution」；2.9 的研究空白与假设节还没写（1.4、1.8 已指向它）；GDPR / CCPA 两条 bib 要对官方文本。

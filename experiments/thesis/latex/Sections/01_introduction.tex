@@ -1,5 +1,72 @@
 \chapter{Introduction}
 \label{chapter:intro}
 
-\gls{IoT}
-\cite{ioannidis_coherent_1991}
+This chapter introduces the problem that this thesis addresses. \Cref{sec:background} gives the background, and \cref{sec:problem} states the problem. \Cref{sec:goals} gives the purpose and the goals, and \cref{sec:rqs} states the research questions. \Cref{sec:method-scope} describes the research method and the limits of the study. \Cref{sec:ethics} discusses ethics and sustainability, and \cref{sec:genai} reports the use of generative AI. \Cref{sec:outline} outlines the rest of the thesis.
+
+\section{Background and Motivation}
+\label{sec:background}
+
+Many valuable datasets cannot be collected on one server. They sit on phones, \gls{IoT} devices, and the systems of hospitals and banks, and they hold sensitive information. Data protection laws, such as the \gls{GDPR} of the European Union and the \gls{CCPA}, restrict how such data may be moved and used~\cite{GDPR2016,CCPA2018}. Uploading raw data over wide-area networks is also costly, and many organizations cannot hand their data to a third party. \gls{FL} addresses these obstacles~\cite{mcmahan2017communication}. Each participant trains a model on its own data and shares only model updates, so the raw data never leave the participant.
+
+The data of different participants are rarely drawn from the same distribution. A single global model then fits no participant well, and the participants with unusual data suffer most~\cite{kairouz2021advances}. \gls{PFL} responds to this by letting each participant keep a part of the model private and adapt it to its own data (\cref{subsec:pfl}).
+
+In many settings the participants are grouped. A hospital network, a regional authority, or a company may manage many devices or departments, aggregate their updates locally, and only then take part in training across institutions. This gives a three-tier structure of clients, edge servers, and a cloud server, known as hierarchical federated learning~\cite{liu2020client}. The cloud sees only the aggregated model of each institution and never the individual clients inside it. The boundary between institutions is therefore also a boundary of visibility. One example is the hierarchical architecture that Gupta et al.~\cite{gupta2021hierarchical} propose for anomaly detection with digital twins in smart healthcare.
+
+The server cannot see the training data, so it cannot check how an update was produced, and a malicious client can use this. In a backdoor attack, a client trains the model to output a label chosen by the attacker on inputs that carry a trigger, while the model behaves normally on clean inputs~\cite{gu2017badnets}. Studies found that personalized methods that keep part of the model private resist ordinary backdoor attacks better than methods that share the whole model~\cite{qin2023revisiting}. A recent attack, Bad-PFL, builds its trigger from natural features of the target class and passes this protection~\cite{fan2025bad}. How such an attack behaves when personalization meets a hierarchy is not known.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+Three observations frame the problem. First, personalization alone does not stop an optimized trigger such as that of Bad-PFL (\cref{sec:def-pfl}). Second, the defenses that were proposed for hierarchical \gls{FL} were evaluated against weak attacks, such as label flipping, sign flipping, and basic backdoors, and none of them was tested against an optimized trigger. The one defense that combines a hierarchy with personalization reports only accuracy (\cref{sec:rw}). Third, defenses that were designed for personalized \gls{FL} assume two tiers and do not use the edge layer, and the works that combine hierarchy with personalization use the edge as a tool for accuracy and not for security (\cref{sec:rw}). In our literature search in December 2026, we found no study that measures how an optimized backdoor spreads across institutions in a three-tier personalized system, or what an edge server can do about it.
+
+This thesis therefore asks how a backdoor spreads in such a system and where an edge server can act against it. The edge server is the first point at which the updates of one institution are combined, before the cloud merges them with those of other institutions.
+
+\section{Purpose and Goals}
+\label{sec:goals}
+
+The purpose of this thesis is to help institutions that run, or plan to run, three-tier personalized \gls{FL} to understand how a backdoor spreads between institutions, and to decide which defenses are worth placing on the edge server. \needsinput{Intended beneficiaries and partner organization, if any.}
+
+To reach this purpose, the thesis has three goals:
+\begin{enumerate}
+  \item To characterize how the Bad-PFL attack is implanted in, spreads across, and fades from a three-tier personalized system, and to express the result as a balance between what each cloud aggregation injects and what local training removes.
+  \item To measure what an edge server can observe about the backdoor, and to test whether the edge has a detection advantage over the cloud.
+  \item To design and compare edge-side defenses, and to state for each the conditions under which it works and what it costs in accuracy and computation.
+\end{enumerate}
+Together, the goals give a measurement of how an optimized backdoor spreads in a three-tier system, a test of what the edge can and cannot observe, and a comparison of edge-side defenses with their limits and costs. \Cref{chapter:conclusion} lists the contributions.
+
+\section{Research Questions}
+\label{sec:rqs}
+
+This thesis asks three research questions.
+\begin{description}
+  \item[RQ1] How is an optimized personalized backdoor implanted in, spread across, and lost from a three-tier client--edge--cloud personalized \gls{FL} system?
+  \item[RQ2] What can an edge server observe about the backdoor, and when can it intervene?
+  \item[RQ3] Which edge-side defenses limit the spread of the backdoor, under which conditions, and at what cost?
+\end{description}
+\Cref{chapter:preliminaries_and_related_work} ends with two hypotheses that follow from the research gap. \Cref{chapter:performance} tests them and answers the questions, and \cref{sec:rq-answers} summarizes the answers.
+
+\section{Research Method and Delimitations}
+\label{sec:method-scope}
+
+This thesis is a quantitative, experimental study, and it is driven by hypotheses. We start from a fixed attack and a fixed system and change one factor at a time, such as where the malicious clients sit, how much of the model stays at the edge, or which defense is used. Each comparison uses runs with the same random seed, and each conclusion states on how many of the three seeds it holds. The rules that decide whether a defense works were written down in advance (\cref{sec:research-approach}). We checked our implementation against the official Bad-PFL code (\cref{sec:alignment}). We do not give formal proofs.
+
+The work has three steps. We first measure the backdoor dynamics in a system without a defense. We then measure what an edge server can observe. Finally, we compare defenses in the same system (\cref{fig:research-process}).
+
+The study has limits. It uses one dataset (CIFAR-10), one network (ResNet-10), one personalization method (\gls{FedRep}), one main attack (Bad-PFL), and one topology of four edge servers with 25 clients each. The edge servers are assumed to be trusted, and the attackers do not adapt to the defenses. Weaker baseline attacks and an adaptive attacker are left to future work (\cref{sec:future-work}). We do not study inference attacks, untargeted attacks, communication compression, or real deployment delays. \Cref{sec:threats} discusses these limits and what they mean for the validity of the results.
+
+\section{Ethics and Sustainability}
+\label{sec:ethics}
+
+\textbf{Ethics.} This thesis describes how a published attack spreads in a system. It does not propose a new attack and does not release attack code. Two findings could help an attacker. The batch-normalization statistics that clients upload can in principle be forged, and keeping a part of the model at the edge may invite attacks that aim at that part. Neither needs new attack code, and both guide the design of defenses, so we report them. A second concern is fairness. A defense that filters out clients with unusual data excludes honest institutions from training (\cref{sec:edge-Side-defenses}), and the defenses that we favor do not exclude any participant.
+
+\textbf{Sustainability.} Training neural networks costs energy. Keeping a part of the model at the edge reduces the traffic to the cloud and adds no computation, whereas hardening the uploads before they are sent adds a large amount of computation at the edge (\cref{sec:edge-Side-defenses}).
+
+\section{Use of Generative AI}
+\label{sec:genai}
+
+During the writing of this thesis, a conversational generative AI tool was used for suggestions on the outline and the structure of paragraphs, for fact-checking against the repository and the original papers, and for building the experimental code base.
+
+\section{Thesis Outline}
+\label{sec:outline}
+
+This thesis has six chapters. \Cref{chapter:preliminaries_and_related_work} gives the background on federated, heterogeneous, personalized, and hierarchical learning, reviews backdoor attacks and defenses, and ends with the research gap and two hypotheses. \Cref{chapter:adversary} defines backdoor attacks and the metrics, and it presents the system model and the threat model. \Cref{chapter:methodology} describes the research approach, the defenses that we design, the experimental setup, the alignment with the official implementation, the data partitions, and the evaluation protocol. \Cref{chapter:performance} reports the results on the backdoor dynamics, on what the edge can observe, and on the edge-side defenses, and it compares the defenses. \Cref{chapter:conclusion} answers the research questions, discusses the limits of the study and future work, and returns to ethics and sustainability.
