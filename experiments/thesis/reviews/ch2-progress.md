@@ -298,3 +298,9 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 - 三处【作者】只给草稿（写进 tex 时加红框）：1.1 ¶3 的真实场景例子、1.3 的受益方、1.6 的伦理立场与 GPU 小时；1.7 生成式 AI 一字未写。1.2 的检索日期留空。
 - 卡 1.4、1.8 按规则加了 `nolint`：1.4 的 RQ1./RQ2. 编号被当成句子，1.8 中文天然紧凑（0.26 倍），译文完整。
 - 问题：Q1 三处【作者】怎么处理；Q2 1.2「没有找到」的写法；Q3 1.1 要不要示意图。
+
+## 2.9 / 2.10 读回与落实（2026-12-04 深夜）——**第 2 章文字全部写完**
+读回：`s210a1` 全部 ✔（A、I、P1–P4、T）；Q1 = add（2.9 ¶1 加 SHFL 一句）、Q2 = seven（表 7 行）、Q3 = date（写检索日期）。`s29c1` 全部 ✔（A、C1–C3、L2）；Q1 = never（不写「DARCS 那一类」，不再找那一篇）、Q2 = keep（¶6 保留「SHIELD 与 Al-Maslamani 也假设边缘可信」）。`s29f1` 在库里**没有任何状态**（作者没点；未改动的段落按 `s29a1` 的 ✔ 处理，文字相同；已在落实稿说明）。
+落实：tex 写入 2.10「Research Gap and Hypotheses」（`sec:research-gap`；表 2.6 对照表 7 行 `tab:position`、表 2.7 假设表 `tab:hypotheses`）、章导读重写 4 句、2.9 ¶1 加 SHFL 一句；`03_adversary.tex` 残留的半句 Research Gap 节删除；`main.bib` 加 SHFL（作者取自 arXiv 列表）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）；`pytest tests/test_thesis*.py` 通过。
+落实稿 `s210f1`：https://claude.ai/artifact/LPWmKvukVNW6njF6TRtnqS（slug `9d025721-2032-491f-91ff-1aad3d8d1645`；卡 F0–F7 + Q1，**作者未点**）；生成脚本 `reviews/pages/gen_s210f1.py`。
+第 2 章遗留：RoHFL 摘要（占位引用）；2.9 里 FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL 的待核；全章表格版面（表 2.3–2.7 都漂到章末）；**投稿前自己再查一次文献并改 2.10 的检索日期**。
