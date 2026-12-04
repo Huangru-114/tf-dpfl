@@ -467,19 +467,20 @@ It starts with defenses for hierarchical \gls{FL}, turns next to the work that b
 For each work, we state the attack that it was evaluated against, because this decides what its result says about an optimized trigger such as that of Bad-PFL.
 
 Defenses for hierarchical \gls{FL} are few, and most were evaluated against weak attacks.
-SHIELD~\cite{TODO-SHIELD2025} applies HDBSCAN recursively at each level.
+SHIELD~\cite{Siriwardhana2025SHIELD} applies HDBSCAN recursively at each level.
 Lower aggregators upload several cluster means instead of a single aggregate, and only the top level chooses among them.
 The method needs no reference data and does not assume a benign majority.
-It was evaluated on a three-level system with 250 clients and 25 networks, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
-RoHFL~\cite{TODO-RoHFL2023} and the cluster-based scheme of HaghighiFard and Coleri~\cite{TODO-DARCS2026} add reputation scores to norm and similarity checks in vehicular networks.
-Al-Maslamani et al.~\cite{TODO-AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning.
-FoggyTrust~\cite{TODO-FoggyTrust2026} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group.
-Rassou and Gonzalez report that the trust scores become unreliable when the clients of a group differ strongly from each other.
-The attacks in these studies range from label flipping and Gaussian noise to attacks designed against Krum and trimmed mean, and the backdoors are basic ones.
+It was evaluated on hierarchies with 250 clients in 25 user networks, and with 100 clients for CIFAR-10, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
+RoHFL~\cite{TODO-RoHFL2023} adds reputation scores to norm and similarity checks in vehicular networks.
+Al-Maslamani et al.~\cite{AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning, and they evaluated this on MNIST.
+FoggyTrust~\cite{Rassou2026FoggyTrust} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group, for groups of clients that it assumes to be alike.
+Rassou and Gonzalez note that the trust scores may become unreliable when the clients of a group differ strongly from each other.
+The attacks in these studies range from label flipping to attacks designed against Krum and trimmed mean, and the backdoors among them are basic ones.
 None of them evaluates an optimized trigger.
 
-Alqattan et al.~\cite{TODO-Alqattan2024} compare two-, three-, and four-layer hierarchies under label flipping, sign flipping, and backdoor attacks, and find the deepest hierarchy the most vulnerable.
-In their setup, a deeper hierarchy also performs more edge aggregations within the same number of cloud rounds, so the comparison mixes depth with the amount of training.
+Alqattan et al.~\cite{Alqattan2024Security} compare a flat system with three- and four-level hierarchies under label flipping, sign flipping, and a targeted label-flipping backdoor.
+Against the untargeted attacks the hierarchies were more robust than the flat system, but against the backdoor the four-level hierarchy was the most vulnerable, followed by the three-level one.
+In their setup, a deeper hierarchy also performs more rounds of edge aggregation within the same 20 cloud rounds, 40 for three levels and 120 for four, so the comparison mixes depth with the number of aggregation rounds.
 For this reason, we compare settings at equal effective rounds (\cref{sec:system-model}).
 
 FLVaccin~\cite{FLVaccin2026} builds on FedPer in a hierarchy with 100 clients and 25 aggregation nodes.
@@ -500,5 +501,6 @@ Two works bring personalization into hierarchical \gls{FL}.
 Both works treat the edge layer as an optimization tool and aim at accuracy under heterogeneity.
 Neither splits the parameters into a shared and a private part (Category~III in \cref{subsec:pfl}).
 
-A different line of work studies secure aggregation in edge-assisted hierarchical \gls{FL}, for example RaSA~\cite{RaSA2025}, and does not assume that the edge servers are trustworthy.
-We assume that they are (\cref{sec:threat-model}).
+A different line of work studies secure aggregation in hierarchical \gls{FL}, in which the edge servers are not trusted with the updates of the clients.
+HaghighiFard and Coleri~\cite{HaghighiFard2026SCHFL} use secret sharing and differential privacy so that the cluster heads of a vehicular network cannot read the local models, and RaSA~\cite{RaSA2025} also studies secure aggregation for edge-assisted hierarchical \gls{FL}.
+We assume instead that the edge servers are trustworthy, as SHIELD and Al-Maslamani et al. do (\cref{sec:threat-model}).
