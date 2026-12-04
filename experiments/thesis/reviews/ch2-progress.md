@@ -262,6 +262,14 @@
 页面 https://claude.ai/artifact/DHPU4TCZUHu2pFfgwiFyn8（slug `637768e4-a9cf-4292-847c-7993d0761a59`）：卡 A、I、P1–P6 + Q1–Q3，**作者未审**。
 **限制**：本会话没有读过 2.9 涉及的任何论文原文；细节来自作者审过的文字、`LITERATURE.md` 旧记录与摘要，逐条标了 [待核]。Q1 = 没读过原文的怎么办（倾向：先落实、PDF 后补核）；Q2 = FoggyTrust 放哪；Q3 = 4.3.2 何时压缩。bib 缺 SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan 条目（正文用 TODO- 占位）。tex 未改。
 
+## `o3a1` 与 `o1a1`：第 3 章 3.1 与第 1 章的审读页（2026-12-04 夜，新会话）
+- 先把本地分支快进到远端（落后 23 个提交），再读交接。**tex 未改。**
+- `o3a1`（第 3 章；slug `99bd2603-982e-4f8c-8b59-acb55dfcfb8d`，https://claude.ai/artifact/Kz6Hbhe2zzi57yhdyGGpje）：卡 A、I（章导读）、P1–P5（3.1 的五段**英文拟写稿** + 中文全译）、H（3.2 / 3.3 的改号与杂项清单）+ Q1–Q3（α → ρ；持久性阈值符号；章标题）。生成脚本 `reviews/pages/gen_o3a1.py`。
+  要点：持久性旧定义（「仍高于 τ 的通信轮数」）与 `harness/durability.py` 的实际口径不一致（零点 = 最后投毒云轮末尾，单位有效轮，取第一个低于 τ 的云轮末评估点）→ 新稿按实际口径写；「τ = 0.5 由 Neurotoxin 提出」无出处，不写；SoK 与 Neurotoxin 我都没读过原文。
+- `o1a1`（第 1 章提纲；slug `a2ae062e-2929-4924-83b1-af46c99f0538`，https://claude.ai/artifact/M68MY1gnmky1kCyGbKcdt3）：卡 A、1.1–1.10 + Q1–Q3（是否单列贡献；6 章还是 7 章；伦理写第 1 章还是只留第 6 章）。生成脚本 `reviews/pages/gen_o1a1.py`。
+  要点：第 6 章还写着 Hypothesis 1/2/3，而第 2 章只剩 H1、H2；GPU 小时三处来源口径不同，需重算；`sec:ethics`、`sec:adaptive` 仍未定义。
+- 读回：`db_query`，collection `review`，`where: [{field:"block", op:"==", value:"o3a1"}]`（或 `o1a1`）；每张卡都要有状态。
+
 ## `s29a1` 读回与落实（2026-12-04 深夜）
 读回：卡 A、I、P1–P6 全部 ✔；Q1 = (a) 先落实、PDF 之后补核（备注「给我出个名单」）；Q2 = both（¶1 加 FoggyTrust 两句，2.10 再引用）；Q3 = later（4.3.2 暂不动）。
 落实：tex 写入 `02_preliminaries_and_rw.tex` 的 2.9「Related Work」（`sec:rw` 保留，4.3.2 的引用仍指向它；旧稿里与 2.1–2.4 重复的通用综述删除，Hier-pFedMe / PHE-FL 压缩并入 ¶5；章导读第 7 行的 `sec:rw` 句未动，章导读最后写）。印刷页 28–29；节号：系统模型 3.3、威胁模型 3.4、检测式对照 4.3.4。编译 0 错误、4 个未定义引用（基线）、**6 个未定义文献（TODO- 占位键：SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan、FoggyTrust）**；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
@@ -273,3 +281,8 @@
 第 2 章只剩这两处。页面 https://claude.ai/artifact/HQzq8ZhTME93ypryF7qMXt（slug `84ebf6d3-f4d5-4963-876f-a3acb56189ef`，块号 `s210a1`）：卡 A、P1（三点观察）、T（对照表 7 行）、P2（新颖性表述）、P3（措辞底线）、P4（H1、H2 与假设表）、I（章导读）+ Q1（SHFL 要不要进 2.9）/ Q2（表几行）/ Q3（新颖性写到什么程度），**作者未审**。生成脚本 `reviews/pages/gen_s210a1.py`。
 要点：草稿 3.11 末句「没有找到把边缘层当作防御作用位置的工作」与 2.9（SHIELD、FoggyTrust）矛盾，已改成「中间层防御有，但没为个性化设计、没用优化型触发器检验」；同时删「没有让边缘对离开机构的东西采取行动」半句。12-04 重新网页检索 3 次（只读摘要）：没找到同时占「分层、个性化、优化型触发器」的工作；新见 SHFL（未写进 2.9）、Sensors 2023 边缘—云协同防御、BDpFL（arXiv 已撤稿，不引）。
 **tex 未改**。作者审过后：写入 2.10（标签 `sec:research-gap` 保留；`03_adversary.tex` 里残留的半句「Research Gap」节删除，其标签由 2.10 接管，第 3 章导读第 4 行的引用自动有效）、重写章导读（`02` 第 3–8 行）、编译、出落实稿、按 Q1 补 SHFL 的 bib。
+
+## `o1a2`：第 1 章提纲第 2 版（2026-12-04 夜）
+作者上传四篇参考论文的第 1 章（LLM-网络安全、Hexu、Hugo、Zainab；**不入库**，只在会话沙箱）。逐篇读完后对照第 1 版：小节顺序大体对；不同处 = 单列「贡献」（四篇都没有）、生成式 AI（只有 1 篇有，STYLE.md 的「四篇都有」是错的）、伦理放得太靠后且写得太长、研究方法与范围可合并、SDG（四篇都没提）。
+同一个页面链接（slug `a2ae062e-2929-4924-83b1-af46c99f0538`）已换成第 2 版，块号 `o1a2`（第 1 版 `o1a1` 作者没点过，作废）；生成脚本 `reviews/pages/gen_o1a2.py`。9 张提纲卡 + 对照表 + Q1（贡献不单列？）+ Q2（6 还是 7 章）。`STYLE.md` 第一节已更正。
+`o3a1` 作者已点 A、I 两张，其余未点。
