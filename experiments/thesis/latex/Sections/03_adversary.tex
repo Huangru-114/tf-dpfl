@@ -1,7 +1,7 @@
 \chapter{Adversarial Model--Backdoor Attack in \gls{FL}}
 \label{chapter:adversary}
 
-This chapter establishes the security settings adopted in the remainder of this thesis. \Cref{sec:attack-surface} defines the categories of attacks under consideration. \Cref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \Cref{sec:attack-baselines} and \cref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \Cref{sec: NONIIDBAck} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \Cref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \cref{sec:threat-model} and \cref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
+This chapter establishes the security settings adopted in the remainder of this thesis. \Cref{sec:attack-surface} defines the categories of attacks under consideration. \Cref{sec:backdoor-formal} provides a formal description of backdoor attacks and the evaluation metrics. \Cref{sec:attack-baselines} and \cref{sec:defence-landscape} review representative attacks and defenses, respectively; the latter is organized not by mechanism but by the statistical assumptions upon which each defense relies—this framework enables subsequent arguments. \Cref{sec:hetero-defense} demonstrates that data heterogeneity and hierarchical aggregation—two structural characteristics of the systems studied in this paper—cause most of these assumptions to fail. \Cref{sec:def-pfl} examines the claim that "personalization constitutes an implicit defense," while \cref{sec:threat-model} and \cref{sec:research-gap} integrate the attacker model adopted in this paper and elucidate the resulting research gaps.
 
 \section{Backdoor Attacks: Formalization and Metrics}
 \label{sec:backdoor-formal}
@@ -51,28 +51,6 @@ The fourth stage is backdoor activation during inference, meaning that for $x' =
 \mathrm{FPR}=|\mathcal{F}\cap\mathcal{B}|/|\mathcal{B}| .   
 \end{equation}
 It is important to emphasize the dual significance of the \gls{FPR}. It is not only a matter of detection accuracy but also a fairness issue. When the defense mistakenly filters out a client that is entirely honest but has a unique data distribution, that client is effectively excluded from the training process, resulting in a model that is less accurate for underrepresented groups \cite{kairouz2021advances}. This issue is particularly pronounced in heterogeneous federated scenarios, where uniqueness in distribution is precisely the norm for benign clients. Consequently, this paper treats \gls{FPR} as a primary evaluation metric rather than a secondary one.
-
-\section{Impacts of Heterogeneity and Hierarchy Architecture on Backdoor Defenses}
-\label{sec: NONIIDBAck}
-
-Each defense in \cref{sec:defence-landscape} is based on the claim that benign updates perform well as a group under some metric. Data heterogeneity fundamentally undermines this claim, and it does so through four different mechanisms.
-
-\textbf{Loss of separability.} 
-
-Under \gls{IID} data, benign updates form tight clusters, and any deviation is informative. As local distribution differences increase, the dispersion of benign groups also increases, until the distance from a malicious update to the benign centroid is no longer greater than the distance between two benign updates. Detection is a hypothesis test, and the two distributions start to overlap: at a fixed \gls{TPR}, \gls{FPR} rises, and no threshold choice can restore separability because the information is no longer present in the statistics. Empirical studies confirm that the robustness of federated learning under attacks strongly depends on the degree of heterogeneity \cite{zawad2021curse}.
-
-\textbf{Contradictory prescriptions.} 
-
-As discussed in \cref{subsec:similarity}, distance-based and similarity-based defenses require opposite properties of the benign group. Heterogeneity determines which approach is closer to the truth, and both extremes favor the attacker. When benign data is nearly homogeneous, benign updates look alike, and \gls{FoolsGold} will penalize them; when benign data is highly heterogeneous, benign updates are dispersed, and \gls{Krum} will discard them. There’s no regime where both families hold simultaneously, which explains why composite defenses like \gls{FLAME}  combine multiple statistics—and why attackers like those against \gls{CerP}, who regularize across all statistics, are so effective.
-
-\textbf{Heterogeneity as camouflage.} 
-
-Attackers don’t just have to tolerate heterogeneity; it can be hidden within it. In heterogeneous federations, poisoned updates are just one of many anomalous updates, whose anomaly scores are bounded by the most eccentric honest participant. Edge-case backdoors \cite{wang2020attack} reinforce this as a design principle by selecting targets in the tails of the distribution, where benign data—and thus opposition in benign gradients—is scarce.
-
-\textbf{Fairness. } 
-
-False positives caused by heterogeneity are not random distributions. They fall on clients whose data is least like the majority, usually representing minority groups or operating conditions with exceptions. Therefore, improving the defense against \gls{FPR} under heterogeneity is not only less accurate but also has discriminatory errors, silently replicating the exclusion behaviors it performs at the federal level into the model \cite{kairouz2021advances}. This is why \cref{subsec:metrics} elevates \gls{FPR} to the main indicator, and also explains why this article reports its distribution rather than just its mean. In summary, these four mechanisms mean that if the heterogeneity of the underlying divisions is not specified, the performance of reporting defenses is informative. Therefore, the evaluation protocol in this paper explicitly treats heterogeneity as an experimental factor rather than fixing it.
-
 
 \section{Implicit Defense and Break of \gls{PFL}}
 \label{sec:def-pfl}

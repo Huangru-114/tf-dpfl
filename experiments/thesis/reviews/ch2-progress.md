@@ -232,3 +232,10 @@
 - 核对：5.3 的「被错误过滤的良性客户端」是**图**（`05_evaluation.tex` 第 705–709 行，图注写明经验分布），不是表；第 3 章指标节没有「报告为分布」一句。
 - 外部引用仅 CCS、Zawad、Edge-case、Kairouz；Zawad / Kairouz 只到摘要级（Q1）。
 - 待用户勾选后：读回 `{"block":"s27a1"}` → 改 tex（新 2.7 节，旧稿删除，`sec: NONIIDBAck` 引用同步，02 第 ~105 行）→ 编译 → 落实稿。
+
+## 2.7 落实 + 2.8 审读稿（2026-12-04）
+- `s27a1` 读回：P1–P5 全 ✔；Q1 = abstract（据摘要，补 Zawad「攻击效率降低」一半）、Q2 = soften（2.6 两处承诺改成「检验是否仍成立」）、Q3 = cut（分层一段删「边缘上传少」半句）。
+- tex 已写：`02_preliminaries_and_rw.tex` 新 `\section{Heterogeneity and Hierarchy Under the Defense Assumptions}`（`sec:hetero-defense`，现编号 2.7，原 Related Work 顺延 2.8）；小标题用 `\textbf`；03 旧 `sec: NONIIDBAck` 节已删；02 第 105 行与 03 引言的引用同步。编译 errors=0 / undefined_refs=4 / undefined_citations=0；test_thesis* 46 passed。
+- 页面 `s27b1`（slug `e11d3451-e8d0-41d6-84e8-aa7a2abdecd5`）：F1–F2 = 落实稿，B1–B4 + Q1–Q3 = 2.8 审读稿；生成脚本 `reviews/pages/gen_s27b1.py`。
+- 更正：Qin 等摘要核到「4 种攻击 × 6 种 pFL 方法、FEMNIST + CIFAR-10、600 次实验」，此前「没有证据」的说法错误；「ASR 低于 30%」仍无出处。Qin 等原文、Bad-PFL 原 PDF 本会话读不到（容器连不上 arxiv）；Bad-PFL 数字取自 `defense/edge-native/LITERATURE.md` 2.1。
+- `s266f1`-F1 在库里仍是旧批注（「…」），页面当时已用完整段重发，等用户重勾。
