@@ -1,3 +1,5 @@
+> **最新（12-04 夜）**：第 1 章文字审议稿 `s1a1` 已发（https://claude.ai/artifact/BHAkb7RTrBYUKdZ5tmnXJC，slug `533d4be7-e46a-4f03-a391-b93690b8f9c5`，英文稿 `drafts/ch1-draft.md`），等作者审；通过后写进 `01_introduction.tex`（删模板占位引用与 `\gls{IoT}` 孤行，三处【作者】加红框，补 `sec:ethics` / `sec:rqs` 标签）。第 1 章提纲页 `o1a2` 与第 3 章 `o3a1` 仍待作者点。
+
 # 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章只剩 2.10 + 章导读，审读稿 `s210a1` 已发（作者未审）；2.9 落实稿 `s29f1` 等作者点 ✔**
 
 > `s210a1`（slug `84ebf6d3-f4d5-4963-876f-a3acb56189ef`）与 `s29f1`（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`）都要读回、核对每张卡有状态。2.10 审过后的写入步骤见 `reviews/ch2-progress.md` 末节。第 2 章写完后：全章版面（表漂移）与 2.9 的 [待核] 文献（`reviews/ch2-s29-literature-todo.md`）；然后第 3 章。
