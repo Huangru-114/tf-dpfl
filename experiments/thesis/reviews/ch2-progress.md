@@ -261,3 +261,11 @@
 ## `s29a1`：2.9 分层与个性化设定下的防御 英文初稿（2026-12-04 深夜）
 页面 https://claude.ai/artifact/DHPU4TCZUHu2pFfgwiFyn8（slug `637768e4-a9cf-4292-847c-7993d0761a59`）：卡 A、I、P1–P6 + Q1–Q3，**作者未审**。
 **限制**：本会话没有读过 2.9 涉及的任何论文原文；细节来自作者审过的文字、`LITERATURE.md` 旧记录与摘要，逐条标了 [待核]。Q1 = 没读过原文的怎么办（倾向：先落实、PDF 后补核）；Q2 = FoggyTrust 放哪；Q3 = 4.3.2 何时压缩。bib 缺 SHIELD、RoHFL、DARCS、Al-Maslamani、Alqattan 条目（正文用 TODO- 占位）。tex 未改。
+
+## `o3a1` 与 `o1a1`：第 3 章 3.1 与第 1 章的审读页（2026-12-04 夜，新会话）
+- 先把本地分支快进到远端（落后 23 个提交），再读交接。**tex 未改。**
+- `o3a1`（第 3 章；slug `99bd2603-982e-4f8c-8b59-acb55dfcfb8d`，https://claude.ai/artifact/Kz6Hbhe2zzi57yhdyGGpje）：卡 A、I（章导读）、P1–P5（3.1 的五段**英文拟写稿** + 中文全译）、H（3.2 / 3.3 的改号与杂项清单）+ Q1–Q3（α → ρ；持久性阈值符号；章标题）。生成脚本 `reviews/pages/gen_o3a1.py`。
+  要点：持久性旧定义（「仍高于 τ 的通信轮数」）与 `harness/durability.py` 的实际口径不一致（零点 = 最后投毒云轮末尾，单位有效轮，取第一个低于 τ 的云轮末评估点）→ 新稿按实际口径写；「τ = 0.5 由 Neurotoxin 提出」无出处，不写；SoK 与 Neurotoxin 我都没读过原文。
+- `o1a1`（第 1 章提纲；slug `a2ae062e-2929-4924-83b1-af46c99f0538`，https://claude.ai/artifact/M68MY1gnmky1kCyGbKcdt3）：卡 A、1.1–1.10 + Q1–Q3（是否单列贡献；6 章还是 7 章；伦理写第 1 章还是只留第 6 章）。生成脚本 `reviews/pages/gen_o1a1.py`。
+  要点：第 6 章还写着 Hypothesis 1/2/3，而第 2 章只剩 H1、H2；GPU 小时三处来源口径不同，需重算；`sec:ethics`、`sec:adaptive` 仍未定义。
+- 读回：`db_query`，collection `review`，`where: [{field:"block", op:"==", value:"o3a1"}]`（或 `o1a1`）；每张卡都要有状态。
