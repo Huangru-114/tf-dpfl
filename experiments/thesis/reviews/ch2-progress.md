@@ -196,3 +196,11 @@
 - **两个文件传错**：`PGD.pdf` 实为 Ilyas 等 2019（黑盒攻击），不是 Madry 2018；`BNGuard.pdf` 实为硬件容错的 BN-Guard（Qian 等，ICIC 2026），不是联邦学习的 BNGuard（Xu 等，arXiv:2509.13219）。
 - 提纲「触发器可看作朝目标类的定向扰动」按 Neural Cleanse §II 需加限定（后门通用且需注入模型，对抗样本针对单图）。
 - 仍需：Madry 2018、BNGuard（Xu 等）、Ioffe & Szegedy、Hsieh 等、CCS；B 类按需。
+
+## 12-04 深夜：第 2 批 PDF 已读（5 个文件，全部对）
+
+- Hsieh 等 2020、Ioffe & Szegedy 2015、CCS、BNGuard（MobiHoc 2025 版）、Madry 等 2018 都是对的；第 1 批传错的两个已被替换。详见 `ch2-reading-list-2.6.6-2.6.7.md` 末节。
+- 要点：BNGuard 与 CCS 都不是触发器型后门的检测，评估设定不同（BNGuard 非个性化 + OOD 毒样本；CCS 个性化 + 对抗训练 + 全部 BN 层 + HDBSCAN）；Hsieh 的「BN 在非 IID 下出问题」是标签偏斜下的精度问题，与后门无关，不能写成联邦学习里的后门结论。
+- CCS 引言有一句与 2.6.3 的「良性更新紧凑」预设直接对应（可作后文「异质性决定前提」一节的出处）。
+- bib 待改：`cui2026ccs` 作者补全名；`xu2025bnguard` 改 MobiHoc 2025；另补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse。
+- 下一步：写 2.6.6 / 2.6.7 审读稿（B 类 I-BAU、Weng 等可选发；不发则标明摘要级）。
