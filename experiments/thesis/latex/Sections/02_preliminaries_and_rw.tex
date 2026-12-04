@@ -1,11 +1,10 @@
 \chapter{Preliminaries and Related Work}
 \label{chapter:preliminaries_and_related_work}
 
-This chapter provides the technical foundation and key concepts required for the reader of this thesis. Section \ref{sec:fl} introduces the basic paradigm and core concept of \gls{FL}. \Cref{sec:Hetro} discusses statistical heterogeneity and its impact on the \gls{FL} system, \cref{subsec:pfl} covers \gls{FL} algorithms optimized for heterogeneity  and \gls{PFL}, with the third type of personalization method being the model basis for this work; \cref{sec:hier} introduces the three-tier client--edge--cloud
-architecture and argues that the edge layer carries statistical, and not merely
-communication-related, significance.
-Section \ref{sec:rw} is a short review of existing related research within the scope of this thesis work, to identify the gaps and motivation for our approach.
-This chapter only describes the system under normal operation, while adversary models and related attack-defense work are left for \cref{chapter:adversary}.
+This chapter gives the background of the thesis and reviews the work on which it builds.
+\Cref{sec:fl} to \cref{sec:backdoor-attacks} introduce federated learning, data heterogeneity, personalization, the hierarchical architecture, and backdoor attacks.
+\Cref{sec:defence-landscape} to \cref{sec:rw} review the defenses and argue that heterogeneity and hierarchy weaken their assumptions, ask whether personalization defends by itself, and survey the related work.
+\Cref{sec:research-gap} states the research gap and the two hypotheses that the experiments test.
 
 \section{Federated Learning}
 \label{sec:fl}
@@ -467,19 +466,21 @@ It starts with defenses for hierarchical \gls{FL}, turns next to the work that b
 For each work, we state the attack that it was evaluated against, because this decides what its result says about an optimized trigger such as that of Bad-PFL.
 
 Defenses for hierarchical \gls{FL} are few, and most were evaluated against weak attacks.
-SHIELD~\cite{TODO-SHIELD2025} applies HDBSCAN recursively at each level.
+SHIELD~\cite{Siriwardhana2025SHIELD} applies HDBSCAN recursively at each level.
 Lower aggregators upload several cluster means instead of a single aggregate, and only the top level chooses among them.
 The method needs no reference data and does not assume a benign majority.
-It was evaluated on a three-level system with 250 clients and 25 networks, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
-RoHFL~\cite{TODO-RoHFL2023} and the cluster-based scheme of HaghighiFard and Coleri~\cite{TODO-DARCS2026} add reputation scores to norm and similarity checks in vehicular networks.
-Al-Maslamani et al.~\cite{TODO-AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning.
-FoggyTrust~\cite{TODO-FoggyTrust2026} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group.
-Rassou and Gonzalez report that the trust scores become unreliable when the clients of a group differ strongly from each other.
-The attacks in these studies range from label flipping and Gaussian noise to attacks designed against Krum and trimmed mean, and the backdoors are basic ones.
+It was evaluated on hierarchies with 250 clients in 25 user networks, and with 100 clients for CIFAR-10, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
+RoHFL~\cite{TODO-RoHFL2023} adds reputation scores to norm and similarity checks in vehicular networks.
+Al-Maslamani et al.~\cite{AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning, and they evaluated this on MNIST.
+SHFL~\cite{Tavallaie2024SHFL} selects clients at the edge level and aggregates at the cloud with a method based on convex optimization.
+FoggyTrust~\cite{Rassou2026FoggyTrust} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group, for groups of clients that it assumes to be alike.
+Rassou and Gonzalez note that the trust scores may become unreliable when the clients of a group differ strongly from each other.
+The attacks in these studies range from label flipping to attacks designed against Krum and trimmed mean, and the backdoors among them are basic ones.
 None of them evaluates an optimized trigger.
 
-Alqattan et al.~\cite{TODO-Alqattan2024} compare two-, three-, and four-layer hierarchies under label flipping, sign flipping, and backdoor attacks, and find the deepest hierarchy the most vulnerable.
-In their setup, a deeper hierarchy also performs more edge aggregations within the same number of cloud rounds, so the comparison mixes depth with the amount of training.
+Alqattan et al.~\cite{Alqattan2024Security} compare a flat system with three- and four-level hierarchies under label flipping, sign flipping, and a targeted label-flipping backdoor.
+Against the untargeted attacks the hierarchies were more robust than the flat system, but against the backdoor the four-level hierarchy was the most vulnerable, followed by the three-level one.
+In their setup, a deeper hierarchy also performs more rounds of edge aggregation within the same 20 cloud rounds, 40 for three levels and 120 for four, so the comparison mixes depth with the number of aggregation rounds.
 For this reason, we compare settings at equal effective rounds (\cref{sec:system-model}).
 
 FLVaccin~\cite{FLVaccin2026} builds on FedPer in a hierarchy with 100 clients and 25 aggregation nodes.
@@ -500,5 +501,68 @@ Two works bring personalization into hierarchical \gls{FL}.
 Both works treat the edge layer as an optimization tool and aim at accuracy under heterogeneity.
 Neither splits the parameters into a shared and a private part (Category~III in \cref{subsec:pfl}).
 
-A different line of work studies secure aggregation in edge-assisted hierarchical \gls{FL}, for example RaSA~\cite{RaSA2025}, and does not assume that the edge servers are trustworthy.
-We assume that they are (\cref{sec:threat-model}).
+A different line of work studies secure aggregation in hierarchical \gls{FL}, in which the edge servers are not trusted with the updates of the clients.
+HaghighiFard and Coleri~\cite{HaghighiFard2026SCHFL} use secret sharing and differential privacy so that the cluster heads of a vehicular network cannot read the local models, and RaSA~\cite{RaSA2025} also studies secure aggregation for edge-assisted hierarchical \gls{FL}.
+We assume instead that the edge servers are trustworthy, as SHIELD and Al-Maslamani et al. do (\cref{sec:threat-model}).
+
+\section{Research Gap and Hypotheses}
+\label{sec:research-gap}
+
+Three observations from this chapter define the gap.
+First, personalization alone is not a structural defense, because Bad-PFL passes through it (\cref{sec:def-pfl}).
+Second, the assumptions behind the defenses of \cref{sec:defence-landscape} weaken under heterogeneity and under hierarchy (\cref{sec:hetero-defense}).
+Third, work on hierarchical \gls{FL} has evaluated defenses against weak or untargeted attacks, and the one defense that combines hierarchy and personalization reports accuracy only (\cref{sec:rw}).
+Defenses at the intermediate level do exist, as SHIELD and FoggyTrust show, but none was built for personalized models, and none was tested against an optimized personalized trigger.
+The edge layer, for its part, has so far served to save communication or to raise accuracy (\cref{sec:edge-statistical}).
+\Cref{tab:position} places the closest studies on four dimensions.
+
+\begin{table}[t]
+\centering
+\caption{Position of this thesis relative to the closest studies.}
+\label{tab:position}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}cc>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Study} & \textbf{Hierarchy} & \textbf{Personalized} & \textbf{Attack in the evaluation} & \textbf{Where the defense acts} \\
+\midrule
+Qin et al. (Simple-Tuning) & no & yes & four fixed-trigger black-box attacks & client \\
+Cui et al. (CCS) & no & yes & optimized triggers, including Bad-PFL & client and server \\
+SHIELD & yes & no & label flipping, untargeted attacks, a basic backdoor & aggregators at every level \\
+FoggyTrust & yes & no & label flipping, attacks against Krum and trimmed mean, scaling & each aggregation node below the root \\
+FLVaccin & yes & yes & a fixed 3 by 3 patch, mixed untargeted attacks & root and lower aggregators \\
+Hier-pFedMe, PHE-FL & yes & yes & none (no defense) & none \\
+This thesis & yes & yes & Bad-PFL & edge server \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+To our knowledge, no study evaluates a defense in a hierarchical personalized system against an optimized personalized trigger.
+This thesis studies this combination.
+Our last search for such work was in early December 2026.
+
+Each ingredient of our approach has a precedent, and we claim only the combination.
+Edge-level personalization exists, but only for accuracy (Hier-pFedMe and PHE-FL).
+Detection from the statistics of the batch-normalization layers exists in flat settings (CCS and BNGuard).
+A clean reference at an intermediate node exists in FoggyTrust, a preprint in which the accuracy on CIFAR-10 stays near 0.55 and whose trust scores rely on the clients of a group being similar.
+What this thesis adds is a test of what these ingredients achieve together against Bad-PFL in a personalized three-tier system, including the cases in which they fail.
+
+Two hypotheses guide the experiments.
+Hypothesis~1 states that clients under one edge are more alike than clients drawn from the whole population (\cref{eq:edge-homogeneity}), and that a detector at the edge therefore separates malicious from honest updates better than a detector in the cloud.
+Hypothesis~2 states that an attack that begins late in training is harder to implant, because a converged model is more stable.
+\Cref{tab:hypotheses} gives the origin of each hypothesis and the section in which it is tested.
+
+\begin{table}[t]
+\centering
+\caption{The two hypotheses.}
+\label{tab:hypotheses}
+\small
+\begin{tabularx}{\linewidth}{XXX}
+\toprule
+\textbf{Hypothesis} & \textbf{Logical source} & \textbf{Tested in} \\
+\midrule
+H1: a detector at the edge is stronger than one in the cloud, because clients under one edge are more alike & \cref{sec:edge-statistical} & \cref{sec:data-partition} (the premise), \cref{sec:observability} (the detection) \\
+H2: an attack that begins late in training is harder to implant & a converged model is more stable & \cref{sec:implantation} \\
+\bottomrule
+\end{tabularx}
+\end{table}

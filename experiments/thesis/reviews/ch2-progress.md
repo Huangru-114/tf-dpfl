@@ -287,6 +287,11 @@
 同一个页面链接（slug `a2ae062e-2929-4924-83b1-af46c99f0538`）已换成第 2 版，块号 `o1a2`（第 1 版 `o1a1` 作者没点过，作废）；生成脚本 `reviews/pages/gen_o1a2.py`。9 张提纲卡 + 对照表 + Q1（贡献不单列？）+ Q2（6 还是 7 章）。`STYLE.md` 第一节已更正。
 `o3a1` 作者已点 A、I 两张，其余未点。
 
+## `s29c1`：用作者发来的摘要核对 2.9（2026-12-04 深夜）
+作者发来五篇摘要（SHIELD、SCHFL 101055、Al-Maslamani、Alqattan 2024、FoggyTrust）。结果：Alqattan 描述漏了「非定向攻击下分层更稳健」且把平面系统当成两层分层 → 已改，「混杂」一句被证实（20 云轮；三层 40 / 四层 120 次边缘聚合）；SHIELD 规模写错（250 客户端 / 25 网络是四层；CIFAR-10 用 100 客户端三层）→ 已改；**101055 是秘密共享 + 差分隐私的安全聚合，不是投毒防御**，旧记录的「DARCS：信誉分 + 余弦 + 高斯噪声」对不上（很可能是另一篇）→ 已从 ¶1 撤掉，该文移入 ¶6；FoggyTrust、Al-Maslamani 基本证实；SHIELD 与 Al-Maslamani 明说假设中间聚合器诚实 → 新增到 ¶6 作为「边缘可信」假设的先例（待作者确认）。
+tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 5 条（作者首字母 / 页码标在 `% TO VERIFY` 注释）。编译 0 错误、4 个未定义引用、1 个未定义文献（`TODO-RoHFL2023`）。
+页面 https://claude.ai/artifact/4MZqsPkFo7oAHETUhgGUCs（slug `1b2a8805-4556-4a7d-99ee-8fa0689a0704`，块号 `s29c1`：卡 A、C1–C3、L2 + Q1（DARCS）/ Q2（¶6 新句）），**作者未审**；它取代 `s29f1` 里 F2（¶1）、F3（¶2）、F7（¶6）三张卡的文字，其余卡不变。生成脚本 `reviews/pages/gen_s29c1.py`。
+
 ## `s1a1`：第 1 章文字审议稿（2026-12-04 夜）
 作者要求「先出第一章的文字审议稿」。页面 https://claude.ai/artifact/BHAkb7RTrBYUKdZ5tmnXJC（slug `533d4be7-e46a-4f03-a391-b93690b8f9c5`，块号 `s1a1`）；生成脚本 `reviews/pages/gen_s1a1.py`；英文稿同时落盘 `drafts/ch1-draft.md`（约 1460 词，平均句长 18.5 词，无分号）。**tex 未改。**
 - 按提纲第 2 版的默认写（作者没点 `o1a2`）：不单列贡献（1.3 末一句）、6 章、研究方法与范围合并为 1.5、伦理与可持续合并为 1.6 且不写 SDG、不放实验数字。
@@ -301,3 +306,9 @@
 - 落实稿 `s1f1`：https://claude.ai/artifact/BzYskkhR2QgsyofyVv3ivr（slug `59046cda-1aa7-4a92-9ffc-00b985a74817`；卡 A、F1–F8 + Q1），与审议稿不同的 5 处：F2 例子、F3 日期、F4 红框、F6 删占位、F7 声明（英文是 Claude 译的；Claude 提醒作者清单未含「起草英文段落与逐句中文翻译」）。F7、F5、F8 加了 `nolint`（中文 0.27 倍 / 编号被当成句子）。
 - 待作者：F4 红框（1.3 受益方与合作机构）；Q1。
 - 连带待办：第 4 章 4.1 与图 4.1 的「Answers RQ」可加指向 `sec:rqs`；第 6 章仍有 Hypothesis 1/2/3 与「pending execution」；2.9 的研究空白与假设节还没写（1.4、1.8 已指向它）；GDPR / CCPA 两条 bib 要对官方文本。
+
+## 2.9 / 2.10 读回与落实（2026-12-04 深夜）——**第 2 章文字全部写完**
+读回：`s210a1` 全部 ✔（A、I、P1–P4、T）；Q1 = add（2.9 ¶1 加 SHFL 一句）、Q2 = seven（表 7 行）、Q3 = date（写检索日期）。`s29c1` 全部 ✔（A、C1–C3、L2）；Q1 = never（不写「DARCS 那一类」，不再找那一篇）、Q2 = keep（¶6 保留「SHIELD 与 Al-Maslamani 也假设边缘可信」）。`s29f1` 在库里**没有任何状态**（作者没点；未改动的段落按 `s29a1` 的 ✔ 处理，文字相同；已在落实稿说明）。
+落实：tex 写入 2.10「Research Gap and Hypotheses」（`sec:research-gap`；表 2.6 对照表 7 行 `tab:position`、表 2.7 假设表 `tab:hypotheses`）、章导读重写 4 句、2.9 ¶1 加 SHFL 一句；`03_adversary.tex` 残留的半句 Research Gap 节删除；`main.bib` 加 SHFL（作者取自 arXiv 列表）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）；`pytest tests/test_thesis*.py` 通过。
+落实稿 `s210f1`：https://claude.ai/artifact/LPWmKvukVNW6njF6TRtnqS（slug `9d025721-2032-491f-91ff-1aad3d8d1645`；卡 F0–F7 + Q1，**作者未点**）；生成脚本 `reviews/pages/gen_s210f1.py`。
+第 2 章遗留：RoHFL 摘要（占位引用）；2.9 里 FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL 的待核；全章表格版面（表 2.3–2.7 都漂到章末）；**投稿前自己再查一次文献并改 2.10 的检索日期**。
