@@ -312,3 +312,13 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 落实：tex 写入 2.10「Research Gap and Hypotheses」（`sec:research-gap`；表 2.6 对照表 7 行 `tab:position`、表 2.7 假设表 `tab:hypotheses`）、章导读重写 4 句、2.9 ¶1 加 SHFL 一句；`03_adversary.tex` 残留的半句 Research Gap 节删除；`main.bib` 加 SHFL（作者取自 arXiv 列表）。编译 0 错误、4 个未定义引用（基线）、1 个未定义文献（`TODO-RoHFL2023`）；`pytest tests/test_thesis*.py` 通过。
 落实稿 `s210f1`：https://claude.ai/artifact/LPWmKvukVNW6njF6TRtnqS（slug `9d025721-2032-491f-91ff-1aad3d8d1645`；卡 F0–F7 + Q1，**作者未点**）；生成脚本 `reviews/pages/gen_s210f1.py`。
 第 2 章遗留：RoHFL 摘要（占位引用）；2.9 里 FLVaccin / FeatShield / RaSA / Hier-pFedMe / PHE-FL / SHFL 的待核；全章表格版面（表 2.3–2.7 都漂到章末）；**投稿前自己再查一次文献并改 2.10 的检索日期**。
+
+## 第 3 章落实（2026-12-04）
+
+- `o3a1` 读回：A、H、I、P1–P4 ✔；P5 删（作者：后面没有报告这个）；Q1 = ρ，Q2 = τ_ASR，Q3 = 章标题 “System and Threat Model”。
+- tex：`03_adversary.tex` 开头换成新 3.1（`sec:backdoor-formal`；小节 3.1.1 `subsec:metrics`），旧「形式化 / 工作流 / MTA·TPR·FPR」三块已去掉；P5 不进第 3 章。
+  `00_acronyms.tex` 删 MTA（TPR / FPR 保留，4.7 就地定义并使用）；`04_methodology.tex` 第 93 行 “aggregation periods R” → “cloud-cycle lengths R”。
+  第 3 章里没有空的 Research Gap 节与 `sec:sys-local`（合并后已不存在）。
+- 编译 errors=0、undefined_refs=3（`app:inconclusive` / `app:retraining` / `sec:adaptive`）、undefined_citations=1（另一会话的）；主题测试 46 passed / 1 skipped。
+- 落实稿 `s31f1`：https://claude.ai/artifact/WzVFDWDvV8qB3EURkeA3Lc（slug `f2dfd29b-ba60-43f7-8911-65b7c4dfb9d1`；卡 A、I、P1–P4、D）；生成脚本 `reviews/pages/gen_s31f1.py`。
+- 未决：`sec:adaptive`（`s39f1` T4）；3.3 的冻结特征提取器 F 与 2.1 的 F_i 重名（等作者符号明细）；4.3 的 `\needsinput`（80.29% / 97.95% 核过，但框里还要官方代码复现结果，没删）。
