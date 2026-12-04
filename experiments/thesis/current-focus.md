@@ -1,3 +1,7 @@
+# 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章只剩 2.10 + 章导读，审读稿 `s210a1` 已发（作者未审）；2.9 落实稿 `s29f1` 等作者点 ✔**
+
+> `s210a1`（slug `84ebf6d3-f4d5-4963-876f-a3acb56189ef`）与 `s29f1`（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`）都要读回、核对每张卡有状态。2.10 审过后的写入步骤见 `reviews/ch2-progress.md` 末节。第 2 章写完后：全章版面（表漂移）与 2.9 的 [待核] 文献（`reviews/ch2-s29-literature-todo.md`）；然后第 3 章。
+
 # 交接 —— 论文写作（2026-12-04 深夜之后）：**2.9 已写进 tex，落实稿 `s29f1` 等作者点 ✔；文献清单 `reviews/ch2-s29-literature-todo.md`（6 个 TODO- 占位引用待补 bib、其余待对原文）**
 
 > 下一步：作者点 `s29f1`（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`，读回 collection `review`、块号 `s29f1`，每张卡要有状态）；作者上传 PDF 后把 2.9 的 [待核] 逐条核掉（更新 `FACTCHECK.md` 2.9 分区与 bib）；然后写 **2.10 研究空白与假设**（H1、H2；FoggyTrust 在此再引用一次），章导读最后写；4.3.2 压缩（Q3 = later）与 `04_methodology.tex` 第 653–655 行 `\needsinput` 的删除仍待作者开口。

@@ -268,3 +268,8 @@
 文献清单：`reviews/ch2-s29-literature-todo.md`；事实核对表 `FACTCHECK.md`「2.9」分区（2.9-1 … 2.9-9，全部待核）。
 落实稿页面 `s29f1`：https://claude.ai/artifact/Sy9TkTCW2CCQxGtRzQAduc（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`；卡 F0、L、F1–F7 + Q1，**作者未点**）。生成脚本 `reviews/pages/gen_s29a1.py`、`gen_s29f1.py`。
 注：`s29f1` 里 Alqattan 一条写「没有原文证据」，实际 LITERATURE 记录里有 40 / 120 的具体数，只是本会话没核原文；以 `FACTCHECK` 2.9-5 与清单为准。
+
+## `s210a1`：2.10 研究空白与假设 + 章导读 英文初稿（2026-12-04 深夜）
+第 2 章只剩这两处。页面 https://claude.ai/artifact/HQzq8ZhTME93ypryF7qMXt（slug `84ebf6d3-f4d5-4963-876f-a3acb56189ef`，块号 `s210a1`）：卡 A、P1（三点观察）、T（对照表 7 行）、P2（新颖性表述）、P3（措辞底线）、P4（H1、H2 与假设表）、I（章导读）+ Q1（SHFL 要不要进 2.9）/ Q2（表几行）/ Q3（新颖性写到什么程度），**作者未审**。生成脚本 `reviews/pages/gen_s210a1.py`。
+要点：草稿 3.11 末句「没有找到把边缘层当作防御作用位置的工作」与 2.9（SHIELD、FoggyTrust）矛盾，已改成「中间层防御有，但没为个性化设计、没用优化型触发器检验」；同时删「没有让边缘对离开机构的东西采取行动」半句。12-04 重新网页检索 3 次（只读摘要）：没找到同时占「分层、个性化、优化型触发器」的工作；新见 SHFL（未写进 2.9）、Sensors 2023 边缘—云协同防御、BDpFL（arXiv 已撤稿，不引）。
+**tex 未改**。作者审过后：写入 2.10（标签 `sec:research-gap` 保留；`03_adversary.tex` 里残留的半句「Research Gap」节删除，其标签由 2.10 接管，第 3 章导读第 4 行的引用自动有效）、重写章导读（`02` 第 3–8 行）、编译、出落实稿、按 Q1 补 SHFL 的 bib。
