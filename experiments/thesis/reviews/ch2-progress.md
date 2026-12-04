@@ -100,6 +100,153 @@
 已改：`STYLE.md` 第九节开头加更正说明、9.7 第 3 条撤回；`o2c1` 页面的卡 F 换成更正版卡 F2（只列往届论文水平下真正要补的 9 处，撤掉「损失、梯度、epoch」等通用词汇），Q3 背景同步缩小。
 往届论文的做法（采用）：术语用一个从句就地解释；每个公式后「Here, … is …」逐个交代变量；通用机器学习词汇不解释；每节开头有路线图；概念配例子；并列方法用总结表；相关工作每篇两三句加一个关键数字，章末定位。
 
+## 12-04 夜（新会话）：`o2c1` 读回 + 2.1–2.3 按卡 F2 重做（tex 已改，未发落实稿页）
+
+- `o2c1` 读回：数据库里只有总览卡 A 一条记录，无状态、批注为空 → 7 张卡没点。三个问题作者在对话里答复：
+  Q1 符号冲突 = **逐条改**（作者还没说明细，等他列；θ 已定）；Q2 文献 = **先补读**（等作者发 FedBN / BackdoorIndicator / FLIP / MASA 等 PDF）；Q3 = **先重写 2.1–2.3**。
+- 已改 `02_preliminaries_and_rw.tex` 的 2.1–2.3（只做卡 F2 列的项）：w → θ（第三类写 θ^s、θ^p_i，与 3.2 同一符号）；2.1 节首路线图 + 两个子节 label（`subsec:fl-problem`、`subsec:fedavg`）；式 (2.1) 与 (2.2) 后逐个交代变量与期望符号；式 (2.3) 的上标 / 下标 / τ 含义；2.2 节首路线图、IID 一个从句、表前交代 P_i(x,y)、P_i(x)、P_i(y)、P_i(y|x)、P_i(x|y) 与 P̂_i 的关系；客户端漂移加例子；
+  2.3 路线图、第一类各方法一个从句（近端项、控制变量、FedNova）、第二类 Moreau 包络一个从句、第三类式 (2.7) 后「Here」、分类头 / 决策边界 / 表示 / 头各一个从句、FedRep 的 h_i∘φ 与嵌套 min 一句话、φ 与 θ^s 的对应、FedBN 句里加 BN 一个从句（指向 2.6.6 的 `\cref` 留了 TODO 注释，等该节写出）。
+- ⚠ **我没有对着原文核的地方**（凭熟知的方法描述写，作者审时请重点看）：SCAFFOLD 的「控制变量 = 估计客户端更新方向偏离服务器的修正项」、FedNova 的「按本地步数归一化更新」、pFedMe 的「Moreau 包络 = 局部损失的平滑形式」。
+- 编译：0 个错误、4 个未定义引用（基线不变）。2.4 起（分层联邦学习）的 `\mathbf{w}` 还没改，等 2.4 重写时一并改。
+- 待办：2.1–2.3 落实稿审读页（中文栏全译）+ 2.4 HFL 审读稿同一轮发出。
+
+## 12-04 夜：发出 2.1–2.3 落实稿 `s2123f3` 与 2.4 审读稿 `s24a3`
+
+- **`s2123f3`**（2.1–2.3 落实稿，卡 A + F1–F11；英文栏是编译后的最终文字，黄色底 = 本轮新加的句子；中文栏逐句全译）：
+  https://claude.ai/artifact/JSoDkvYzsGSU8e3MGc2RHa（slug `8d456f7e-c617-4cba-a07b-a96e891217d9`）。已 `declare_capabilities {"db": {}}`。读回：`collection = "review"`，`block == "s2123f3"`，文档 id `s2123f3-A`、`-F1`…`-F11`。
+- **`s24a3`**（2.4 分层联邦学习审读稿，卡 A + P1–P4 + 3 个问题 Q1–Q3）：
+  https://claude.ai/artifact/1ZvwP79v7tvddXSGEe3UEx（slug `04990a76-7fb9-4c23-8fd4-601a4a1c88f5`）。读回同上，`block == "s24a3"`，文档 id `s24a3-A`、`-P1`…`-P4`、`-Q1`…`-Q3`。
+  要点：训练日程公式换记号（边缘 e、𝒞_e、本地步 s、κ₁ κ₂、先定义 θ̃_i(s)）；2.4.2 改成「可检验的前提」（式 (2.9) 的 ≪ 改成 <，d 举总变差距离，不剧透结果）；删「通信比计算高几个数量级」（Konečný 原文没核到）。
+  **未对原文核**：Liu 等人（2020）的 κ₁ κ₂ 描述（来自现稿的公式）。
+- 页面数据生成脚本：`reviews/pages/gen_s2123f3.py`、`gen_s24a3.py`（用 `page_helpers.py`，输出目录自填；生成命令见 `build_review_page.py` 头）。
+- 下一步：读回两页；按作者意见改 `02_preliminaries_and_rw.tex` 的 2.4（`\mathbf{w}` 也在这一节改成 θ）→ 编译 → 2.4 落实稿 + 2.5 后门攻击审读稿。2.1–2.3 要等 `s2123f3` 的 ✔。
+
+## 12-04 深夜：读回 `s2123f3`、`s24a3`；2.4 tex 已改；落实稿 `s24f3` 已发
+
+- **`s2123f3` 读回**：12 张卡（A、F1–F11）全部 ✔ → **2.1–2.3 定稿**。
+- **`s24a3` 读回**：A、P1、P2、P4 ✔；**P3 标「要改」**，批注「our systems 的有关内容应该写在下一章里而不是这里，不是吗？」→ 删去「本文系统沿用同样嵌套……R 起 κ₂ 的作用」那一段（第 3 章 3.2 已写「聚合沿用 HierFAVG」并 `\cref{sec:hierfavg}` 引回）。
+  Q1 = (a) 公式照原论文记号（κ₁、κ₂、本地步 s；注意：(a) 的「再加一段说明本文系统」与 P3 批注冲突，按批注办，已在落实稿卡 A 说明）；Q2 = (a) 删去「几个数量级」；Q3 = (a) 2.4.2 里点名「假设 1」。
+- **tex 已改**：`02_preliminaries_and_rw.tex` 的整节 2.4 换成审过的改写（P1、P2、P3 去掉末段、P4）；新标签 `sec:edge-statistical`、`eq:hier-step`、`eq:hier-schedule`；`eq:edge-homogeneity` 把 ≪ 改成 <。编译 0 错误 / 4 个未定义引用（基线）。式号：θ̃ 定义 (2.8)、日程 (2.9)、同质性 (2.10)。2.4 里不再有 `\mathbf{w}`。
+- **落实稿 `s24f3`**（卡 A、F1–F3）：https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz（slug `5f5ce352-24fe-4dee-84f8-26cbb9fbce03`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s24f3.py`。
+- 向前引用：2.4.2 的「本章末尾的相关工作」「本章末尾陈述假设 1」指向还没写的 2.5 相关工作与假设一节。
+- 下一步：2.5 后门攻击（原提纲 2.6；材料 `drafts/ch3-part-a-draft.md` 3.1、3.4，`outlines/ch2-ch3-reorg.md`）审读稿。
+
+## 12-04 深夜：2.5 联邦学习中的后门攻击 审读稿 `s25a1` 已发（tex 未改）
+
+- 页面：https://claude.ai/artifact/HuAXHxupgmxHgyxbCWknxj（slug `88dac34e-75a7-4f3a-8f62-9c3a8c6d855c`）。读回：`block == "s25a1"`，文档 id `s25a1-A`、`-P1`…`-P5`、`-Q1`…`-Q3`。生成脚本 `reviews/pages/gen_s25a1.py`。
+- 材料：旧第 3 章 3.1（攻击面）与 3.4（代表性攻击），底稿 `drafts/ch3-part-a-draft.md` 3.1、3.4。改写要点：节首路线图；先用「停车标志加贴纸」讲清什么是后门攻击；两条轴写成完整句子加例子；Blended 公式后加「Here」；**新补** 模型替换与边缘案例（联邦场景的「更新被稀释」）；DBA 的论点按摘要更正（现稿把 CerP 的论点安在 DBA 上）；表里「阶段 1/2/3」改成「改动什么：样本 / 触发器 / 更新」，加 Bad-PFL 一行。
+- **没有原文核的**：DBA、CerP、Neurotoxin 三篇（摘要记忆）；模型替换的放大倍数「随被平均客户端数增长」；表里 Bad-PFL「共用一个生成器」（依据本文 3.3，官方代码未核）。
+- 三个问题：Q1 α 冲突（我倾向 α = 混合比例、PGD 步长写 η_PGD；**这是 NOTATION.md 里那批「逐条改」冲突中的一条**）；Q2 表的「阶段」列（倾向换成「改动什么」）；Q3 要不要加 IBA / PFedBA（倾向不加）。
+- 下一步：读回 → 把 2.5 写进 tex（要搬出旧第 3 章 3.1 / 3.4 并改 `\cref`，节编号核对）→ 落实稿 + 2.6 防御审读稿（2.6.6、2.6.7 先补读文献）。
+
+## 12-04 深夜：读回 `s24f3`、`s25a1`；2.5 已写进 tex；落实稿 `s25f1` 已发
+
+- **`s24f3` 读回**：A、F1–F3 全部 ✔ → **2.4 定稿**。
+- **`s25a1` 读回**：A、P2、P3、P4、P5 ✔；**P1（2.5 开头与攻击面）没有状态**（没点，不算通过）；Q1 = α 留给混合比例（PGD 步长写 η_PGD，已记进 `NOTATION.md`）；Q2 = 表里「阶段」换成「改动什么」；Q3 = 加学习型触发器一段（IBA、PFedBA，只用 LITERATURE.md 已核查的内容）。
+- **tex 已改**：新 2.5「Backdoor Attacks in Federated Learning」（2.5.1 攻击面、2.5.2 代表性攻击，表 2.3）插在 2.4 与 Related Work 之间（Related Work 暂成 2.6，等整章重排）；**旧第 3 章的「攻击面」与「代表性攻击」两节已删**（标签 `sec:attack-surface`、`sec:attack-baselines`、`eq:blend`、`tab:attacks` 搬到 2.5，引用仍有效）。`main.bib` 加 `nguyen2023iba`、`lyu2024lurking`（⚠ 作者名单来自记忆，只写第一作者 + others，bib 里有核对注释）。BadNets / Blended / Neurotoxin 在 2.5 里用普通名字（`\gls` 会打出「BADNET (BADNET)」）。编译 0 错误 / 4 个未定义引用；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
+- 与审过改写的差别：增加两个小节标题；「RFA 与 FoolsGold 的防御」「Bad-PFL」写「在本章后面描述」（防御与个性化两节没写，不写死节号；tex 里 `% TODO` 留了位置）；新增学习型触发器一段；表没有加 IBA / PFedBA 行（没有核实过的「共谋」「被攻击的假设」）。
+- ⚠ 第 3 章开头导读（`03_adversary.tex` 约第 4 行）还写着「Section 3.1 定义攻击类别、3.4 回顾代表性攻击」，现在这两个 `\cref` 指向第 2 章；等第 3 章重写时改（编译不报错，文字已不准）。表 2.3 浮到了 2.6 标题之后一页，版面留到最后调。
+- **落实稿 `s25f1`**（A、F1–F4）：https://claude.ai/artifact/HxE19Fa5GPYxEU2k8XvCc2（slug `89482392-9fe0-48e9-91c2-50d70316ba43`），**等作者点 ✔；F1 = 上一页没点的 P1，需要他这次点**。生成脚本 `reviews/pages/gen_s25f1.py`。
+- 下一步：2.6 防御审读稿（2.6.1–2.6.5 五类防御：材料 `drafts/ch3-part-a-draft.md` 3.5；2.6.6 BN、2.6.7 对抗样本要先补读文献，等作者发 PDF）。
+
+## 12-04 深夜：2.6.1–2.6.5 防御审读稿 `s26a1` 已发（tex 未改）
+
+- 页面：https://claude.ai/artifact/WCJfUpsVGSVKaP8Fhx7sJi（slug `ec6d168d-5037-4e81-b3dc-6f8a07da2a6b`）。已 `declare_capabilities {"db": {}}`。读回：`collection = "review"`，`block == "s26a1"`，文档 id `s26a1-A`、`-P1`…`-P6`、`-Q1`…`-Q3`。生成脚本 `reviews/pages/gen_s26a1.py`（参数 = 输出 data.js 路径）。
+- 卡：A；P1 = 2.6 开头 + 2.6.1 范数边界；P2 = 2.6.2 拜占庭鲁棒（加 Krum 得分式；末句「坐标中位数是第 4 章基线」）；P3 = 2.6.3 相似度与聚类；P4 = 2.6.4 参照式与符号式；P5 = 2.6.5 聚合后修复；P6 = 表 2.4 一览。
+- 现稿问题（已在卡里标出）：positive→benign；Multi-Krum「得分最高」方向写反；truncated→trimmed mean；FoolsGold 与 Krum 的假设写成同一句（自相矛盾）；`subsection{…}` 残句混进正文（03_adversary.tex 约第 83 行）；symbol→sign；Post-remittance→post-aggregation repair；「凸包」与「Neurotoxin 结构上不可区分」无证据，已弱化/删除。
+- **未对原文核**：本页全部十余篇防御论文（尤其 DeepSight 三个量、FoolsGold pardoning、Krum 条件 K ≥ 2f+3、Sun 等 norm difference clipping）。
+- 三个问题：Q1 2.6.2 末尾写不写「坐标中位数是基线」（倾向只一句）；Q2 2.6.4 末尾「边缘服务器持有干净集」那句（倾向删，依 2.4 批注）；Q3 表 2.4 放不放、几列（倾向四列）。
+- 下一步：作者点完 `s25f1`（尤其 F1）与 `s26a1` → 读回 → 把 2.6.1–2.6.5 写进 tex（搬出旧第 3 章 The Defence Landscape，改 `\cref`，标签 `subsec:norm/robust-agg/similarity/reference/posthoc` 保持有效）→ 落实稿。2.6.6 / 2.6.7 等作者发 PDF。
+
+## 12-04 深夜：读回 `s25f1`、`s26a1`；2.6.1–2.6.5 已写进 tex；落实稿 `s26f1` 已发
+
+- **`s25f1` 读回**：A、F1–F4 全部 ✔ → **2.5 定稿**（含上一轮漏点的 P1）。
+- **`s26a1` 读回**：P1、P2、P4、P5、P6 ✔（A 是说明卡，无状态）；**P3 标「要改」**，批注：质疑「各自是一个二者都没有度量的量的代理（proxy）……」是否正确、proxy 用法是否准确。Q1 = (c) 2.6.2 不写「坐标中位数是基线」；Q2 = 删「边缘服务器持有干净集」那句；Q3 = 放表 2.4、四列。
+- **对 P3 批注的结论**：作者质疑成立。(1) proxy 词不达意（Krum / FoolsGold 并不测量异质性，是**预设**其水平）；(2)「文献里不矛盾」「描述同一群体」不稳（两者为不同场景设计，只有用到同一联邦才冲突）；(3) 自查另发现：类别假设句「良性彼此不同、共谋者相像」只适用 FoolsGold，FLAME / DeepSight 的假设（良性占多数成簇）更接近 Krum → 类别假设改为「相似结构暴露恶意更新」，对立收窄为「FoolsGold 对 Krum」。
+- **tex 已改**：`02_preliminaries_and_rw.tex` 在 Related Work 之前新增 `\section{Defenses in Federated Learning}`（新 2.6；标签 `sec:defence-landscape`、`subsec:norm/robust-agg/similarity/reference/posthoc`、`tab:defenses`、式 `eq:norm-clip`、`eq:krum-score`）；`03_adversary.tex` 旧「The Defence Landscape」整节已删（第 3 章引用仍有效）。Related Work 暂成 2.7。编译 0 错误 / 4 个未定义引用（基线）；`pytest tests/test_thesis*.py` 46 passed。2.6 开头留了 `% TODO(2.6.6/2.6.7)`，写那两节时补一句路线图。
+- ⚠ 术语表长展开：`\gls{Krum}` 等第一次出现会打出「Krum Byzantine-robust aggregation rule (Krum)」之类（`00_acronyms.tex` 决定，旧稿同样）；已在假设句里用普通名字避开一处，其余待作者决定。
+- ⚠ `NOTATION.md` 还没加 Δ_i（客户端更新）、M（裁剪边界）、s(i)（Krum 得分）、𝒩_i、f、K 的行；定稿时补。
+- **落实稿 `s26f1`**（A、F1–F4）：https://claude.ai/artifact/7VhZkYGi7W7hTq2RZqHvc8（slug `3498a808-c977-40de-bb93-072be0823e69`），**等作者点 ✔；F2 = 被质疑的 P3，需重点看**。生成脚本 `reviews/pages/gen_s26f1.py`（参数 = 输出 data.js 路径）。读回：`block == "s26f1"`，文档 id `s26f1-A`、`-F1`…`-F4`。
+- 下一步：读回 `s26f1` → 2.6.1–2.6.5 定稿；2.6.6 批归一化、2.6.7 对抗样本等作者发 PDF；之后异质性 / 分层如何破坏假设一节（原 2.7.7）、2.7 隐式防御与 Bad-PFL 等。
+
+## 12-04 深夜：读回 `s26f1`；2.6.3 末段再改；落实稿 `s26f2` 已发
+
+- **`s26f1` 读回**：F1、F3、F4 ✔（2.6 开头、2.6.1、2.6.2、2.6.4、2.6.5、表 2.4 定稿）；**F2（2.6.3）标「要改」**，批注：「“in some federations”是真实存在的说法吗？」。
+- **结论**：不是文献说法，是我加的、无出处；同句「两种防御都没有度量它们所预设的异质性」也站不稳（FoolsGold 本身算两两余弦相似度）→ 两句都删，只留字面可推的：「这是关于良性客户端的相反陈述，不能同时描述同一个联邦」。tex 已改，编译 0 错误 / 4 个未定义引用（基线）。
+- **落实稿 `s26f2`**（A、F1，只含 2.6.3 末段）：https://claude.ai/artifact/374EVBuU4uXzuh59NWQxpd（slug `110abb67-98c1-431d-b0ef-4643f5bf380e`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s26f2.py`。读回：`block == "s26f2"`，文档 id `s26f2-A`、`-F1`。
+- 教训：我在 P3 的第一轮改写里又加了没有出处的概括（「某些联邦里成立」）——**写文献综述时，凡不是从引用或定义推出来的一般性断言一律不加**。
+- 下一步：读回 `s26f2` → 2.6.1–2.6.5 定稿；2.6.6、2.6.7 等作者发 PDF。
+
+## 12-04 深夜：读回 `s26f2`；「federation」换词；落实稿 `s26f3` 已发
+
+- **`s26f2` 读回**：F1 标「要改」，批注：「把 federation 这个词换掉，除非你能给我找到证据有人这样使用过」。我没有证据 → 换掉：2.6.2「represent the federation」→「represent all clients」；2.6.3「the same federation」→「the same set of benign clients」。第 2 章现在没有「federation」一词。`03_adversary.tex` 第 70 行旧文字还有「heterogeneous federations」，第 3 章重写时再换。编译 0 错误 / 4 个未定义引用（基线）。
+- **落实稿 `s26f3`**（A、F1、F2，两处单词替换）：https://claude.ai/artifact/D5oLzcVcHQmjGnJSu3hUYm（slug `61d9332f-8082-4840-938c-6ee5f111389e`），**等作者点 ✔**。生成脚本 `reviews/pages/gen_s26f3.py`。读回：`block == "s26f3"`，文档 id `s26f3-A`、`-F1`、`-F2`。
+- 写作规则（本轮两次教训）：不用没有出处的一般性断言，也不用没有出处的名词用法（如「federation」当客户端集合用）；用 clients / population 等已有词。
+- 下一步：读回 `s26f3` → 2.6.1–2.6.5 定稿；2.6.6、2.6.7 等作者发 PDF。
+
+## 12-04 深夜：作者口头「同意」`s26f3`；2.6.6 / 2.6.7 文献清单已做
+
+- 作者在对话里说「同意」；`s26f3` 页面上**没有勾选记录**（db 无文档）。按口头同意处理，进度里注明；如他其实是针对别的，以他说明为准。
+- 文献检索结果与要他发的 PDF 清单：`reviews/ch2-reading-list-2.6.6-2.6.7.md`（A 类 8 篇、B 类 3 篇、C 类 4 篇）。检索只核到书目与摘要级，没读全文。
+- 下一步：作者发 PDF → 我读并核 → 2.6.6 / 2.6.7 审读稿。
+
+## 12-04 深夜：第 1 批 PDF 已读（5 个文件）
+
+- 详见 `reviews/ch2-reading-list-2.6.6-2.6.7.md` 末节。Szegedy 2014、Goodfellow 2015 全文已读；Neural Cleanse 读到第 8 页。
+- **两个文件传错**：`PGD.pdf` 实为 Ilyas 等 2019（黑盒攻击），不是 Madry 2018；`BNGuard.pdf` 实为硬件容错的 BN-Guard（Qian 等，ICIC 2026），不是联邦学习的 BNGuard（Xu 等，arXiv:2509.13219）。
+- 提纲「触发器可看作朝目标类的定向扰动」按 Neural Cleanse §II 需加限定（后门通用且需注入模型，对抗样本针对单图）。
+- 仍需：Madry 2018、BNGuard（Xu 等）、Ioffe & Szegedy、Hsieh 等、CCS；B 类按需。
+
+## 12-04 深夜：第 2 批 PDF 已读（5 个文件，全部对）
+
+- Hsieh 等 2020、Ioffe & Szegedy 2015、CCS、BNGuard（MobiHoc 2025 版）、Madry 等 2018 都是对的；第 1 批传错的两个已被替换。详见 `ch2-reading-list-2.6.6-2.6.7.md` 末节。
+- 要点：BNGuard 与 CCS 都不是触发器型后门的检测，评估设定不同（BNGuard 非个性化 + OOD 毒样本；CCS 个性化 + 对抗训练 + 全部 BN 层 + HDBSCAN）；Hsieh 的「BN 在非 IID 下出问题」是标签偏斜下的精度问题，与后门无关，不能写成联邦学习里的后门结论。
+- CCS 引言有一句与 2.6.3 的「良性更新紧凑」预设直接对应（可作后文「异质性决定前提」一节的出处）。
+- bib 待改：`cui2026ccs` 作者补全名；`xu2025bnguard` 改 MobiHoc 2025；另补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse。
+- 下一步：写 2.6.6 / 2.6.7 审读稿（B 类 I-BAU、Weng 等可选发；不发则标明摘要级）。
+
+## 12-04 深夜：2.6.6 / 2.6.7 审读稿 `s266a1` 已发
+
+- 页面：https://claude.ai/artifact/Jzj82rqGffyc55gh2kXNDy（slug `91bab5d2-cb0a-409d-a31a-1350bff21a64`，文档号前缀 `s266a1`）；生成脚本 `reviews/pages/gen_s266a1.py`。
+- 8 张卡：A 说明；P1–P3 = 2.6.6（BN 怎么工作 / 非 IID 下的 BN（Hsieh）/ BNGuard 与 CCS）；P4–P6 = 2.6.7（对抗样本、FGSM、PGD / 对抗训练与「后门 ≠ 对抗样本」（Madry、Neural Cleanse）/ CCS 与 SAU 怎么用对抗样本）；P7 = 表 2.5。
+- 三个问题：Q1 每小节要不要一句「本文怎么用」（倾向 a 一句指路）；Q2 对抗训练的反面证据（Weng、FAT/CalFAT）要不要写（倾向 a 不写）；Q3 要不要表 2.5（倾向 a 放）。
+- 未读原文而单独标出的：SAU 的描述（来自 LITERATURE.md 笔记与 `hardening/core.py` 文档字符串）；FedBN 只回指 2.3。
+- 符号：BN 稳定常数 ε_BN、PGD 步长 η_PGD、扰动 r（δ 已是触发器生成部分，η 是学习率）；式号 2.14–2.17、表 2.5 预估。
+- 待办（作者通过后）：写进 tex；术语表加 FGSM；bib 补 Ioffe & Szegedy、Szegedy 2014、Goodfellow 2015、Hsieh 2020、Neural Cleanse，改 `cui2026ccs`（全名）与 `xu2025bnguard`（MobiHoc 2025）；补 2.6 开头的 TODO 与 2.3 FedBN 段的 \cref。
+
+## 12-04 深夜：`s266a1` 读回 → 2.6.6 / 2.6.7 写进 tex，落实稿 `s266f1` 已发
+
+- 读回：P1–P7 全部 ✔；Q1 = (a) 每小节一句指路；Q2 = (b) 写一句、标明据摘要；Q3 = (a) 放表 2.5。无 ✎ 批注。
+- 写进 `02_preliminaries_and_rw.tex`：2.6.6（标签 `subsec:bn`，式 2.14，表 `tab:bn-defenses` = 表 2.5）、2.6.7（`subsec:adversarial`，式 2.15–2.17）；插在表 2.4 之后、Related Work 之前。末句指路：2.6.6 → `\cref{sec:Detection-based-comparators}`（4.3.4），2.6.7 → `\cref{sec:Pre-upload-hardening}`（4.3.3）。
+- Q2：只写了 Weng 等一句（核了 NeurIPS 摘要页：Weng、Lee、Wu；摘要说提高对抗鲁棒性使网络更易受后门攻击）；FAT / CalFAT 没写（摘要没核）。
+- 两个 TODO 已清：2.6 开头加了一句；FedBN 段加了 `(\cref{subsec:bn})`。
+- 术语表加 FGSM；bib 加 ioffe2015batch / hsieh2020non / szegedy2014intriguing / goodfellow2015explaining / wang2019neural / weng2020tradeoff，改 cui2026ccs（全名）、xu2025bnguard（MobiHoc 2025）。Hsieh、Weng 页码未核，没写；Neural Cleanse 作者表已对 PDF 首页。
+- 编译：0 错误、4 个未定义引用（`app:inconclusive`、`app:retraining`、`sec:adaptive`、`sec:ethics`）、0 个未定义文献；`pytest tests/test_thesis*.py` 46 passed / 1 skipped。
+- 落实稿页面：https://claude.ai/artifact/UDmjTj9aYTD6gcNB9ceBWd（slug `dc6f3c76-a2bf-413c-8f76-a634a0c87016`，前缀 `s266f1`）；生成脚本 `reviews/pages/gen_s266f1.py`。5 张卡：A、F1（2.6 开头与 FedBN 的补丁）、F2（2.6.6）、F3（2.6.7）、F4（表 2.5）、F5（术语表与 bib）。
+- 版面遗留：表 2.4、2.5 都漂到本章末（第 28–29 页），留到全章版面统一处理。
+- 下一步：等作者点 `s266f1`；然后 2.7（个性化的隐式防御 / Bad-PFL）、2.8–2.9、章导读最后写。
+
+## 2.7 异质性与分层（项目 A）审读稿（2026-12-04）
+- 页面 `s27a1`（slug `0e839255-ea3b-45d0-a356-83a2cc968be3`，https://claude.ai/artifact/2nx7S9Ym93aVgML7BeUD7G）：A 说明 + P1–P5 + Q1–Q3；生成脚本 `reviews/pages/gen_s27a1.py`。
+- 材料：旧 `03_adversary.tex` 第 55–76 行（label `sec: NONIIDBAck`）+ 草稿 3.6 的分层一段。
+- 核对：5.3 的「被错误过滤的良性客户端」是**图**（`05_evaluation.tex` 第 705–709 行，图注写明经验分布），不是表；第 3 章指标节没有「报告为分布」一句。
+- 外部引用仅 CCS、Zawad、Edge-case、Kairouz；Zawad / Kairouz 只到摘要级（Q1）。
+- 待用户勾选后：读回 `{"block":"s27a1"}` → 改 tex（新 2.7 节，旧稿删除，`sec: NONIIDBAck` 引用同步，02 第 ~105 行）→ 编译 → 落实稿。
+
+## 2.7 落实 + 2.8 审读稿（2026-12-04）
+- `s27a1` 读回：P1–P5 全 ✔；Q1 = abstract（据摘要，补 Zawad「攻击效率降低」一半）、Q2 = soften（2.6 两处承诺改成「检验是否仍成立」）、Q3 = cut（分层一段删「边缘上传少」半句）。
+- tex 已写：`02_preliminaries_and_rw.tex` 新 `\section{Heterogeneity and Hierarchy Under the Defense Assumptions}`（`sec:hetero-defense`，现编号 2.7，原 Related Work 顺延 2.8）；小标题用 `\textbf`；03 旧 `sec: NONIIDBAck` 节已删；02 第 105 行与 03 引言的引用同步。编译 errors=0 / undefined_refs=4 / undefined_citations=0；test_thesis* 46 passed。
+- 页面 `s27b1`（slug `e11d3451-e8d0-41d6-84e8-aa7a2abdecd5`）：F1–F2 = 落实稿，B1–B4 + Q1–Q3 = 2.8 审读稿；生成脚本 `reviews/pages/gen_s27b1.py`。
+- 更正：Qin 等摘要核到「4 种攻击 × 6 种 pFL 方法、FEMNIST + CIFAR-10、600 次实验」，此前「没有证据」的说法错误；「ASR 低于 30%」仍无出处。Qin 等原文、Bad-PFL 原 PDF 本会话读不到（容器连不上 arxiv）；Bad-PFL 数字取自 `defense/edge-native/LITERATURE.md` 2.1。
+- `s266f1`-F1 在库里仍是旧批注（「…」），页面当时已用完整段重发，等用户重勾。
+
+## 2.8 审读稿读回（2026-12-04 深夜）——暂停，等 Qin 与 Bad-PFL 原文
+- `s27b1`：F1 F2 ✔（2.7 定稿）；B1 ✔；B2 ✎「我给你上传 qin 的原文，你读了之后再说」；B3 ✎「我给你 bad-pfl 全文后你再核对，我感觉你给出的几组数字很可疑」；B4 ✔（数字部分依赖 B3，待核）；Q1 = send；Q2 = 备注「看了原文后再说」；Q3 = full（前提：数字核对过）。
+- **2.8 未写进 tex**；旧 `sec:def-pfl` 节原样保留。
+- **不可信的数字**：B3 全部数字（取自早先会话对原文的摘录 `LITERATURE.md` 2.1，数据集未记录）；`04_methodology.tex` 第 653–655 行已写的 80.29% / 97.95%（自带 `\needsinput`，要核是不是 CIFAR-10、FedRep、无防御）；「ASR 低于 30%」无出处已删；Simple-Tuning 做法未核。
+- 已核（摘要级）：Qin 等 4 攻击 × 6 方法、FEMNIST + CIFAR-10、部分共享更稳（FedBN、FedRep）；Bad-PFL 摘要三条。
+- 原文到了以后的逐项核对清单与产出顺序见 `current-focus.md`「〇〇　2026-12-04 深夜交接」。
+
 ## `s28a1`：2.8 个性化作为隐式防御，对照原文重审（2026-12-04 夜）
 
 作者发来 Qin 等（KDD 2023）与 Bad-PFL（ICLR 2025）原文，要求重做 2.8 的审查。读了 Qin 全文与 Bad-PFL 正文 + 附录 B，逐条对现稿。页面 https://claude.ai/artifact/NaVCuCnCBpvaxZLoNEYoh4（slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`）：卡 A、P1、P2、P3、P3b、P4 + 问题 Q1–Q3，**作者未审**。

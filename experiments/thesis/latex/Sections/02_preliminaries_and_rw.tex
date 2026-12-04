@@ -14,41 +14,49 @@ Many valuable datasets cannot be collected on one server. They sit on phones, se
 
 The first is regulation. The \gls{GDPR} of the European Union conditions the transfer of personal data and requires a lawful basis for processing it~\cite{GDPR2016}, and the \gls{CCPA} gives consumers rights over how their data are collected, sold, and disclosed~\cite{CCPA2018}. The second is bandwidth: continuously uploading raw data from devices over \glspl{WAN} is neither economical nor practical. The third is data sovereignty. Hospitals sharing patient records and banks training a joint fraud model, for example, often cannot hand their data to a third-party server for legal or commercial reasons.
 
-\gls{FL}, proposed by McMahan et al.~\cite{mcmahan2017communication}, addresses all three obstacles. Each participant trains on its own data and shares only model updates, such as weights or gradients. The raw data never leave the participant, and the server learns from the updates alone.
+\gls{FL}, proposed by McMahan et al.~\cite{mcmahan2017communication}, addresses all three obstacles. Each participant trains on its own data and shares only model updates, such as weights or gradients. The raw data never leave the participant, and the server learns from the updates alone. In the rest of this section, we first formalize the learning problem that \gls{FL} solves (\cref{subsec:fl-problem}) and then describe \gls{FEDAVG}, the algorithm on which the other methods of this chapter build (\cref{subsec:fedavg}).
 
 \subsection{Problem Formulation of \gls{FL}}
-Consider $N$ clients. Client $i$ holds a local dataset $\mathcal{D}_i$ of $n_i$ samples, and $n=\sum_{i=1}^{N} n_i$ is the total number of samples. \gls{FL} seeks the model parameters $\mathbf{w}$ that minimize
+\label{subsec:fl-problem}
+Consider $N$ clients, indexed by $i=1,\dots,N$. Client $i$ holds a local dataset $\mathcal{D}_i$ of $n_i$ samples, each a pair $(x,y)$ of an input $x$ and its label $y$, and $n=\sum_{i=1}^{N} n_i$ is the total number of samples. The model is a neural network $f(x;\theta)$ that maps an input to the predicted probability of each class, and the vector $\theta$ collects all of its parameters, that is, its weights and biases. \gls{FL} seeks the parameters $\theta$ that minimize
 \begin{equation}\label{eq:fl-objective}
-  F(\mathbf{w}) = \sum_{i=1}^{N} \frac{n_i}{n} F_i(\mathbf{w}),
+  F(\theta) = \sum_{i=1}^{N} \frac{n_i}{n} F_i(\theta),
   \qquad
-  F_i(\mathbf{w}) = \frac{1}{n_i} \sum_{(x,y)\in\mathcal{D}_i}
-  \ell(\mathbf{w}; x, y),
+  F_i(\theta) = \frac{1}{n_i} \sum_{(x,y)\in\mathcal{D}_i}
+  \ell(\theta; x, y).
 \end{equation}
-where $F_i$ is the empirical loss of client $i$ and $\ell$ is the loss of a single sample, for example cross-entropy for classification. If $\hat{\mathcal{P}}_i$ denotes the data distribution of client $i$, minimizing $F$ is equivalent to minimizing the expected loss over the mixture $\hat{\mathcal{P}} = \sum_{i} \frac{n_i}{n}\hat{\mathcal{P}}_i$:
+Here, $\ell(\theta;x,y)$ is the loss of the model on a single sample, for example the cross-entropy between the predicted probabilities and the label $y$. The function $F_i(\theta)$ is the empirical loss of client $i$, the average of $\ell$ over its own data. The function $F(\theta)$ is the global objective, in which client $i$ is weighted by its share $n_i/n$ of all samples. The clients therefore pursue one common goal, although none of them can see the data of the others.
+
+The global objective can also be read as an expected loss. Let $\hat{\mathcal{P}}_i$ denote the empirical distribution of client $i$, the distribution that draws one sample of $\mathcal{D}_i$ uniformly at random. Drawing from the mixture $\hat{\mathcal{P}} = \sum_{i} \frac{n_i}{n}\hat{\mathcal{P}}_i$ means to pick a client with probability $n_i/n$ and then one of its samples, so that every one of the $n$ samples is equally likely. Minimizing $F$ is then equivalent to minimizing
 \begin{equation}\label{eq:fl-mixture}
-    F(\mathbf{w}) = \mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}\left[\ell(\mathbf{w};x,y)\right].
+    F(\theta) = \mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}\left[\ell(\theta;x,y)\right],
 \end{equation}
+where $\mathbb{E}_{(x,y)\sim\hat{\mathcal{P}}}[\,\cdot\,]$ is the average of the bracketed loss over samples drawn from $\hat{\mathcal{P}}$. In other words, \gls{FL} aims at the model that a server would obtain by training on the union of all client data, without ever collecting it. \Cref{sec:Hetro} asks what happens when the distributions $\hat{\mathcal{P}}_i$ differ from client to client.
 
 \subsection{\gls{FEDAVG}}
-\gls{FEDAVG} is the basic algorithm of \gls{FL} and the baseline for most later methods~\cite{mcmahan2017communication}. To save communication, the clients do not report after every step. In round $t$, the server samples a set $\mathcal{S}_t$ of clients and sends them the current global model $\mathbf{w}^{(t)}$. Each selected client starts from this model and runs several epochs of \gls{SGD} on its local data, which amounts to $\tau_{\max}$ mini-batch steps,
+\label{subsec:fedavg}
+\gls{FEDAVG} is the basic algorithm of \gls{FL} and the baseline for most later methods~\cite{mcmahan2017communication}. To save communication, the clients do not report after every step. In round $t$, the server samples a set $\mathcal{S}_t$ of clients, for instance 10 out of 100, and sends them the current global model $\theta^{(t)}$. Each selected client starts from this model and runs several epochs of \gls{SGD} on its local data, which amounts to $\tau_{\max}$ mini-batch steps,
 \begin{equation}
 \label{eq:fedavg-local-update}
-\mathbf{w}_{i,\tau+1}^{(t)} = \mathbf{w}_{i,\tau}^{(t)}
-- \eta \nabla \tilde{F}_i\!\left(\mathbf{w}_{i,\tau}^{(t)}\right),
-\qquad \tau = 0,\dots,\tau_{\max}-1,
+\theta_{i,\tau+1}^{(t)} = \theta_{i,\tau}^{(t)}
+- \eta \nabla \tilde{F}_i\!\left(\theta_{i,\tau}^{(t)}\right),
+\qquad \tau = 0,\dots,\tau_{\max}-1.
 \end{equation}
-where $\eta$ is the local learning rate and $\nabla \tilde{F}_i$ is the gradient on a mini-batch. The client then returns $\mathbf{w}_i^{(t+1)} = \mathbf{w}_{i,\tau_{\max}}^{(t)}$, and the server averages the returned models, weighted by the size of the local datasets:
+Here, the superscript $(t)$ is the round, the first subscript $i$ is the client, and the second subscript $\tau$ counts the local steps taken so far in this round, so that $\theta_{i,0}^{(t)}=\theta^{(t)}$ is the model that the client received. The scalar $\eta$ is the local learning rate, the size of one step, and $\nabla \tilde{F}_i$ is the gradient of the loss on a mini-batch, a small random subset of $\mathcal{D}_i$, which is what makes each step stochastic. The client then returns $\theta_i^{(t+1)} = \theta_{i,\tau_{\max}}^{(t)}$, and the server averages the returned models, weighted by the size of the local datasets:
 \begin{equation}
 \label{eq:fedavg-aggregation}
-\mathbf{w}^{(t+1)} = \sum_{i \in \mathcal{S}_t} \frac{n_i}{\sum_{j \in \mathcal{S}_t} n_j} \mathbf{w}_i^{(t+1)}.
+\theta^{(t+1)} = \sum_{i \in \mathcal{S}_t} \frac{n_i}{\sum_{j \in \mathcal{S}_t} n_j} \theta_i^{(t+1)}.
 \end{equation}
+Here, the weight $n_i/\sum_{j\in\mathcal{S}_t}n_j$ is the share of client $i$ in the data of the selected clients, so a client with more data counts more in the average.
 This cycle repeats for a fixed number of rounds or until the model reaches a target performance. In a system without edge servers, one round is one effective round in the sense of \cref{sec:system-model}.
 
 The weighted average is the only processing that the server applies to the uploaded content. The server sees neither the raw data nor the local training, only the updates. This asymmetry is the source of privacy in \gls{FL}, and it is also the source of the attack surface studied in \cref{sec:attack-surface} and \cref{sec:threat-model}.
 
 \section{Heterogeneity}
 \label{sec:Hetro}
-Centralized machine learning usually assumes that the training data are \gls{IID}. In \gls{FL}, each client collects data in its own environment, with its own users and devices, so client data are typically \gls{NONIID}, or statistically heterogeneous. Kairouz et al.~\cite{kairouz2021advances} distinguish five forms of data heterogeneity (\cref{tab:data_heterogeneity}). They also note violations of independence between clients and dataset shift over time, which this thesis does not consider.
+Centralized machine learning usually assumes that the training data are \gls{IID}, that is, that every sample is drawn independently from the same distribution. In \gls{FL}, each client collects data in its own environment, with its own users and devices, so client data are typically \gls{NONIID}, or statistically heterogeneous. This section first lists the forms that this heterogeneity takes (\cref{tab:data_heterogeneity}). It then describes two of its consequences: client drift, which is a problem for optimization, and widely dispersed honest updates, which are a problem for defenses.
+
+Kairouz et al.~\cite{kairouz2021advances} distinguish five forms of data heterogeneity. They also note violations of independence between clients and dataset shift over time, which this thesis does not consider. To state the five forms precisely, let $P_i(x,y)$ be the distribution from which the data of client $i$ are drawn, and write it either as $P_i(y\mid x)\,P_i(x)$ or as $P_i(x\mid y)\,P_i(y)$. Here, $P_i(x)$ is how the inputs are distributed, $P_i(y)$ how the labels are distributed, $P_i(y\mid x)$ the probability of label $y$ given an input $x$, and $P_i(x\mid y)$ how the inputs look within one class. The empirical distribution $\hat{\mathcal{P}}_i$ of the previous section is what a finite sample from $P_i$ shows. In \cref{tab:data_heterogeneity}, $P_i(x)\neq P_j(x)$ means that clients $i$ and $j$ differ in this component, and a component without an index is the same for all clients.
 
 \begin{table}[H]
 \centering
@@ -92,40 +100,40 @@ Quantity Skew (Unbalancedness)
 
 The partitions in this thesis (\cref{sec:data-partition}) differ in the label distribution of the clients, which is the second form in \cref{tab:data_heterogeneity}, and they leave the features within a class untouched. One partition also gives the clients different amounts of data, the last form.
 
-With \gls{NONIID} data, the local model of a client moves toward its own optimum and not toward the global one. The weighted average at the server then departs from the minimizer of $F(\mathbf{w})$ in every round, and the more local epochs the clients run, the larger the departure. This effect is called \emph{client drift}~\cite{karimireddy2020scaffold}. It creates a tension between communication efficiency, which favors many local epochs, and convergence quality.
+With \gls{NONIID} data, the local model of a client moves toward its own optimum, the parameters that minimize its own loss $F_i$, and not toward the global one. For example, a client whose data contain only two classes is pushed to predict only these two. The weighted average at the server then departs from the minimizer of $F(\theta)$ in every round, and the more local epochs the clients run, the larger the departure. This effect is called \emph{client drift}~\cite{karimireddy2020scaffold}. It creates a tension between communication efficiency, which favors many local epochs, and convergence quality.
 
-Client drift is a consequence of heterogeneity at the optimization level, and the algorithms in \cref{subsec:pfl} are designed to reduce it. Heterogeneity has a second consequence, which matters only when an adversary is present. Benign clients optimize toward genuinely different local optima, so the honest updates are widely dispersed, and it is hard to tell whether a given update is abnormal. This is a main difficulty for defenses that detect malicious updates. \Cref{sec: NONIIDBAck} develops the point, and \cref{sec:observability} measures it.
+Client drift is a consequence of heterogeneity at the optimization level, and the algorithms in \cref{subsec:pfl} are designed to reduce it. Heterogeneity has a second consequence, which matters only when an adversary is present. Benign clients optimize toward genuinely different local optima, so the honest updates are widely dispersed, and it is hard to tell whether a given update is abnormal. This is a main difficulty for defenses that detect malicious updates. \Cref{sec:hetero-defense} develops the point, and \cref{sec:observability} measures it.
 
 \section{Heterogeneity-Oriented Algorithms and Personalization}
 \label{subsec:pfl}
 
-To cope with statistical heterogeneity, many algorithms have been proposed. We divide them into three classes by \emph{which parameters leave the client}, because this decides both how much personalization is possible and what a server-side defense can see.
+To cope with statistical heterogeneity, many algorithms have been proposed. We divide them into three classes by \emph{which parameters leave the client}, because this decides both how much personalization is possible and what a server-side defense can see. We describe the first two classes briefly, because this thesis does not use them, and the third class in detail, because the personalization method of this thesis belongs to it (\cref{sec:system-model}).
 
-\textbf{Category I: Full-parameter standard flow.} Methods of this class keep the communication pattern of \gls{FEDAVG}: the whole model is sent to the selected clients, trained locally, and uploaded. They learn one global model and try to reduce client drift. FedProx~\cite{li2020federated} adds a proximal term that keeps the local solution close to the global model. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} corrects the drift with control variates. \gls{FedDyn}~\cite{acar2021federated} changes the local objective so that local and global optima agree at convergence, and FedNova~\cite{wang2020tackling} normalizes the number of local steps. We do not use these methods in this thesis and do not describe them further.
+\textbf{Category I: Full-parameter standard flow.} Methods of this class keep the communication pattern of \gls{FEDAVG}: the whole model is sent to the selected clients, trained locally, and uploaded. They learn one global model and try to reduce client drift. FedProx~\cite{li2020federated} adds a proximal term, a penalty on the distance between the local and the global parameters, that keeps the local solution close to the global model. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} corrects the drift with control variates, correction terms that estimate how far the update direction of a client deviates from that of the server. \gls{FedDyn}~\cite{acar2021federated} changes the local objective so that local and global optima agree at convergence, and FedNova~\cite{wang2020tackling} normalizes the updates by the number of local steps, so that clients that run more steps do not dominate the average. We do not use these methods in this thesis and do not describe them further.
 
-A single global model may nevertheless fit no client well when the data differ strongly. This motivates \gls{PFL}: it learns a model $\mathbf{w}_i$ for each client $i$ and still draws on what the other clients know.
+A single global model may nevertheless fit no client well when the data differ strongly. This motivates \gls{PFL}: it learns a model $\theta_i$ for each client $i$ and still draws on what the other clients know.
 
-\textbf{Category II: \gls{PFL} with a local auxiliary model.} Methods of this class keep a private local model next to the shared global model. The private model never leaves the client. \gls{pFedMe}~\cite{t2020personalized} couples the two models through a Moreau envelope, and Ditto~\cite{li2021ditto} trains the personalized model with a penalty that pulls it toward the global model.
+\textbf{Category II: \gls{PFL} with a local auxiliary model.} Methods of this class keep a private local model next to the shared global model. The private model never leaves the client. \gls{pFedMe}~\cite{t2020personalized} couples the two models through a Moreau envelope, a smoothed form of the local loss in which the personalized model pays a penalty for moving away from the global model, and Ditto~\cite{li2021ditto} trains the personalized model with a penalty that pulls it toward the global model.
 
-\textbf{Category III: \gls{PFL} with private parameters or layers.}\label{subsec:pfl-cat3} Methods of this class split the parameters of one network into a shared part $\mathbf{w}_S$ and a private part $\mathbf{w}_{P,i}$. The shared part is aggregated as in \gls{FEDAVG}, and the private part never leaves the client:
+\textbf{Category III: \gls{PFL} with private parameters or layers.}\label{subsec:pfl-cat3} Methods of this class split the parameters of one network into a shared part $\theta^{s}$ and a private part $\theta^{p}_i$. The shared part is aggregated as in \gls{FEDAVG}, and the private part never leaves the client:
 \begin{equation} \label{eq:class3-split}
-\mathbf{w}_S^{(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\mathbf{w}_{S,i}^{(t+1)},\qquad \mathbf{w}_{P,i}\ \text{stays on client } i.
+\theta^{s,(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\theta_i^{s,(t+1)},\qquad \theta^{p}_i\ \text{stays on client } i.
 \end{equation}
-The private part typically holds the features that are specific to a client, such as the classification head or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
+Here, $\theta_i^{s,(t+1)}$ is the shared part of client $i$ after its local training in round $t$, and $\theta^{s,(t+1)}$ is its weighted average over the selected clients, exactly as in \cref{eq:fedavg-aggregation}. The private part typically is the part of the network that depends most on the local data, such as the classification head, the last layers that turn the extracted features into class scores, or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
 
 \textbf{\gls{FedPer}}~\cite{arivazhagan2019federated} splits the network into base layers that all clients share and personalization layers that each client keeps. In the original proposal, the personalization layers are the last layers. The clients solve
 \begin{equation}
-    \min_{\mathbf{w}_S,\{\mathbf{w}_{P,i}\}}\ \sum_{i=1}^{N}\frac{n_i}{n}F_i\!\left(\mathbf{w}_S,\mathbf{w}_{P,i}\right).
+    \min_{\theta^{s},\{\theta^{p}_i\}}\ \sum_{i=1}^{N}\frac{n_i}{n}F_i\!\left(\theta^{s},\theta^{p}_i\right).
 \end{equation}
-In every round $t$, a client attaches the received base $\mathbf{w}_S^{(t)}$ to its own personalization layers, trains both parts jointly with \gls{SGD}, and uploads only the base. The idea is that the lower layers carry features that the clients can share, while the disagreement between \gls{NONIID} clients lies mainly in the decision boundary near the output. Keeping the head local prevents these contradictory boundaries from being averaged. \gls{FedPer} does not depend on the architecture, adds no local computation, and reduces the upload by the size of the personalization layers.
+Here, $F_i(\theta^{s},\theta^{p}_i)$ is the loss of client $i$ when the shared base and its own personalization layers are put together, and the minimization runs over one shared part and $N$ private parts at once. In every round $t$, a client attaches the received base $\theta^{s,(t)}$ to its own personalization layers, trains both parts jointly with \gls{SGD}, and uploads only the base. The idea is that the lower layers carry features that the clients can share, while the disagreement between \gls{NONIID} clients lies mainly in the decision boundary, the rule by which the last layers assign a feature vector to a class. Keeping the head local prevents these contradictory boundaries from being averaged. \gls{FedPer} does not depend on the architecture, adds no local computation, and reduces the upload by the size of the personalization layers.
 
-\textbf{\gls{FedRep}}~\cite{collins2021exploiting} uses the same split but replaces joint training by alternating updates. The shared part is a low-dimensional representation $\phi$, each client $i$ learns a private head $h_i$ on top of it, and the objective is
+\textbf{\gls{FedRep}}~\cite{collins2021exploiting} uses the same split but replaces joint training by alternating updates. The shared part is a low-dimensional representation $\phi$, a feature extractor that maps an input to a feature vector, and each client $i$ learns a private head $h_i$ on top of it, a function that maps the feature vector to class scores. In the notation of \cref{eq:class3-split}, $\phi$ is parameterized by $\theta^{s}$ and $h_i$ by $\theta^{p}_i$. The objective is
 \begin{equation}
     \min_{\phi}\ \frac{1}{N}\sum_{i=1}^{N}\min_{h_i} F_i\!\left(h_i\circ\phi\right).
 \end{equation}
-In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
+Here, $h_i\circ\phi$ is the model that first applies $\phi$ and then $h_i$. The inner minimization lets each client choose the best head for the current representation, and the outer minimization chooses the representation for which these best heads work well on average. In round $t$, a client first freezes the received representation $\phi^{(t)}$ and updates the head with \gls{SGD}, which approximately solves the inner minimization. It then freezes the head, updates the representation, and uploads only the new representation $\phi^{(t+1)}$. Collins et al.\ prove linear convergence to the true representation in a linear multi-task setting. The price is extra local computation. This thesis uses \gls{FedRep} (\cref{sec:system-model}).
 
-\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
+\textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. A \gls{BN} layer (\cref{subsec:bn}) normalizes the features of one layer by their mean and variance, which it estimates on the current batch during training and keeps as running averages for inference. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
 
 The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point.
 
@@ -146,7 +154,7 @@ I. Full-Parameter Standard Flow & FedProx, \gls{SCAFFOLD} & All parameters & Non
 
 II. Local Auxiliary Models & \gls{pFedMe}, Ditto & All parameters of the global model & Extra local training; double memory & Label / Concept \\[4pt]
 
-III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\mathbf{w}_S$ & \gls{FedPer}, \gls{FedBN}: none; \gls{FedRep}: extra local training & Label (head) / Feature (\gls{BN}) \\
+III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & Only shared subset $\theta^{s}$ & \gls{FedPer}, \gls{FedBN}: none; \gls{FedRep}: extra local training & Label (head) / Feature (\gls{BN}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -154,56 +162,287 @@ III. Private Parameters or Layers & \gls{FedPer}, \gls{FedRep}, \gls{FedBN} & On
 \section{Hierarchical Federated Learning}
 \label{sec:hier}
 
-Communication remains one of the most significant bottlenecks in \gls{FL}. Model updates need to be repeatedly transmitted between clients and the central server, a process that often involves bandwidth-limited, high-latency, or unreliable networks.
-In many real-world engineering scenarios, communication costs dominate the overall training time, often exceeding local computation by several orders of magnitude \cite{konevcny2016federated}. Large deep learning models require the transmission of millions of parameters per round, which is extremely costly for mobile or \gls{IoT} clients with limited uplink bandwidth. Furthermore, network instability and intermittent connections can cause clients to drop out, further impacting convergence.
+This section explains why a middle layer was added to \gls{FL}, describes the resulting client--edge--cloud architecture and its training schedule (\cref{sec:hierfavg}), and states the property of the edge layer that this thesis tests (\cref{sec:edge-statistical}).
 
-The standard two-tier \gls{FL} architecture assumes all clients communicate directly with a single central server. However, this architecture is impractical for deployments that involve mobile, geographically distributed, or large-scale client terminals like \gls{IoT} systems. 
+Communication is often the main cost of \gls{FL}. Model updates travel between the clients and the server in every round, frequently over links with limited bandwidth, high latency, or unreliable connections~\cite{konevcny2016federated}. A deep network has millions of parameters, so a single upload is expensive for a mobile or \gls{IoT} client with a weak uplink, and intermittent connections make clients drop out of a round, which further affects convergence.
+
+The standard two-tier architecture lets every client communicate directly with one central server. For example, ten thousand phones spread over several countries would all send their updates across the wide area network to the same server. Such an architecture does not scale to mobile, geographically distributed, or large deployments like \gls{IoT} systems.
 
 \subsection{Client-edge-Cloud architecture}
 \label{sec:hierfavg}
 
-In these scenarios, the links between edge clients and the cloud servers may impose high latency, limited bandwidth, and significant energy costs. Consequently, transmitting models between the server and every client in each round will be a severe system bottleneck.
-
-To address this, Liu et al.\cite{liu2020client} proposed a three-tier hierarchical federated learning framework \gls{HierFAVG}, which introduces intermediate edge servers between clients and the cloud. The architecture comprises three layers:
+To address this, Liu et al.~\cite{liu2020client} proposed \gls{HierFAVG}, a three-tier hierarchical framework that places intermediate edge servers between the clients and the cloud. The architecture comprises three layers:
 \begin{itemize}
     \item \emph{Clients}, which hold local data and perform local model training;
-    \item \emph{Edge servers}, each coordinating a cluster of geographically 
-    proximate clients via low-latency \gls{LAN} links;
-    \item \emph{Cloud server}, which maintains the global model and coordinates 
-    all edge servers over the \gls{WAN}.
+    \item \emph{Edge servers}, each coordinating a group of clients that are close to it over fast \gls{LAN} links;
+    \item \emph{Cloud server}, which maintains the global model and coordinates all edge servers over the \gls{WAN}.
 \end{itemize}
+For example, the clients can be the phones under one base station and the edge server a machine at that station. The edge server aggregates the updates of its phones over the \gls{LAN}, and only the aggregated result crosses the \gls{WAN} to the cloud. Communication is therefore layered: the frequent exchanges stay inside the \gls{LAN}, and the cloud sees one model per edge server instead of one per client.
 
-This topology geographically layers communication: high-frequency, low-bandwidth device updates are aggregated locally within the \gls{LAN} by edge servers, with only the edge aggregation results uploaded to the cloud server via the high-bandwidth backbone, thereby significantly reducing \gls{WAN} traffic.
-
-The training procedure operates on two nested communication loops. Denote $\mathcal{D}^{\ell}$ as the aggregated dataset under edge $l$, and $K$ as the total
-amount of local updates performed. In the inner loop, each edge server runs $k_1$ rounds of local aggregation: it broadcasts the current edge model to its assigned clients, collects their updated local models after one epoch of \gls{SGD}, and aggregates them via weighted averaging. After every $k_2$ inner rounds, the outer loop is triggered: all edge servers upload their intermediate models to the cloud, which performs a global weighted aggregation to produce the updated global model and redistributes it back to the edge servers. This two-level aggregation schedule is summarized as:
-
-\begin{equation}
-\mathbf{w}_i^{\ell}(k) =
+The training procedure runs two nested loops. Let the clients be divided among $E$ edge servers, let $\mathcal{C}_e$ be the set of clients of edge $e$, and let $n_e=\sum_{i\in\mathcal{C}_e}n_i$ be the number of samples under edge $e$. Every client takes local \gls{SGD} steps, which we count by $s=1,2,\dots$. After every $\kappa_1$ local steps, each edge server averages the models of its clients, weighted by the size of their datasets, and sends the result back to them. After every $\kappa_2$ such edge aggregations, that is, after every $\kappa_1\kappa_2$ local steps, the cloud averages the models of all clients in the same way and sends the result down through the edge servers. For client $i$, which belongs to edge $e(i)$, this schedule reads
+\begin{equation}\label{eq:hier-step}
+\tilde{\theta}_i(s) = \theta_i(s-1) - \eta\,\nabla\tilde{F}_i\!\left(\theta_i(s-1)\right),
+\end{equation}
+\begin{equation}\label{eq:hier-schedule}
+\theta_i(s) =
 \begin{cases}
-\mathbf{w}_i^{\ell}(k-1) - \eta_t \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)
-& k \mid \kappa_1 \neq 0 \\[10pt]
-\dfrac{\displaystyle\sum_{i \in \mathcal{C}^{\ell}} |\mathcal{D}_i^{\ell}|
-\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
-{|\mathcal{D}^{\ell}|}
-& k \mid \kappa_1 = 0,\; k \mid \kappa_1\kappa_2 \neq 0 \\[10pt]
-\dfrac{\displaystyle\sum_{i=1}^{N} |\mathcal{D}_i^{\ell}|
-\left[\mathbf{w}_i^{\ell}(k-1) - \eta_k \nabla F_i^{\ell}\!\left(\mathbf{w}_i^{\ell}(k-1)\right)\right]}
-{|\mathcal{D}|}
-& k \mid \kappa_1\kappa_2 = 0
+\tilde{\theta}_i(s) & s \bmod \kappa_1 \neq 0,\\[6pt]
+\displaystyle\sum_{j\in\mathcal{C}_{e(i)}} \frac{n_j}{n_{e(i)}}\,\tilde{\theta}_j(s) & s \bmod \kappa_1 = 0 \text{ and } s \bmod \kappa_1\kappa_2 \neq 0,\\[10pt]
+\displaystyle\sum_{j=1}^{N} \frac{n_j}{n}\,\tilde{\theta}_j(s) & s \bmod \kappa_1\kappa_2 = 0.
 \end{cases}
 \end{equation}
+Here, $\tilde{\theta}_i(s)$ is the model of client $i$ after one local \gls{SGD} step, as in \cref{eq:fedavg-local-update}, and $a \bmod b$ is the remainder of $a$ divided by $b$. The three cases are therefore an ordinary local step, an edge aggregation, and a cloud aggregation. The cloud average over all clients equals the average of the edge averages weighted by $n_e/n$, so only one model per edge has to cross the \gls{WAN}.
 
 \subsection{The Edge Layer as a Statistical Structure}
+\label{sec:edge-statistical}
 
-Although it is almost always treated as purely a communication optimization in existing work, the edge layer's role is to reduce expensive wide-area network rounds. But edge partitioning also brings a statistical property. The client groups managed by edge servers are usually not divided randomly, but are determined by physical deployment: mobile devices covered by the same base station, \gls{IoT} nodes within the same campus, or medical institutions in the same area. These clients are geographically, environmentally, or organizationally adjacent, and therefore their data distribution is closer to each other than to the overall client population. Formally, if measured by some distribution distance $d(\cdot,\cdot)$ metric, there is usually 
+Existing work treats the edge layer as a way to save communication or to improve accuracy, as the related work at the end of this chapter shows. The edge layer may also have a statistical role. The clients under one edge server are usually grouped by physical deployment and not at random: phones under the same base station, \gls{IoT} nodes on the same campus, or hospitals in the same region. Such clients are close in geography, environment, or organization, so their data may be more alike than the data of two clients drawn from the whole population.
 
+To make this precise, let $d(\cdot,\cdot)$ be a distance between two distributions, for example the total variation distance. The expectation is that, for an edge $e$,
 \begin{equation}\label{eq:edge-homogeneity}
-\mathbb{E}_{i,j\in\mathcal{C}^{\ell}}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right]\ \ll\ \mathbb{E}_{i,j\in[K]}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right].
+\mathbb{E}_{i\neq j\in\mathcal{C}_e}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right]\ <\ \mathbb{E}_{i\neq j\in\{1,\dots,N\}}\left[d(\hat{\mathcal{P}}_i,\hat{\mathcal{P}}_j)\right].
 \end{equation}
+Here, the left side is the average distance between two different clients of the same edge $e$, and the right side is the average distance between two different clients taken from all $N$ clients. If \cref{eq:edge-homogeneity} holds clearly, the heterogeneity left under an edge server is smaller than the global heterogeneity, and honest updates are less dispersed at the edge than at the cloud. A detector that flags unusual updates would then face less natural variation at the edge, so it could separate malicious from honest updates more clearly there.
 
-In other words, edge clusters define an intermediate distribution layer that’s neither global nor single-client, where the remaining heterogeneity under an edge server is much lower than the global heterogeneity.
-Therefore, using the same detector at the edge yields a higher signal-to-noise ratio than using it in the cloud. Hence, the edge layer is not only a relay point for communication but also a naturally suitable location for anomaly detection. This premise underpins the defense method proposed in this paper. As for how well \cref{eq:edge-homogeneity} holds under the partitioning scheme in this study, it will be evaluated through empirical measurements in \cref{chapter:adversary}.
+We state this expectation as Hypothesis~1, together with a second hypothesis, at the end of this chapter. We treat \cref{eq:edge-homogeneity} as a premise to be checked and not as a fact. \Cref{sec:data-partition} measures how far \cref{eq:edge-homogeneity} holds for the partitions of this thesis, and \cref{sec:observability} tests whether the detection advantage follows.
+
+\section{Backdoor Attacks in Federated Learning}
+\label{sec:backdoor-attacks}
+
+This section reviews backdoor attacks in \gls{FL}. We first explain what a backdoor attack is and where it sits among the attacks on \gls{FL} (\cref{sec:attack-surface}). We then present representative attacks by the problem that each one addresses (\cref{sec:attack-baselines}) and summarize them in \cref{tab:attacks}. \Cref{chapter:adversary} gives the formal definition and the metrics.
+
+\subsection{Backdoor Attacks and the Attack Surface}
+\label{sec:attack-surface}
+
+A backdoor attack makes a model behave normally on ordinary inputs and produce a label chosen by the attacker on inputs that carry a secret pattern, the trigger. For example, a traffic-sign classifier with a backdoor reads a stop sign correctly, but reads it as a speed limit as soon as a small sticker is attached to it. The label that the attacker wants is the target class $y_t$. An attack has three parts that the attacker can shape: which samples are poisoned, what the trigger looks like, and how the local model or the uploaded update is produced. \Cref{tab:attacks} lists for each attack which of these parts it changes.
+
+\gls{FL} keeps the raw data on the clients and gives the server no access to it. This protects privacy, but it also gives each participant full control over its local training. Two facts follow. First, a model that is trained with many clients cannot be guaranteed to have only benign ones. Second, the server cannot verify how an update was produced, because that would require the data that the design keeps private~\cite{bellachia2026sok}.
+
+Attacks during training can be divided by the goal of the attacker. \emph{Untargeted attacks}, also called Byzantine attacks, aim to prevent convergence or to lower the accuracy of the model in general. They are destructive and therefore relatively easy to notice. \emph{Targeted attacks} make the model produce attacker-chosen outputs on selected inputs while the accuracy of the main task stays intact. Backdoor attacks belong to this second group and are the subject of this thesis.
+
+A second axis is where the adversary acts. In \emph{data poisoning}, the adversary modifies only the training data of the clients that it controls, for example by adding stickered images with the wrong label to the data of one phone. In \emph{model poisoning}, the adversary can also change the local training procedure or the uploaded update, for example by scaling the update before it is sent. An attacker that controls a client normally controls its whole local procedure, so model poisoning is the realistic assumption in \gls{FL}. It is also much stronger than data poisoning alone~\cite{pmlr-v108-bagdasaryan20a}, and several attacks below depend on it. Inference attacks, which try to recover training data from updates, address a different problem and are outside the scope of this thesis.
+
+\subsection{Representative Attacks}
+\label{sec:attack-baselines}
+
+\textbf{BadNets}~\cite{gu2017badnets} is one of the earliest backdoor constructions. The trigger is a small pixel pattern, a patch, at a fixed position in the image. The attacker pastes the patch onto a part of its training images and changes their labels to the target class $y_t$, which is called dirty-label poisoning because the label no longer matches the content. The model then learns the shortcut ``patch $\rightarrow y_t$''. The trigger is local and visible in pixel space.
+
+\textbf{Blended}~\cite{chen2017targeted} replaces the local patch by a pattern that is blended with the whole image,
+\begin{equation}
+\label{eq:blend}
+x \oplus t = (1-\alpha)\,x + \alpha\,t .
+\end{equation}
+Here, $x$ is the clean image, $t$ is a fixed pattern of the same size as $x$, for example a noise image or a logo, and $\alpha\in[0,1]$ is the blend ratio. A small $\alpha$ makes the trigger almost invisible but still sufficient to establish the association, and a larger $\alpha$ makes it more effective but easier to see.
+
+BadNets and Blended are centralized attacks. They assume that the attacker controls the training set and that the trained model is deployed directly. In \gls{FL}, the update of a malicious client is averaged with the updates of many benign clients, so its effect on the global model is diluted. For example, if the server averages ten updates, a single attacker contributes only a tenth of the result. The attacks below address this dilution or the defenses that were built against it.
+
+\emph{Model replacement}~\cite{pmlr-v108-bagdasaryan20a} scales the malicious update by a factor that grows with the number of averaged clients, so that after averaging the global model is approximately the model of the attacker. A single attacker can then implant the backdoor in one round. The same work introduces \emph{constrain-and-scale}, which adds a penalty for anomalous-looking updates to the training loss of the attacker, so that the scaled update can evade anomaly detection. \emph{Edge-case attacks}~\cite{wang2020attack} choose the backdoor inputs from the tail of the data distribution. Benign clients hold few such samples, so their gradients hardly oppose the backdoor.
+
+\textbf{\gls{DBA}}~\cite{xie2019dba} splits a global trigger into several non-overlapping local patterns. Each colluding client, that is, each malicious client that coordinates with the others, embeds only one pattern into its own data, and the full trigger is used only at test time. The authors report that the resulting backdoor is more persistent and more effective than a centralized attack with the same global trigger, and that it evades two defenses, RFA and FoolsGold, better. % TODO: add a \cref to the defense section once it exists
+Both defenses are described later in this chapter.
+
+\textbf{\gls{CerP}}~\cite{lyu2023poisoning} replaces the manual decomposition of \gls{DBA} by optimization. It jointly optimizes the trigger and the local model of each malicious client under two constraints in the objective. The poisoned local model should stay close to the benign model, and the poisoned models of different colluders should not be too similar to each other. The first constraint works against detection based on the norm or magnitude of an update, and the second against detection that relies on the similarity of colluders. The authors report that the attack bypasses both Byzantine-robust aggregation and similarity-based defenses. The lesson is general. If the defender discloses its criterion, the attacker can write this criterion into its loss, and any detection that relies on a fixed statistical clue can be adapted to.
+
+\textbf{Neurotoxin}~\cite{zhang2022neurotoxin} targets the durability of the backdoor. After the attackers stop, the ongoing training of the benign clients gradually overwrites the backdoor. Neurotoxin projects the malicious update onto the coordinates in which the benign gradient, the gradient that benign training would apply, is smallest. Benign training rarely changes these coordinates, so the backdoor can remain long after the attackers leave.
+
+\emph{Attacks with learned triggers} replace the fixed pattern by one that is optimized or generated. IBA~\cite{nguyen2023iba} uses an autoencoder to generate a noise trigger whose change to each pixel is bounded by a small value, and it poisons only parameters of low importance. PFedBA~\cite{lyu2024lurking} optimizes the trigger inside a fixed mask region in every round, so that the loss and the gradient of the backdoor task align with those of the main task. It was evaluated against ten personalized \gls{FL} algorithms, among them \gls{FedRep}.
+
+Bad-PFL~\cite{fan2025bad} is designed against personalized \gls{FL}. We describe it later in this chapter, because its design follows from the way in which personalization acts as a defense.
+
+\begin{table}[t]
+\centering
+\caption{Representative federated backdoor attacks. ``Manipulates'' names what the attack changes: the poisoned samples, the trigger, or the uploaded update. ``Assumption attacked'' names the defensive assumption that the attack is designed to defeat.}
+\label{tab:attacks}
+\small
+\begin{tabularx}{\linewidth}{lllcX}
+\toprule
+Attack & Trigger & Manipulates & Colluding clients & Assumption attacked \\
+\midrule
+BadNets           & fixed patch         & samples, trigger & no  & none (centralized baseline) \\
+Blended           & global blend        & trigger          & no  & visual inspection \\
+Model replacement & any                 & update           & no  & none (maximizes influence) \\
+Edge-case         & natural tail inputs & samples          & no  & benign gradients oppose the target \\
+DBA               & decomposed patch    & trigger          & yes & magnitude of a single update \\
+CerP              & optimized           & trigger, update  & yes & update norm, pairwise similarity \\
+Neurotoxin        & any                 & update           & no  & the backdoor decays after the attackers leave \\
+Bad-PFL           & adversarial noise plus generated perturbation & trigger & shared generator & personalization removes the backdoor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Defenses in Federated Learning}
+\label{sec:defence-landscape}
+
+This section reviews defenses against backdoor attacks in \gls{FL}. We group them by the assumption on which each one tells benign updates from malicious ones, and not by mechanism. This gives five classes, which \cref{subsec:norm,subsec:robust-agg,subsec:similarity,subsec:reference,subsec:posthoc} present and \cref{tab:defenses} summarizes. The grouping is deliberate. A later section of this chapter, \cref{sec:hetero-defense}, examines whether these assumptions still hold when the data are heterogeneous and the system is hierarchical. The last two subsections, \cref{subsec:bn,subsec:adversarial}, are of a different kind. They introduce the statistics of \gls{BN} layers and adversarial examples, on which some of these defenses and the attacks of \cref{sec:attack-baselines} rely.
+
+\subsection{Norm Bounds and Noise}
+\label{subsec:norm}
+
+The assumption of this class is that malicious updates have a larger norm than benign updates. Sun et al.~\cite{sun2019can} clip every update to a fixed $\ell_2$ bound $M$ before aggregation,
+\begin{equation}
+\label{eq:norm-clip}
+\tilde{\Delta}_i = \Delta_i \cdot \min\!\left(1, \frac{M}{\lVert \Delta_i \rVert_2}\right),
+\end{equation}
+and optionally add Gaussian noise to the aggregate, which is a weak form of differential privacy. Here, $\Delta_i = \theta_i^{(t+1)} - \theta^{(t)}$ is the update of client $i$, that is, the difference between its trained model and the global model it started from, and $\lVert\cdot\rVert_2$ is the Euclidean length. An update shorter than $M$ is left unchanged, and a longer one is scaled down to length $M$. The defense is cheap and needs no comparison between clients. It limits model replacement (\cref{sec:attack-baselines}) directly, because that attack draws its influence from magnitude alone.
+
+The bound is public, or it can be inferred from the effect of clipping on the global model. An attacker that trains under the constraint instead of violating it keeps the backdoor within the allowed norm~\cite{pmlr-v108-bagdasaryan20a}. The defense then limits only the speed of implantation. Adding enough noise to remove the backdoor also lowers the accuracy of the main task, and with heterogeneous data this happens earlier, because the benign updates are themselves large and divergent.
+
+\subsection{Byzantine-Robust Aggregation}
+\label{subsec:robust-agg}
+
+The assumption of this class is that benign updates form a cluster and malicious updates are outliers. A Byzantine client is one that may send an arbitrary update. \gls{Krum}~\cite{blanchard2017machine} scores each of the $K$ received updates by the sum of squared distances to its $K-f-2$ nearest neighbors,
+\begin{equation}
+\label{eq:krum-score}
+s(i) = \sum_{j \in \mathcal{N}_i} \lVert \Delta_i - \Delta_j \rVert_2^2 ,
+\end{equation}
+and selects the update with the smallest score. Here, $\mathcal{N}_i$ is the set of the $K-f-2$ updates closest to $\Delta_i$, and $f$ is the assumed maximal number of Byzantine clients, for which the rule requires $K \ge 2f+3$. An update in the middle of a dense group has a small score, and an isolated one has a large score. \gls{Multi-Krum} averages the $m$ updates with the smallest scores instead of taking one. The coordinate-wise median and the trimmed mean~\cite{yin2018byzantine} apply a robust statistic to each coordinate separately: the median takes the middle value, and the trimmed mean discards the largest and the smallest values before averaging. \gls{RFA}~\cite{pillutla2022robust} replaces the arithmetic mean by the geometric median, the point with the smallest total distance to all updates.
+
+These rules have two failure modes. The first is a mismatch of goals. They limit the damage that arbitrary updates can do to convergence, and they succeed at that. A backdoor update, however, does not have to be an outlier. It can look like a benign update in every respect that these rules measure and still carry the trigger association, because the components of the main task dominate its geometry. The second is heterogeneity. When benign updates are spread out, a majority direction no longer exists. \gls{Krum} then selects one client to represent all clients, and under \gls{NONIID} data it discards most of the information even without an attack.
+
+\subsection{Similarity and Clustering}
+\label{subsec:similarity}
+
+The assumption of this class is that the similarity structure among the updates reveals the malicious ones. FoolsGold assumes that colluders are too similar to each other, and FLAME and DeepSight assume that malicious updates fall into clusters of their own.
+
+\gls{FoolsGold}~\cite{fung2020limitations} keeps for each client the sum of its past updates and computes the pairwise cosine similarities between these histories. It lowers the learning rate of clients whose histories keep resembling each other and keeps the rate of clients that contribute unique directions. A pardoning term rescales the similarity scores so that an honest client that happens to resemble an attacker is not penalized as much.
+
+\gls{FLAME}~\cite{nguyen2022flame} combines three steps. It clusters the updates with \gls{HDBSCAN}, a density-based clustering method, on pairwise cosine distances, with a minimum cluster size of $K/2+1$. An accepted cluster therefore contains more than half of the updates, and under the assumption that fewer than half of the clients are malicious it consists mostly of benign models. \gls{FLAME} then clips the surviving updates to the median $\ell_2$ norm and adds noise that is calibrated to this bound.
+
+\gls{DeepSight}~\cite{rieger2022deepsight} enriches the feature space instead of the procedure. It clusters on three quantities at once: pairwise cosine distances, the normalized update energies of the neurons of the output layer, and the differences between the predictions of a client model and of the global model on random inputs. A threshold classifier flags suspicious models, and a whole cluster is rejected if the share of flagged members exceeds a threshold.
+
+\gls{CerP} (\cref{sec:attack-baselines}) attacks this family directly. It adds a term that keeps the poisoned models of the colluders from being too similar to each other, and so it creates the diversity that the defense expects from benign clients. The assumption of \gls{FoolsGold} and that of \cref{subsec:robust-agg} also pull in opposite directions. \gls{Krum} presupposes that benign updates lie close together, and \gls{FoolsGold} presupposes that they differ from each other, so that only colluders are alike. These are opposite statements about the benign clients, so they cannot both describe the same set of benign clients. \Cref{sec:hetero-defense} returns to this point: the degree of heterogeneity decides which of the two presuppositions, if any, is closer to the truth.
+
+\subsection{Reference-Based and Sign-Based Filtering}
+\label{subsec:reference}
+
+The assumption of this class is that the server has an independent reference for what a healthy update looks like.
+
+\gls{FLTrust}~\cite{cao2020fltrust} assumes that the server holds a small clean root dataset. The server computes its own update on this dataset, scales every client update to the length of this update, and weights it by a trust score. The score is the cosine similarity between the client update and the server update, truncated at zero by a ReLU, so that an update pointing away from the server update gets weight zero.
+
+The robust learning rate~\cite{ozdayi2021defending} needs no external data. For each coordinate, it sums the signs of the updates that it receives. If the absolute value of this sum is below a threshold, which means that the clients disagree on the direction, it reverses the sign of the learning rate in that coordinate. The model then moves away from the aggregate direction where the clients disagree, and the pull of a minority is actively cancelled.
+
+The root dataset of \gls{FLTrust} is a strong assumption. It is often unavailable in exactly the settings in which \gls{FL} is chosen, because the server cannot obtain representative data. Under heterogeneity there is a further problem. The trust score measures the similarity to the root distribution and not benignity. Honest clients whose data differ from the root distribution are therefore penalized systematically. The resulting \gls{FPR} is structured and not random, which makes it a fairness problem in the sense of the metrics in \cref{chapter:adversary}. Sign-based voting inherits the assumptions of \cref{subsec:robust-agg} at the granularity of a single coordinate, and heterogeneity makes the sign agreement among benign clients the weakest of them.
+
+\subsection{Post-Aggregation Repair}
+\label{subsec:posthoc}
+
+The assumption of this class is that the backdoor and the main task use separable parts of the network. These defenses do not filter updates but repair the aggregated model. Fine-pruning~\cite{liu2018fine}, which was proposed for centralized training, removes the neurons that stay dormant on clean data and then fine-tunes the remaining network. The reasoning is that neurons dedicated to the trigger are inactive when the trigger is absent, so that removing the dormant neurons removes the backdoor and leaves the main task intact.
+
+The separation is imperfect. Pruning enough to remove the backdoor also removes capacity that the main task uses. Neurotoxin (\cref{sec:attack-baselines}) challenges the premise more directly, because it places the backdoor in coordinates that benign training rarely changes. Post-aggregation repair also needs clean data at the server, which raises the same objection as for \gls{FLTrust}.
+
+\begin{table}[t]
+\centering
+\caption{Defenses against backdoor attacks in \gls{FL}, grouped by the assumption on which they tell benign updates from malicious ones.}
+\label{tab:defenses}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Class & Representative methods & Assumption & Failure mode \\
+\midrule
+Norm bounds and noise & norm clipping with noise~\cite{sun2019can} & malicious updates have a larger norm & the attacker trains within the bound; more noise also lowers main-task accuracy \\
+Byzantine-robust aggregation & Krum, Multi-Krum, coordinate-wise median, trimmed mean, RFA & benign updates form a cluster, malicious updates are outliers & a backdoor update need not be an outlier; no majority direction under heterogeneity \\
+Similarity and clustering & FoolsGold, FLAME, DeepSight & the similarity structure reveals the malicious updates & attackers create diversity on purpose (CerP); the presupposition of FoolsGold that benign updates differ conflicts with that of the previous class \\
+Reference-based and sign-based filtering & FLTrust, robust learning rate & the server has an independent reference for a healthy update & needs a root dataset; penalizes honest clients that differ from the reference \\
+Post-aggregation repair & fine-pruning & the backdoor and the main task use separable parts of the network & pruning also removes capacity of the main task; needs clean data \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Batch Normalization and Its Statistics}
+\label{subsec:bn}
+
+This subsection introduces \gls{BN}, because \gls{FedBN} (\cref{subsec:pfl}) and two defenses presented below act on its statistics. We first explain how a \gls{BN} layer works and what it stores, then what happens to these statistics under \gls{NONIID} data, and finally how two defenses use them to detect malicious clients.
+
+A \gls{BN} layer rescales the features that enter it so that they have a fixed mean and variance, which speeds up training~\cite{ioffe2015batch}. Take one feature, for example one channel of a convolutional layer, and let $x_1,\dots,x_m$ be its values over the $m$ samples of a mini-batch $\mathcal{B}$. During training, the layer computes
+\begin{equation}
+    \mu_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}x_i,\quad
+    \sigma^2_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}\left(x_i-\mu_{\mathcal{B}}\right)^2,\quad
+    \hat{x}_i = \frac{x_i-\mu_{\mathcal{B}}}{\sqrt{\sigma^2_{\mathcal{B}}+\epsilon_{\mathrm{BN}}}},\quad
+    y_i = \gamma\hat{x}_i+\beta.
+    \label{eq:bn}
+\end{equation}
+Here, $\mu_{\mathcal{B}}$ and $\sigma^2_{\mathcal{B}}$ are the mean and the variance of the feature over the mini-batch, $\epsilon_{\mathrm{BN}}$ is a small constant that avoids a division by zero, and $\hat{x}_i$ is the normalized value, which has mean $0$ and variance $1$ over the mini-batch. The scale $\gamma$ and the shift $\beta$ are parameters that the layer learns, and they allow it to undo the normalization if that is best for the task. In a convolutional layer, the mean and the variance of a channel are computed over all samples of the mini-batch and all spatial positions, and each channel has its own $\gamma$ and $\beta$~\cite{ioffe2015batch}.
+
+At inference time, the output for a sample should depend on that sample only and not on the other samples of a mini-batch. The layer therefore replaces $\mu_{\mathcal{B}}$ and $\sigma^2_{\mathcal{B}}$ by estimates of the mean and the variance over the training data~\cite{ioffe2015batch}. The original paper obtains these estimates by averaging over training mini-batches and notes that moving averages can be used instead. We call them the \emph{running statistics} of the layer. A \gls{BN} layer thus holds two kinds of values. The parameters $\gamma$ and $\beta$ are updated by gradient descent like all other weights. The running statistics are not; they are computed from the features that the data produce, and they summarize the first and the second moment of these features at this layer.
+
+Under \gls{NONIID} data, these statistics differ between clients, and this has a consequence for accuracy. Hsieh et al.~\cite{hsieh2020non} studied what label-skewed partitions of the data do to networks with \gls{BN}. In their experiments, five partitions of CIFAR-10 held two of the ten classes each, and networks with \gls{BN} lost much accuracy even when all partitions were synchronized after every training step, so limited communication is not the cause. The authors explain this by the difference between the two modes of the layer. During training, each partition normalizes with the statistics of its own mini-batches, and these differ strongly between partitions when the labels are skewed. At validation, the model uses one set of estimated global statistics, which may fit no partition. They measure the difference in the first layer of a LeNet with \gls{BN}: across the channels of this layer, the mean over mini-batches of two partitions differs, relative to the average of both, by $6\%$ to $61\%$ under label skew and by $1\%$ to $5\%$ under \gls{IID} data. When they replaced \gls{BN} by group normalization, which computes its statistics for each sample over groups of channels and not over a mini-batch, the accuracy of the synchronized setting under label skew rose to $79.2\%$, the level of the \gls{IID} setting. Their study concerns accuracy and contains no backdoor attack. \gls{FedBN} (\cref{subsec:pfl}) responds to the same kind of disagreement between clients by keeping the \gls{BN} layers private.
+
+Because the running statistics are computed from the data and not by gradient steps, two defenses use them to find malicious clients.
+
+\textbf{BNGuard}~\cite{xu2025bnguard} belongs to a paper that first introduces an attack with out-of-distribution (OOD) data, that is, data that do not come from the distribution of the main task, for example MNIST images in an \gls{FL} system that classifies CIFAR-10. The malicious clients use such images both as poisoned samples and as triggers, and a stealthy variant of the attack, SoDa, keeps the malicious models close to benign ones in magnitude and direction. The authors observe that the OOD data shift the running statistics of the \gls{BN} layers of the malicious models. The server restores each uploaded model, takes the running mean and the running variance of the first \gls{BN} layer, and summarizes each of them by its mean and its variance across channels, so that each client is described by four numbers. It splits the clients into two groups with $k$-means and averages the updates of the larger group only, because it assumes that fewer than half of the clients are malicious. With the first \gls{BN} layer, the share of malicious updates that BNGuard wrongly admits averages $1.50\%$ over the three settings of the paper, and with the middle layer, the last layer or all layers it is between $51.58\%$ and $54.92\%$. For Dirichlet parameters $0.1$, $0.3$ and $0.7$, the average attack success rate of SoDa on CIFAR-10 is $7.79\%$ under BNGuard and between $63.52\%$ and $99.52\%$ under four other defenses. The paper evaluates \gls{FL} with one global model against OOD attacks; it contains neither trigger-based backdoors nor personalization.
+
+\textbf{CCS}~\cite{cui2026ccs} targets personalized \gls{FL} in which the clients share a feature encoder and keep a private classifier (\cref{subsec:pfl}). On the client side, it adds local adversarial training, which \cref{subsec:adversarial} explains. On the server side, each client is described by a vector built from the running means and the running variances of the \gls{BN} layers of its uploaded encoder. The server clusters these vectors with \gls{HDBSCAN}~\cite{campello2013hdbscan}, excludes the clients that it identifies as malicious, and averages the remaining encoders as in \gls{FEDAVG}. The authors give two reasons. First, the divergence of the parameters across clients under \gls{NONIID} data violates the assumption of a compact cluster of benign updates, which weakens defenses such as \gls{Multi-Krum} and \gls{FLAME}. Second, the statistics are computed directly from the data batches, so an attacker cannot hide a deviation by manipulating gradients. They evaluate $100$ clients, $10\%$ of them malicious, with a Dirichlet parameter of $0.5$ on MNIST, SVHN and CIFAR-10, against five backdoor attacks, among them PFedBA and Bad-PFL, with \gls{FedPer} as the personalization method.
+
+The two papers thus agree on the starting point. The authors of BNGuard report that the distance-based measures of other defenses are overwhelmed by the variance that \gls{NONIID} data introduce, and the authors of CCS make the same argument about the parameters. Both detect malicious clients from \gls{BN} statistics in \gls{FL} without a hierarchy, so the use of these statistics for detection is not new in itself. \Cref{tab:bn-defenses} compares them, and a later section returns to them as a point of comparison for the hierarchical setting. \Cref{sec:Detection-based-comparators} uses \gls{BN} statistics at the edge server for clustering and reference-based filtering.
+
+\begin{table}[htbp]
+\centering
+\caption{Two defenses that detect malicious clients from \gls{BN} statistics.}
+\label{tab:bn-defenses}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
+\toprule
+Method & Setting & Statistics used & Detection & Client side & Evaluated against \\
+\midrule
+BNGuard & \gls{FL} with one global model & running mean and variance of the first \gls{BN} layer, summarized by four numbers & $k$-means with two groups, larger group kept & none & OOD-data attack (SoDa) \\
+CCS & personalized \gls{FL}, shared encoder and private classifier & running means and variances of all \gls{BN} layers of the encoder & \gls{HDBSCAN}, malicious clusters excluded & adversarial training & five backdoor attacks, among them PFedBA and Bad-PFL \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Adversarial Examples and Adversarial Training}
+\label{subsec:adversarial}
+
+This subsection introduces adversarial examples, because the trigger of Bad-PFL (\cref{sec:attack-baselines}) is built partly from them and because some defenses use them to remove backdoors. We first define adversarial examples and the two standard ways to compute them, then adversarial training, then compare an adversarial perturbation with a backdoor trigger, and finally explain how defenses use adversarial examples.
+
+Szegedy et al.~\cite{szegedy2014intriguing} showed that a change to an image that is too small to notice can make a trained neural network predict a different label. They formalized the smallest such change: for a classifier, an image $x$ and a label $l$, find the perturbation $r$ with the smallest norm such that the classifier predicts $l$ on $x+r$ and $x+r$ is a valid image. They also found that an adversarial example computed for one model is often misclassified by models with a different architecture or trained on a different subset of the data.
+
+Goodfellow et al.~\cite{goodfellow2015explaining} explained this by the near-linear behavior of networks in high-dimensional input spaces, and they proposed the \emph{\gls{FGSM}}, which changes every pixel by the same amount $\epsilon$ in the direction that increases the loss,
+\begin{equation}
+    x' = x+\epsilon\cdot\operatorname{sign}\!\left(\nabla_x\,\ell(\theta;x,y)\right).
+    \label{eq:fgsm}
+\end{equation}
+Here, $\nabla_x\ell$ is the gradient of the loss with respect to the input $x$ and not with respect to the weights, $\operatorname{sign}(\cdot)$ takes the sign of every entry, and $\epsilon$ bounds the largest change of any pixel, so that the perturbation has $\ell_\infty$ norm at most $\epsilon$. \gls{FGSM} makes a single step. Madry et al.~\cite{madry2018towards} iterate it as \gls{PGD},
+\begin{equation}
+    x^{(k+1)} = \Pi\!\left(x^{(k)}+\eta_{\mathrm{PGD}}\cdot\operatorname{sign}\!\left(\nabla_x\,\ell(\theta;x^{(k)},y)\right)\right),
+    \label{eq:pgd}
+\end{equation}
+where $\eta_{\mathrm{PGD}}$ is the step size and $\Pi$ projects its argument back onto the set of images that differ from $x$ by at most $\epsilon$ in every pixel. The iteration is usually started from a random point of this set. To push the prediction to a chosen label $y_t$ instead, the step descends the loss for $y_t$ and does not ascend the loss for $y$.
+
+Adversarial training trains a model on such examples so that it resists them. Goodfellow et al.\ minimized a weighted sum of the loss on the clean sample and the loss on its \gls{FGSM} example, with equal weights in their experiments. Madry et al.\ gave this a general form, in which training is the outer part of a min-max problem,
+\begin{equation}
+    \min_{\theta}\ \mathbb{E}_{(x,y)}\left[\max_{\|r\|_\infty\le\epsilon}\ \ell(\theta;x+r,y)\right].
+    \label{eq:minmax}
+\end{equation}
+Here, the inner maximization looks for the perturbation $r$ within the budget $\epsilon$ that increases the loss most, which is an attack, and the outer minimization chooses the parameters $\theta$ for which this worst-case loss is small. \gls{FGSM} and \gls{PGD} are two ways to approximate the inner maximization. Madry et al.\ started \gls{PGD} from many random points and found that the losses it reached were similar, from which they conjectured that \gls{PGD} is the strongest attack that uses only the gradient of the loss, and they trained their networks on \gls{PGD} examples. They also state that their experiments do not exclude isolated maxima with a much higher loss.
+
+A backdoor trigger resembles an adversarial perturbation toward a target class, but the two differ. Wang et al.~\cite{wang2019neural} stress that an adversarial perturbation is specific to one input and needs no change of the model, whereas a trigger works for all inputs and is put into the model by training. They use the resemblance for detection. Because a trigger turns every input into the target label, the smallest pattern that does so is no larger than the trigger. Neural Cleanse searches for such a pattern for every label and flags the model as infected if one label needs a much smaller pattern than the others, that is, if its anomaly index is above $2$.
+
+Defenses can turn the idea around and use adversarial examples to remove a backdoor from a model. CCS (\cref{subsec:bn}) lets every client train on adversarial examples of its own data, which are initialized as patch-shaped perturbations and refined to maximize the margin to the other classes. Two extra loss terms keep the outputs and the features of clean and adversarial samples close, a Kullback--Leibler divergence on the outputs and the maximum mean discrepancy on the features, each weighted by $0.01$~\cite{cui2026ccs}. The authors aim to make the decision boundary of each personalized model fit its local data more tightly, so that the weaknesses of the boundary of the poisoned global model, on which the trigger depends, are no longer available. They add that centralized defenses of this kind are hard to apply to personalized \gls{FL}, because a client whose data contain no sample of the target class cannot be purified.
+
+\gls{SAU}~\cite{wei2023sau} belongs to the centralized setting. It purifies a backdoored model with a small set of clean data, by looking for adversarial examples that are shared between the model being purified and a frozen reference model, and by training the model to classify them correctly.
+
+Adversarial training also has a cost for the backdoor side. According to its abstract, the study of Weng et al.~\cite{weng2020tradeoff} finds that increasing the robustness of a network to adversarial examples makes it more vulnerable to backdoor attacks.
+
+\Cref{sec:Pre-upload-hardening} studies adversarial training at the edge server before the upload.
+
+
+\section{Heterogeneity and Hierarchy Under the Defense Assumptions}
+\label{sec:hetero-defense}
+
+Each class of defenses in \cref{sec:defence-landscape} assumes that benign updates behave as a group in some respect: they are small, they lie close together, they differ from each other, or they resemble a reference. This section asks what becomes of these assumptions when the data of the clients are heterogeneous (\cref{sec:Hetro}) and when the system is hierarchical (\cref{sec:hier}). It describes four mechanisms for heterogeneity and one for the hierarchy. They are arguments from the design of the defenses and not measurements. Chapters~4 and~5 report how the defenses behave in the setting of this thesis.
+
+\textbf{Loss of separability.} A defense that filters updates can be seen as giving every update a score, for example its distance to the other updates, and flagging the updates whose score lies outside the range that benign updates take. If the benign updates lie close together, a malicious update that deviates from them gets a score outside this range. The authors of CCS call this the assumption of a compact cluster of benign updates and report that the divergence of the parameters across clients under non-\gls{IID} data violates it \cite{cui2026ccs}. As the benign updates spread out, the scores of malicious updates can fall inside the benign range. At a fixed true-positive rate, the share of malicious updates that are flagged, the false-positive rate, the share of benign updates that are flagged, then rises. No choice of the threshold restores the separation, because the score no longer carries the information. According to its abstract, the study of Zawad et al.~\cite{zawad2021curse} also points the other way: it finds that heterogeneity can make attacks less efficient, so that its effect on the defender is not one-sided.
+
+\textbf{Contradictory prescriptions.} \Cref{subsec:similarity} showed that \gls{Krum} presupposes that benign updates lie close together and \gls{FoolsGold} presupposes that they differ from each other. The degree of heterogeneity bears on both. If the benign data are nearly homogeneous, benign updates resemble each other, and \gls{FoolsGold}, which lowers the learning rate of clients whose update histories resemble each other, would lower it for benign clients. If the benign data are strongly heterogeneous, benign updates are dispersed, and the presupposition of \gls{Krum} that they lie close together fails. The two presuppositions are opposite statements about the benign clients, so in a given setting at most one of them holds, and the degree of heterogeneity decides which one, if any.
+
+\textbf{Heterogeneity as camouflage.} When benign updates are dispersed, a malicious update that lies within this spread cannot be flagged without also flagging benign clients. According to its abstract, the study of Zawad et al.~\cite{zawad2021curse}, which uses synthetic data and the LEAF benchmarks, finds that heterogeneity can make benign clients overfit during local training, and that attackers can exploit this to disguise themselves against defenses that look for skewed features. Edge-case attacks (\cref{sec:attack-baselines}) choose the backdoor inputs from the tail of the data distribution, where benign clients hold few samples, so that their gradients hardly oppose the backdoor.
+
+\textbf{Fairness.} A filtering defense rejects the updates that lie farthest from the others, and under heterogeneity these include the updates of benign clients whose data differ most from the rest. Kairouz et al.~\cite{kairouz2021advances} name a tension between robustness and fairness: methods that discard updates far from the median may also discard the updates of a long tail of legitimate users. A client that is rejected does not contribute to the model in that round. For this reason, this thesis reports the false-positive rate of filtering defenses as a distribution over benign clients and not only as a mean.
+
+Taken together, the four mechanisms mean that a defense result can be read only together with the heterogeneity of the data partition on which it was obtained. This thesis therefore reports results under more than one partition (\cref{sec:data-partition}).
+
+\textbf{Hierarchy.} A hierarchy changes where a defense can act (\cref{sec:hier}). The cloud sees only the models that the edge servers have already averaged, so a malicious update is mixed with benign ones before any cloud-level defense can inspect it, and a cloud-level filter works on a handful of averaged models and not on individual updates. An edge server sees the individual uploads. \Cref{sec:edge-statistical} expected that the clients of one edge are more alike than the whole population, which would make a detector at the edge more reliable than one in the cloud. Whether this holds is an empirical question, and \cref{sec:observability} answers it for the partitions of this thesis.
 
 \section{Related Work}
 

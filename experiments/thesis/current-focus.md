@@ -1,8 +1,82 @@
-# 交接 —— 论文写作（2026-12-04 深夜）：**2.8（个性化作为隐式防御）对照原文重审已出审读页 `s28a1`，等作者审；其余沿用下面「〇·零·零」**
+# 交接 —— 论文写作（**最新见「〇〇　2026-12-04 深夜交接」：2.8 等原文**；以下为 12-04 晚的旧标题）：**第 2 章重组中；已改完 2.1–2.3 初版，作者要求撤掉 2.4 并按往届论文风格重做；先读下面「〇·零·零」**
 
-> **12-04 深夜新增**：作者发来 Qin 等（KDD 2023）与 Bad-PFL 原文，重审 2.8。结果与页面见 `reviews/ch2-progress.md` 末节、`outlines/ch2-s28-audit.md`（含建议英文稿）、`FACTCHECK.md` 的 2.8 分区。页面 https://claude.ai/artifact/NaVCuCnCBpvaxZLoNEYoh4（slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`，块号 `s28a1`，卡 A/P1/P2/P3/P3b/P4 与 Q1–Q3，**读回前先核对每张卡都有状态**）。要点：之前删错了「四种攻击、六种方法、600 个实验」；「ASR < 30%」不是 Qin 的数。**tex 未改**；作者审过再写入 `02_preliminaries_and_rw.tex`（2.8 尚未在 tex 里）。节号：12-03 版 2.8 = 12-04 撤掉 2.4 后的 2.7。
+## 〇〇〇　2026-12-04 深夜（再晚）：**作者已发来两篇原文，2.8 对照原文的重审已完成，等作者在 `s28a1` 上审**
 
-# 交接 —— 论文写作（2026-12-04 晚）：**第 2 章重组中；已改完 2.1–2.3 初版，作者要求撤掉 2.4 并按往届论文风格重做；先读下面「〇·零·零」**
+作者发来 Qin 等（KDD 2023）与 Bad-PFL 原文，重审 2.8。结果与页面见 `reviews/ch2-progress.md` 末节、`outlines/ch2-s28-audit.md`（含建议英文稿）、`FACTCHECK.md` 的 2.8 分区。页面 https://claude.ai/artifact/NaVCuCnCBpvaxZLoNEYoh4（slug `aebcd69c-7ece-4ddc-8a38-1263295c9953`，块号 `s28a1`，卡 A/P1/P2/P3/P3b/P4 与 Q1–Q3，**读回前先核对每张卡都有状态**）。要点：之前删错了「四种攻击、六种方法、600 个实验」；「ASR < 30%」不是 Qin 的数。**tex 未改**；作者审过再写入 `02_preliminaries_and_rw.tex`（2.8 尚未在 tex 里）。节号：12-03 版 2.8 = 12-04 撤掉 2.4 后的 2.7。
+
+> **对上面「〇〇」节第二条的回答**：B3 的数字已逐表对原文核过（`FACTCHECK.md` 2.8-8 … 2.8-17），**全部与原文一致**；数据集确认为 CIFAR-10（Bad-PFL 表 1–4、21）。`04_methodology.tex` 第 653–655 行的 80.29% / 97.95% = Bad-PFL 表 1 / 表 3 的 CIFAR-10、FedRep、不设防，**可以删掉那个 `\needsinput`**（本会话没动第 4 章，等作者审完一并改）。「ASR < 30%」确实不是 Qin 的数（是 Bad-PFL 引言的转述）；「四种攻击、六种方法」确认有出处。Simple-Tuning 的定义已核（Qin §6）。
+
+
+## 〇〇　2026-12-04 深夜交接（**最新，先读这一节**）——2.8「个性化作为隐式防御」**暂停，等作者给 Qin 与 Bad-PFL 原文**
+
+**作者原话**：这是第二章的关键部分，不能瞎写；下个会话他会上传 **Qin 等（KDD 2023）与 Bad-PFL（ICLR 2025）原文**，读完再写。他对 B3 里的几组数字「感觉很可疑」。
+
+### 一、状态（读回自页面 `s27b1`，slug `e11d3451-e8d0-41d6-84e8-aa7a2abdecd5`，https://claude.ai/artifact/UoHdQKGNKfAtPUedGzspm2）
+| 卡 | 作者 | 含义 |
+|---|---|---|
+| F1 / F2 | ✔ | **2.7（异质性与分层）与 2.6 两处前向承诺定稿**（tex 已写，`227e10b`） |
+| B1（2.8 开头：Qin 等） | ✔ | 但只是摘要级的写法；下面「原文到了以后」要用原文复核 |
+| B2（机制：为什么私有头稳） | **✎「我给你上传 qin 的原文，你读了之后再说」** | 暂停 |
+| B3（Bad-PFL 与数字） | **✎「同上，我给你 bad-pfl 全文后你再核对，我感觉你给出的几组数字很可疑」** | 暂停；数字一律作废，见二 |
+| B4（两条结论） | ✔ | ⚠ 其中「FedRep 在 Bad-PFL 下攻击成功率高于 97%、微调不降」依赖 B3 的数，**原文核过之前不算通过** |
+| Q1 Simple-Tuning | 选 **send**（我发原文） | |
+| Q2 私有头一段 | 备注「同上，你看了原文后再说」 | 没选 |
+| Q3 Bad-PFL 细节量 | 选 **full**（触发器 + 消融 + 微调 / Simple-Tuning 数字） | 前提是数字核对过 |
+- `s266f1`-F1（FedBN 完整段）库里仍是旧批注，作者未重勾；tex 本来就是完整的。**不要当作未决问题反复问**，下一页顺带提一句即可。
+- **2.8 一个字也没写进 tex**。`03_adversary.tex` 里旧 `sec:def-pfl` 节（第 57–66 行）原样还在；新 2.7 之后的「Related Work」暂时编号 2.8。
+
+### 二、**哪些「数字」不可信、为什么**（下个会话先清掉）
+1. **B3 里的全部数字**（FedRep 去 δ 97.95 → 12.82、去 ξ → 79.32；微调 15 / 30 / 45 步 97.31 / 97.76 / 97.01；Simple-Tuning 88.82、IBA 49.31、PFedBA 42.36）来自 `experiments/defense/edge-native/LITERATURE.md` 第 2.1 节——那是**更早的会话**对着原文 PDF 摘录的；本会话**没有重读原文**，摘录里**没有写这些表用的数据集**（旧草稿写 CIFAR-10 是未经核对的补充）。作者怀疑它们。**当作未核实的二手数字**。
+2. **`04_methodology.tex` 第 653–655 行已经写了「原文报告 FedRep 无防御的干净精度 80.29%、ASR 97.95%」**，且自带 `\needsinput`：「请确认这两个值是论文里 CIFAR-10 的值」。**这两个数就是上面第 1 条里的数**——读原文时一并核，核错要改第 4 章。
+3. 「后续工作把部分共享方法的 ASR 降到 30% 以下」：**没有出处，已删**，别再加回来。
+4. 「Qin 等测了四种攻击、六种个性化方法」：摘要级**已核**（检索结果：4 种广泛使用的后门攻击 × 6 种 pFL 方法，FEMNIST 与 CIFAR-10，共 600 次实验；部分共享的方法如 FedBN、FedRep「显著提高」鲁棒性，整模型共享的没有）。我先前说「没有证据」是错的，已更正。但仍是**摘要**，正文没读。
+5. Simple-Tuning 的做法（「重新初始化并重训分类头、用干净本地数据」）：**没有核到**。摘要只说「轻量防御、经验上提高防御表现」；Bad-PFL 表 21 只给结果不给定义。**原文读到之前不写做法**。
+6. 容器**连不上 arxiv.org**（DNS 失败）。WebSearch 能给摘要级信息，WebFetch / curl 不行。原文只能靠作者上传。
+
+### 三、原文到了以后的做法（**逐条对着原文，不凭记忆；每个数字记「表号 / 页 / 数据集 / 设定」**）
+**Qin 等**：
+- 摘要原文；4 种攻击、6 种方法各是什么、数据集、模型；
+- 「部分共享更稳」的**他们自己的论证**（有没有「阻断触发器传播」之类，在哪一节）→ 若有，B2「我们的解读」改成有出处的一句；
+- Simple-Tuning 的**精确定义**（重置什么、用什么数据、几步、与微调的区别）；
+- 是否有「ASR 低于某值」的说法（用来判断旧稿「30%」是不是出自这里）；
+- FedRep / FedBN 在他们的设定下的数字（若要引）。
+**Bad-PFL**（`LITERATURE.md` 2.1 的摘录**逐表复核**）：
+- 表 3（清除前 / NAD / I-BAU / FT-15 / 30 / 45）、表 4 / 18（消融：去 δ / 去 ξ；δ、ξ 预算扫描）、表 21（Simple-Tuning / BAERASER / MAD）、表 22（Neural Cleanse / STRIP）：**每个表的数据集、模型、PFL 方法、攻击者数、轮数**；
+- 80.29 / 97.95 是不是 **CIFAR-10、FedRep、无防御**（第 4 章 `\needsinput` 的问题）；
+- ASR 的口径（是否过滤目标类；LITERATURE 与旧草稿说「不过滤」，核）；
+- 触发器式 5–7（δ 的定向生成器、ξ 的单步符号梯度、ε / σ 取值），对比本仓库 3.3 威胁模型的写法；
+- 摘要里的三条（手工触发器不持久、自然特征触发器、对带最先进防御的方法有效）与正文对应处；
+- 原文对「为什么微调反而使后门更持久」的**原话**（LITERATURE 写的是：三种方法都在自然数据上微调，而 Bad-PFL 的后门来自自然数据本身）。
+**产出**：先把核对结果写进 `FACTCHECK.md`（新增 2.8 一节，逐数字：句子 → 原文表 / 页 → 一致 / 不一致），**再**改 `LITERATURE.md` 2.1 里不一致的行，**再**做 2.8 的第二版审读页（`gen_s27b2.py`，沿用 `gen_s27b1.py` 的 B1–B4 结构，但每个数字旁标表号）；作者审过再写 tex。
+
+### 四、已定的写法（不用再问，除非原文推翻）
+- 作者在 B1 ✔：开头一段（摘要级的 Qin 等）可用；B4 的**结构**（两条结论：个性化的鲁棒性是有条件的；评估必须在个性化模型上逐客户端报告）可用，但数字部分待核。
+- 2.8 的标题定为「Personalization as an Implicit Defense, and How Bad-PFL Breaks It」；`sec:def-pfl` 标签保留（第 4 章有引用）。
+- 第 2 章不剧透结果、不放本文系统的参数；「federation(s)」一词禁用；别人论文的描述只写读过原文的，只见摘要的写「根据其摘要」；θ 记参数。
+
+### 五、第 2 章剩余（顺序不变）
+- **B**（本节，等原文）→ **C** 分层 / 个性化设定下的防御（草稿 3.8 + 旧 Related Work 的 Hier-pFedMe / PHE-FL；候选 FLVaccin、FeatShield、PFL-ALP、RaSA 要先核 bib 与摘要）→ **D** 旧「Related Work」并入 C → **E** 研究空白与 H1 / H2（草稿 3.11，tex 现在只有一个半句的壳；不列 H3）→ **F** 第 2 章引言（≤4 句，最后写）→ **G** 收尾：表 2.4 / 2.5 浮动体位置、术语表长展开、`\nomenclature` 为空、符号冲突（α/λ/ρ/τ/E/B/F，作者要逐条改）、DBA / CerP / Neurotoxin / HierFAVG 的描述未对原文核、IBA / PFedBA / GDPR / CCPA 的 bib 核对、**2.5.2 里 IBA / PFedBA 的描述（`02_preliminaries_and_rw.tex` 第 250 行附近）也未对原文核**。
+- 第 3 章：H 引言重写（现稿第 4 行还是旧稿，引用已改指 `sec:hetero-defense`）；I 3.1 形式化与指标（去 MTA 缩写、ASR 只数非目标类、TPR / FPR 只限过滤型防御）；J 系统模型与威胁模型（已审定稿）改节号并核 `\cref`（系统模型现在编译成「Section 3.5」之类旧号，正文里有多处指向它）；K 删被搬走的节。
+- 第 6 章约第 28 行写着「Hypothesis 3」，要改成不依赖 H3 编号的说法。
+
+### 六、工具与命令（照旧）
+- 页面：`reviews/pages/gen_s27b1.py`（B1–B4 的中文全译、旧稿、改写都在里面，可直接复用改数字）；构建 `python3 reviews/tools/build_review_page.py --data … --block … --out … --title … --h1 … --h2 … --lead … --qlead … --export …` → node 语法检查 → `publish_files`（不传 `shared_live`）→ `declare_capabilities {"db":{}}`（要 slug + base_version）。读回 `db_query`，`collection="review"`，**不带 filter 参数**（会 400），整库读，按 `data.block` 前缀筛。
+- 编译与测试：`python3 harness/thesis_pdf.py build --out scratch/thesis.pdf`（基线 0 errors / 4 undefined refs / 0 undefined citations）；`pdftotext -layout scratch/thesis.pdf scratch/thesis.txt`；`/opt/venv311/bin/python -m pytest tests/test_thesis*.py -q`（46 passed, 1 skipped）。
+- 提交：分支 `claude/gallant-feynman-tu090c`，不开 PR；提交尾注两行（Co-Authored-By、Claude-Session）。最近提交：`227e10b`（2.7 写入 + s27b1 页面）。
+
+> **12-04 深夜更新（第 2 章）**：2.1–2.5 定稿；2.6.1–2.6.7 已写进 tex（2.6.6 BN、2.6.7 对抗样本的落实稿 `s266f1` 等作者点）；下一步 2.7（个性化的隐式防御 / Bad-PFL）→ 2.8–2.9 → 章导读最后写。详见 `reviews/ch2-progress.md` 末节。表 2.4 / 2.5 漂到章末是遗留的版面问题。
+## 〇·零·零·零　2026-12-04 深夜（**最新；先读这里，再读下面**）
+
+- `o2c1` 作者未在页面上点；他在对话里答了三问：**Q1 符号冲突 = 逐条改（明细还没给，α、λ、τ、E、B、F 等待他列）；Q2 文献 = 先补读（等他发 FedBN / BackdoorIndicator / FLIP / MASA 等 PDF）；Q3 = 先重写 2.1–2.3**。
+- **2.1–2.3 的 tex 已按卡 F2 重写**（`7b99fca`）：θ、节首路线图、式后逐个交代变量、术语一个从句、客户端漂移例子。⚠ 三处没对原文核：SCAFFOLD 控制变量、FedNova 归一化、pFedMe 的 Moreau 包络。
+- **已发两页，等作者读**：2.1–2.3 落实稿 `s2123f3`（https://claude.ai/artifact/JSoDkvYzsGSU8e3MGc2RHa）；2.4 分层联邦学习审读稿 `s24a3`（https://claude.ai/artifact/1ZvwP79v7tvddXSGEe3UEx，含 3 个问题）。读回方法与要点见 `reviews/ch2-progress.md` 末节。
+- **（深夜更新）** `s2123f3` 全 ✔（2.1–2.3 定稿）；`s24a3` 读回并已改 2.4 的 tex；2.4 落实稿 `s24f3`（https://claude.ai/artifact/CmzpwGUFp8tewh6QssjTEz）等作者点 ✔。细节见 `reviews/ch2-progress.md` 末节。
+- **（最新 12-04 深夜，四）** `s26f2` 读回：F1 批注要求把「federation」换词（无出处）→ 已换，第 2 章不再有该词；落实稿 `s26f3`（https://claude.ai/artifact/D5oLzcVcHQmjGnJSu3hUYm）等作者点 ✔。细节见 `reviews/ch2-progress.md` 末节。
+- （上一条） `s26f1` 读回：除 2.6.3（F2，批注质疑「in some federations」无出处）外全 ✔；2.6.3 末段已改，落实稿 `s26f2`（https://claude.ai/artifact/374EVBuU4uXzuh59NWQxpd）等作者点 ✔。细节见 `reviews/ch2-progress.md` 末节。
+- （上一条） `s25f1` 全 ✔（**2.5 定稿**）；`s26a1` 读回（P3 被质疑 proxy 用法，查出确有错并改写）；**2.6.1–2.6.5 已写进 tex**，旧第 3 章「The Defence Landscape」已删；落实稿 `s26f1`（https://claude.ai/artifact/7VhZkYGi7W7hTq2RZqHvc8，块号 `s26f1`）等作者点 ✔，重点 F2。细节见 `reviews/ch2-progress.md` 末节。
+- （上一条） 2.6.1–2.6.5 防御审读稿 `s26a1` 已发（https://claude.ai/artifact/WCJfUpsVGSVKaP8Fhx7sJi，块号 `s26a1`），tex 未改；等作者点 `s26a1` 与 `s25f1`（F1）。细节见 `reviews/ch2-progress.md` 末节。
+- （上一条）`s24f3` 全 ✔（**2.4 定稿**）；`s25a1` 读回（P1 无状态；Q1 α = 混合比例、Q2 换「改动什么」、Q3 加学习型触发器）；**2.5 已写进 tex**，旧第 3 章 3.1 / 3.4 已删；落实稿 `s25f1`（https://claude.ai/artifact/HxE19Fa5GPYxEU2k8XvCc2）等作者点 ✔，其中 **F1 = 未点的 P1**。细节见 `reviews/ch2-progress.md` 末节。
+- 下一步：2.6 防御审读稿（材料 `drafts/ch3-part-a-draft.md` 3.5 / 3.6）；2.6.6 / 2.6.7 要先补读文献（等 PDF）；符号明细等作者。
 
 ## 〇·零·零　2026-12-04 晚交接（**新会话从这里接；它取代下面所有关于「2.4 批归一化与对抗样本」与「2.1–2.3 已定稿」的说法**）
 
