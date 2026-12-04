@@ -3,6 +3,10 @@
 > `o3a1` https://claude.ai/artifact/Kz6Hbhe2zzi57yhdyGGpje（slug `99bd2603-982e-4f8c-8b59-acb55dfcfb8d`）；`o1a1` https://claude.ai/artifact/M68MY1gnmky1kCyGbKcdt3（slug `a2ae062e-2929-4924-83b1-af46c99f0538`）。读回方法与要点见 `reviews/ch2-progress.md` 末节。
 > 作者通过后：3.1 写进 `03_adversary.tex`（合并现 3.1 + 3.2 + 3.2.1，保留标签 `sec:backdoor-formal` / `subsec:metrics`，删空的 Research Gap 节，改章导读与章标题，删 MTA）→ 落实稿 → 第 1 章提纲通过后再写正文（先重算 GPU 小时）。2.9（`s29a1`）与 2.8 落实稿（`s28f1`）仍等作者点 ✔。
 
+# 交接 —— 论文写作（2026-12-04 深夜之后）：**2.9 已写进 tex，落实稿 `s29f1` 等作者点 ✔；文献清单 `reviews/ch2-s29-literature-todo.md`（6 个 TODO- 占位引用待补 bib、其余待对原文）**
+
+> 下一步：作者点 `s29f1`（slug `d24b54fe-ed8e-49a5-9617-3522f0e8e3f3`，读回 collection `review`、块号 `s29f1`，每张卡要有状态）；作者上传 PDF 后把 2.9 的 [待核] 逐条核掉（更新 `FACTCHECK.md` 2.9 分区与 bib）；然后写 **2.10 研究空白与假设**（H1、H2；FoggyTrust 在此再引用一次），章导读最后写；4.3.2 压缩（Q3 = later）与 `04_methodology.tex` 第 653–655 行 `\needsinput` 的删除仍待作者开口。
+
 # 交接 —— 论文写作（2026-12-04 深夜之后）：**2.8 已写进 tex，落实稿 `s28f1` 等作者点 ✔；2.9 审读稿 `s29a1` 已发，等作者审**
 
 > 读回：`s28f1`（slug `60b860b9-f847-437a-bb30-066677f03044`）、`s29a1`（slug `637768e4-a9cf-4292-847c-7993d0761a59`），`db_query` collection `review`；**每张卡都要有状态**。

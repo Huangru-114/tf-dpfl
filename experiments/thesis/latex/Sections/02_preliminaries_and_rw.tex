@@ -460,30 +460,45 @@ The experiments of Fan et al. cover CIFAR-10, SVHN, and CIFAR-100 with 100 clien
 Two conclusions follow, and both shape the rest of this thesis. First, the robustness that personalization provides is conditional and not structural. It was measured against triggers that the benign clients never see, and it fails against a trigger built from features that their own data already contain. It also depends on the data. Qin et al. found that \gls{FedBN} loses much of its protection when the data are \gls{IID} across clients, and on ResNet-18 it showed no defensive effect in that case. A claim that personalization is a defense must therefore state which triggers and which data splits it covers. Second, the evaluation has to be done on the personalized models. In the study of Fan et al., Neurotoxin and PGD-Bkd reached 90 to 95\% \gls{ASR} on the global model but only 69 to 80\% on the personalized models of FedProx, Ditto, and pFedMe. The global model is not what a client uses at inference, so its \gls{ASR} does not describe the clients. We therefore report the \gls{ASR} on the personalized model of each client (\cref{sec:backdoor-formal}). A defense that lowers the \gls{ASR} of the global model but leaves some personalized models fully compromised is ineffective.
 
 \section{Related Work}
-
 \label{sec:rw}
 
-Research in the field of federated learning can be traced along three main lines: optimization convergence under statistical heterogeneity, scalability of system architecture, and the integration of privacy protection mechanisms.
+This section reviews what has been done to defend the two settings that this thesis combines.
+It starts with defenses for hierarchical \gls{FL}, turns next to the work that brings hierarchy and personalization together, and ends with defenses for personalized \gls{FL} in a flat setting and with personalization at the edge.
+For each work, we state the attack that it was evaluated against, because this decides what its result says about an optimized trigger such as that of Bad-PFL.
 
-\textbf{Heterogeneity-Oriented Optimization Algorithms.}
+Defenses for hierarchical \gls{FL} are few, and most were evaluated against weak attacks.
+SHIELD~\cite{TODO-SHIELD2025} applies HDBSCAN recursively at each level.
+Lower aggregators upload several cluster means instead of a single aggregate, and only the top level chooses among them.
+The method needs no reference data and does not assume a benign majority.
+It was evaluated on a three-level system with 250 clients and 25 networks, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
+RoHFL~\cite{TODO-RoHFL2023} and the cluster-based scheme of HaghighiFard and Coleri~\cite{TODO-DARCS2026} add reputation scores to norm and similarity checks in vehicular networks.
+Al-Maslamani et al.~\cite{TODO-AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning.
+FoggyTrust~\cite{TODO-FoggyTrust2026} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group.
+Rassou and Gonzalez report that the trust scores become unreliable when the clients of a group differ strongly from each other.
+The attacks in these studies range from label flipping and Gaussian noise to attacks designed against Krum and trimmed mean, and the backdoors are basic ones.
+None of them evaluates an optimized trigger.
 
-\gls{FEDAVG} \cite{mcmahan2017communication} laid the foundation for the multi-round local update paradigm, but its convergence defects under non-independent and identically distributed data spurred a series of improvement works. FedProx \cite{li2020federated} mitigates client drift through proximal constraints, but its regularization coefficients depend on prior estimates of the degree of heterogeneity. \gls{SCAFFOLD}~\cite{karimireddy2020scaffold} achieves variance reduction using the control variable method, theoretically eliminating drift bias, at the cost of doubling the communication load. \gls{FedDyn} \cite{acar2021federated} achieves global stationary alignment while maintaining constant communication overhead through dynamic gradient memory, but its robustness to differential privacy noise is unverified. FedNova \cite{wang2020tackling} normalizes the number of local update steps from the perspective of goal inconsistency, providing another approach to alleviate heterogeneity.
+Alqattan et al.~\cite{TODO-Alqattan2024} compare two-, three-, and four-layer hierarchies under label flipping, sign flipping, and backdoor attacks, and find the deepest hierarchy the most vulnerable.
+In their setup, a deeper hierarchy also performs more edge aggregations within the same number of cloud rounds, so the comparison mixes depth with the amount of training.
+For this reason, we compare settings at equal effective rounds (\cref{sec:system-model}).
 
-\textbf{Personalized Federated Learning.} 
+FLVaccin~\cite{FLVaccin2026} builds on FedPer in a hierarchy with 100 clients and 25 aggregation nodes.
+It quarantines clients adaptively by depth and round, and its root rejects a backbone whose validation trend deteriorates.
+Its setting is the closest to ours.
+However, it reports accuracy only, and its backdoor is a small white patch of 3 by 3 pixels.
+Without a defense, five mixed attacks lower its accuracy to about 21\%, which shows that a private head does not protect by itself, but these attacks are untargeted.
 
-When data distributions are extremely diverse, a single global model struggles to meet the personalized needs of all clients. \gls{Per-FedAvg} \cite{fallah2020personalized} introduces a meta-learning paradigm to learn an initialization model that is easily adapted locally; \gls{pFedMe} \cite{t2020personalized} decouples global consensus and personalized fine-tuning through Moreau envelopes. At the system architecture level.
+For personalized \gls{FL} in a flat setting, defenses act on the clients or on the whole population.
+FeatShield~\cite{Tan2025FeatShield} keeps on each client a local feature extractor that is never aggregated, and aligns it with the global extractor.
+CCS~\cite{cui2026ccs} and BNGuard~\cite{xu2025bnguard} use the statistics of the batch-normalization layers to detect malicious clients, and \cref{subsec:bn} describes them.
+All three act in a flat setting.
+\Cref{sec:Detection-based-comparators} explains how we use CCS and BNGuard as comparators.
 
+Two works bring personalization into hierarchical \gls{FL}.
+\gls{Hier-pFedMe}~\cite{liu2025hier} extends \gls{pFedMe} to a three-level nested problem that is built on Moreau envelopes and that optimizes the personalized models, the edge models, and the global model separately.
+\gls{PHE-FL}~\cite{lee2026personalizing} gives each edge a model that merges the edge aggregate with a cloud aggregate that excludes this edge, with a weight chosen from the accuracy on the validation set of the edge.
+Both works treat the edge layer as an optimization tool and aim at accuracy under heterogeneity.
+Neither splits the parameters into a shared and a private part (Category~III in \cref{subsec:pfl}).
 
-\textbf{Hierarchical Federated Learning.}
-
-\gls{HierFAVG} \cite{liu2020client} pioneered the construction of a client-edge-cloud three-layer topology to reduce \gls{WAN} communication overhead. Subsequent work has extended this architecture from the perspectives of clustering and personalized hierarchical learning, but privacy protection has never been considered as a primary design constraint. Later, some works integrated this hierarchical structure and \gls{PFL}.
-
-\gls{Hier-pFedMe} \cite{liu2025hier} extended the \gls{PFL} method \gls{pFedMe} into the \gls{HierFAVG} style architecture. \gls{Hier-pFedMe} builds a three-level nested optimization problem based on the Moreau envelope, optimizing personalized models, edge models, and the global model separately. Experiments on heterogeneous datasets show that \gls{Hier-pFedMe} significantly outperforms several existing \gls{PFL} baselines in accuracy, proving its effectiveness in handling data heterogeneity and large-scale participants.
-
-\gls{PHE-FL} \cite{lee2026personalizing} addresses the issue of data heterogeneity at the edge layer in three-tier federated learning. With an edge personalization approach proposed, different edge servers have their own optimization objectives in practical deployments. This method constructs a cloud aggregation model excluding itself for each edge individually and uses a dynamic parameter to adaptively weight and merge the edge aggregation model with this cloud aggregation model based on the accuracy of the edge validation set, thereby generating a personalized edge model. Meanwhile, a dedicated test set is deployed at the edge to accurately reflect the data distribution of each edge. Experiments demonstrate that  \gls{PHE-FL} achieves higher accuracy with less fluctuation under various \gls{NONIID} scenarios at the edge compared to existing hierarchical federated learning methods, validating its effectiveness and robustness.
-
-\gls{Hier-pFedMe} and \gls{PHE-FL} indicate that hierarchical topology and personalization are no longer studied in isolation. However, what these works have in common is the role they assign to the edge layer: the edge layer is treated as an optimization tool. \gls{Hier-pFedMe} uses it as an intermediate layer in nested Moreau envelope formulas, while \gls{PHE-FL} uses it as a unit for interpolation between personalized models and cloud aggregation. In both cases, the existence of edges is meant to improve accuracy under heterogeneity, and their value is correspondingly measured accordingly.
-
-This led to two consequences. First, personalization under this combined setup has so far been achieved through auxiliary models or edge model interpolation, rather than the parameter partitioning method described in \cref{subsec:pfl-cat3}, although parameter partitioning is the variant that permanently keeps some networks outside the aggregation path. Second, and more fundamentally, all results reported in this direction are obtained on the premise that all parties comply with the agreement. The edge layer is analyzed as the place where computation takes place, yet it has never been regarded as a viewpoint observable by the system; And the statistical features that make it useful for personalization that clients connected to the same edge are closer to each other than the overall population have not been used for any purpose other than accuracy. This leaves a gap: the statistical property that clients under the same edge are more similar could also benefit security, yet it remains unexploited.
-
-
+A different line of work studies secure aggregation in edge-assisted hierarchical \gls{FL}, for example RaSA~\cite{RaSA2025}, and does not assume that the edge servers are trustworthy.
+We assume that they are (\cref{sec:threat-model}).
