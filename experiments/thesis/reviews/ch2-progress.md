@@ -322,3 +322,4 @@ tex：`02_preliminaries_and_rw.tex` 2.9 的 ¶1、¶2、¶6；`main.bib` 新增 
 - 编译 errors=0、undefined_refs=3（`app:inconclusive` / `app:retraining` / `sec:adaptive`）、undefined_citations=1（另一会话的）；主题测试 46 passed / 1 skipped。
 - 落实稿 `s31f1`：https://claude.ai/artifact/WzVFDWDvV8qB3EURkeA3Lc（slug `f2dfd29b-ba60-43f7-8911-65b7c4dfb9d1`；卡 A、I、P1–P4、D）；生成脚本 `reviews/pages/gen_s31f1.py`。
 - 未决：`sec:adaptive`（`s39f1` T4）；3.3 的冻结特征提取器 F 与 2.1 的 F_i 重名（等作者符号明细）；4.3 的 `\needsinput`（80.29% / 97.95% 核过，但框里还要官方代码复现结果，没删）。
+- `s1f1` 读回（12-04）：F1–F8 全 ✔；F4 意见「没有！删除红框」、Q1 = drop → 已从 `01_introduction.tex` 1.3 删掉 `\needsinput`。第 1、3 章都已是最新版写进 tex（`s31f1` 7 张卡全 ✔）。
