@@ -7,7 +7,7 @@ All numbers below come from Chapters 4–5 of the thesis draft; ASR = attack suc
 
 ## 中文
 
-**设定**　CIFAR-10、ResNet-10、FedRep 个性化；1 个云服务器 + 4 个边缘服务器 × 每边缘 25 个客户端；10 个恶意客户端（Bad-PFL，投毒率 0.2）；300 个有效轮；3 个种子（42–44），运行逐位可复现。TensorFlow 重实现，对照官方代码找出 24 处差异，修正 14 处，有意保留 10 处。
+**设定**　CIFAR-10、ResNet-10、FedRep 个性化；1 个云服务器 + 4 个边缘服务器 × 每边缘 25 个客户端；10 个恶意客户端（Bad-PFL，投毒率 0.2）；300 个有效轮；3 个种子（42–44）；每个运行固定 4 核时逐位可复现。TensorFlow 重实现，对照官方代码找出 24 处差异，修正 14 处，有意保留 10 处。
 
 **五个主要发现**
 
@@ -27,15 +27,15 @@ All numbers below come from Chapters 4–5 of the thesis draft; ASR = attack suc
 | 参照过滤（边缘干净集） | 0.536 | 0.781 | 0.607 | 0.021 | 0.24 |
 | 过滤 + B = 1 | 0.184 | 0.800 | 0.622 | 0.015 | 0.24 |
 
-块数扫描（集中布点）：B = 2 → 0.046（精度代价 0.010，上云 6.3%）；B = 4 → 0.027（0.022，上云 0.04%）。B = 1 上云约 25%。
+块数扫描（集中布点）：B = 2 → 0.046（精度代价 0.010，上云 6.3%）；B = 4 → 0.027（精度代价 0.022，超限，上云 0.04%）。B = 1 上云约 25%。
 
 **一句话结论**　边缘服务器的杠杆在机构边界（控制什么离开机构），而不在检查单个更新。防御只在「攻击者集中在一个机构」时保护其他机构；一个攻击者就足以破坏所在边缘的保护，分散布点下几乎失效，攻击者所在边缘得不到保护。
 
 **结论可信度**
 
 - **强**：灌入—洗掉的锯齿（三个种子、五个格子一致）；B = 1 对集中布点有效（三个种子 0.331 / 0.197 / 0.315，白盒探针排除「触发器没传过去」）。
-- **中**：衰减（用的是旧划分）；边缘无检测优势（只在轻度同质的划分上测，TV 比 0.79）。
-- **弱**：假设 2「晚开始更难植入」的检验（每个种子仅 5 个起点，攻击者边缘饱和）；**加固**（平均降 0.41 < 目标 0.5，三个种子 0.48 / 0.52 / 0.23，分散布点只有 1 个种子且精度代价 0.030 超限；只在线上跑了一个配置）；参照过滤（离线 AUROC 0.85–0.999，在线只降到 0.536；反馈回路只有单种子；更同质划分上冷启动死锁，无结论）。
+- **中**：衰减（用的是旧划分；预注册规则把这一格留给我们判断）；边缘无检测优势（只在轻度同质的划分上测，TV 比 0.79）。
+- **弱**：假设 2「晚开始更难植入」的检验（每个种子仅 5 个起点，攻击者边缘饱和）；**加固**（平均降 0.41 < 目标 0.5，三个种子 0.48 / 0.52 / 0.23，分散布点只有 1 个种子且精度代价 0.030 超限；训练时间 +113–122%；只在线上跑了一个配置）；参照过滤（降幅 0.46、精度代价 0.021，两项都略未达标；离线 AUROC 0.85–0.999，在线只降到 0.536；反馈回路只有单种子；更同质划分上冷启动死锁，无结论）。
 - 统计量聚类与对抗训练只在不分层设定做，与主设定不可比；CCS 官方代码跑不起来，我们照意图复现。
 
 **尚未做的实验**　① 自适应攻击者（知道最后一块不上云）；② 较弱基线攻击（BadNets、Blended、DBA）；③ 公平的边缘中位数（参与率 0.2）；④ 阶段一（官方代码复现）的数字尚未写入论文；⑤ 更强 / 更频繁的加固（每个边缘轮之后加固是唯一可能触及攻击者边缘的做法）；⑥ B = 2 的威胁边界与分散布点；⑦ 更同质划分上的检测检验；⑧ 第二个数据集 / 网络 / 个性化方法 / 拓扑。目前只有一个数据集、一个网络、一种方法、一种主攻击、一个拓扑。
@@ -53,7 +53,7 @@ All numbers below come from Chapters 4–5 of the thesis draft; ASR = attack suc
 
 ## English
 
-**Setting**　CIFAR-10, ResNet-10, FedRep personalization; one cloud server + 4 edge servers × 25 clients; 10 malicious clients (Bad-PFL, poisoning ratio 0.2); 300 effective rounds; 3 seeds (42–44), bit-reproducible runs. TensorFlow reimplementation checked against the official code: 24 differences found, 14 resolved, 10 kept deliberately.
+**Setting**　CIFAR-10, ResNet-10, FedRep personalization; one cloud server + 4 edge servers × 25 clients; 10 malicious clients (Bad-PFL, poisoning ratio 0.2); 300 effective rounds; 3 seeds (42–44); bit-reproducible with exactly 4 CPU cores per run. TensorFlow reimplementation checked against the official code: 24 differences found, 14 resolved, 10 kept deliberately.
 
 **Five main findings**
 
@@ -73,14 +73,14 @@ All numbers below come from Chapters 4–5 of the thesis draft; ASR = attack suc
 | Reference filtering | 0.536 | 0.781 | 0.607 | 0.021 | 0.24 |
 | Filtering + B = 1 | 0.184 | 0.800 | 0.622 | 0.015 | 0.24 |
 
-   Block sweep: B = 2 → 0.046 (cost 0.010, 6.3% uploaded); B = 4 → 0.027 (0.022, 0.04% uploaded); B = 1 uploads about 25%.
+   Block sweep: B = 2 → 0.046 (cost 0.010, 6.3% uploaded); B = 4 → 0.027 (cost 0.022, above the limit, 0.04% uploaded); B = 1 uploads about 25%.
 
 **Takeaway.** The leverage of an edge server lies at the institutional boundary (what leaves the institution), not in inspecting individual updates. Defenses protect other institutions only when the attackers sit in one institution; a single attacker breaks the protection of its own edge, the protection nearly vanishes under dispersed placement, and the attacker edge itself is not protected.
 
 **How far the conclusions can be trusted.**
 *Strong*: the sawtooth (consistent over three seeds and five cells); B = 1 under concentrated placement (0.331 / 0.197 / 0.315 in the three seeds; a white-box probe rules out a non-transferring trigger).
-*Medium*: decay (measured on an older partition); no edge detection advantage (tested only on mildly homogeneous partitions, TV ratio 0.79).
-*Weak*: the test of Hypothesis 2 (only five starting points per seed; attacker edge saturated); **hardening** (mean reduction 0.41 < goal 0.5; 0.48 / 0.52 / 0.23 per seed; dispersed placement has one seed and an accuracy cost of 0.030 above the limit; only one configuration was run online); reference filtering (offline AUROC 0.85–0.999 but only 0.536 online; the feedback loop rests on one seed; cold-start deadlock on the more homogeneous partition, no conclusion).
+*Medium*: decay (measured on an older partition; the pre-registered rule left this cell to our judgment); no edge detection advantage (tested only on mildly homogeneous partitions, TV ratio 0.79).
+*Weak*: the test of Hypothesis 2 (only five starting points per seed; attacker edge saturated); **hardening** (mean reduction 0.41 < goal 0.5; 0.48 / 0.52 / 0.23 per seed; dispersed placement has one seed and an accuracy cost of 0.030 above the limit; only one configuration was run online); reference filtering (reduction 0.46 and accuracy cost 0.021, slightly below both goals; offline AUROC 0.85–0.999 but only 0.536 online; the feedback loop rests on one seed; cold-start deadlock on the more homogeneous partition, no conclusion).
 Statistics clustering and adversarial training were run in a flat setting only and are not comparable; the official CCS code does not run, so we followed its intent.
 
 **Not yet done.** (1) An adaptive attacker that knows the last block stays local; (2) weaker baseline attacks (BadNets, Blended, DBA); (3) a fair edge-layer median (participation rate 0.2); (4) the phase-1 reproduction numbers (official code) are not yet in the thesis; (5) stronger or more frequent hardening (hardening after every edge round is the only candidate that could reach the attacker edge); (6) B = 2 on the threat boundary and under dispersed placement; (7) the detection test on the more homogeneous partition; (8) a second dataset / network / personalization method / topology. Currently: one dataset, one network, one method, one main attack, one topology.
@@ -92,3 +92,7 @@ Statistics clustering and adversarial training were run in a flat setting only a
 4. **Thesis structure**: six chapters now, with the discussion folded into Chapter 6 (Discussion and Conclusions); is a separate discussion chapter wanted?
 
 **Thesis status.** Chapters 1–5 written (Chapter 2 approved); Chapter 6 draft under review; abstracts (English / Swedish) and Appendix A drafted; nomenclature, acknowledgments and personal details outstanding.
+
+---
+
+出处与核对：见 `SUPERVISOR-BRIEF-SOURCES.md`（每条信息的出处、仓库里的记录值、核对方式）；群里发送的版本：`brief-chat/brief-zh.txt`、`brief-chat/brief-en.txt`。

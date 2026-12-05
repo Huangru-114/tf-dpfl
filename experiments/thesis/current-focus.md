@@ -1,3 +1,9 @@
+# 交接 —— 论文写作（2026-12-05，深夜）：**第 6 章格式核对（对照四篇参考论文）+ 简报审阅页 `br1` + 群消息中英文文本**
+
+> - 第 6 章格式核对：`reviews/ch6-format-check-2026-12-05.md`。结论：导读、研究问题逐条回答、句长、分号、「we」密度相符；**偏离**四处——6.1 数字密度比四篇的结论高约 3 倍（6.6 对 1.6–2.1 / 100 词）、贡献与未来工作用了编号列表（四篇都没有）、局限两大段太密、与相关工作的比较只有一段（三篇单独成节且带表）、末尾写了伦理（无一篇这样做）。六条改法见该文件第三节；**草稿没动**，等作者审完 `o6b1` 内容后一次改。
+> - 简报：`SUPERVISOR-BRIEF.md`（已按核对结果修了五处：4 核前提、过滤两项都略未达标、B = 4 超限、加固 +113–122%、衰减判定标签）；出处对照 `SUPERVISOR-BRIEF-SOURCES.md`（31 条）；审阅页 br1（https://claude.ai/artifact/NcA96c3UwtaVkZrrnKtCid，slug `aef89387-8373-4d4b-9ef0-7bd7af8862f2`，生成脚本 `reviews/pages/gen_brief_review.py`）；群消息 `brief-chat/brief-zh.txt`（4 条，每条 ≤ 560 字）、`brief-chat/brief-en.txt`（4 条）。在线简报页已更新。**没有数字不符**；9 条带「注」。
+> - 核对中的新发现：① `registry.yaml` 的 TBH 与 MED 两组已开 `frozen_trigger`，可先零 GPU 做分解核查（已补进 `EXPERIMENT-REQUESTS.md` B3）；② 衰减的预注册判定标签是 `user_decides`，论文写的「退回底线」是作者的判断（D-076）；③ 论文 4.3.3 的「+116%」是种子 42 的单个数，三个种子是 113–122%；④ 论文里还没写「CCS 官方代码跑不起来」。
+
 # 交接 —— 论文写作（2026-12-05，夜）：**第 6 章英文拟稿审读页 `o6b1` 已发，等作者审；另有三处小改 F1–F3 待作者点 ✔**
 
 > - 页面 https://claude.ai/artifact/B3rcHMuukrCp3S2YvVdGzq（slug `51617243-e09e-4f2a-bd03-ad27c30fc4f6`，块号 `o6b1`；21 张卡 + Q1、Q2；读回 `db_query` collection `review`，每张卡要有状态）。生成脚本 `reviews/pages/gen_o6b1.py`；英文 tex 稿 `drafts/ch6-draft.md`。**第 6 章 tex 未改**。它取代 `o6a1` 里的第 6 章提纲卡（`o6a1` 的审查卡仍有效，也还没有状态）。
