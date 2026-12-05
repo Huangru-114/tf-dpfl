@@ -1,4 +1,7 @@
-# 交接 —— 阶段三（edge 原生防御）· 2026-11-24 深夜（二）：**边缘内中位数的公平检验 MEDF 已登记、预注册 N-017 已确认、已放行，等集群交作业**，见〇·MEDF；攻击基线（ATKP）的集群步骤不变，见〇·攻击基线·接线完成
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-05：**MEDF 改跑 60 云轮（D-143）、判定脚本加第 51–60 云轮窗口，等集群交作业**，见〇·MEDF；攻击基线（ATKP）的集群步骤不变，见〇·攻击基线·接线完成
+
+> **2026-12-05**：论文会话的补充实验清单 `experiments/thesis/EXPERIMENT-REQUESTS.md`；本会话的评估结论 —— **不统一缩短有效轮**（截断已有数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」，F-141，工具 `harness/truncation_check.py`）；
+> ATKP / MEDF 截至今天都**没交过**（所有分支都没有结果）。
 
 > **2026-11-30：论文写作另有交接 `experiments/thesis/current-focus.md`**（作者的 LaTeX 已入库、写作规范、提纲、事实核对表）；本文件只管阶段三的实验。
 
@@ -12,7 +15,12 @@
 
 ---
 
-## 〇·MEDF：公平的边缘内中位数（11-24 深夜二；**新会话先读这一节**）
+## 〇·MEDF：公平的边缘内中位数（11-24 深夜二登记；**12-05 改 60 云轮，D-143**；**新会话先读这一节**）
+
+**12-05 的改动（D-143，N-017 末尾的「补充」）**：`federation.n_rounds` 30 → 60（两个 MEDF 配置重新生成，INDEX 两行 sha 变了；别的配置字节不变）。
+判定脚本 `harness/medf_verdict.py` 现在出两个标签：`verdict_prereg`（第 21–30 云轮，N-017 原规则）与 `verdict_late`（第 51–60 云轮，同一套阈值）；
+顶层 `verdict` = `verdict_late`（论文用它），`agree` 说两者是否一致，`add_seeds` = `verdict_late == useful` 才补种子 43 / 44。
+起因 F-141：截断已有数据，30 云轮会把边缘层中位数的效果放大 3–5 倍。下面 11-24 的文字里凡写「30 云轮 / 150 有效轮」的，以本段为准。
 
 **来龙去脉**（用户 11-24 的讨论链，D-142）：
 1. 问「SAU + 三层个性化做过没有、对分散攻击者有没有用」→ **没做过**（PLAN H2 的 `k1-A` 从没登记）；而且**现有实现直接一起打开会静默只加固前三段**：
@@ -38,10 +46,10 @@
 sub MEDF__mix-ctrl+edge__pack-k2-s42 MEDF__ctrl-t1-distributed__s42 MEDF__edge-t1-distributed__s42
 ```
 
-- 机时估计约 3.3–3.5 GPU 小时（往期 60 云轮的包墙钟 3.9–4.35 小时；参与率 ×2、轮数 ×0.5），**没实测**；显存每 run 约 17 GiB 主要来自 100 个客户端各存一份模型，参与率变化不应改变它（推断）。
+- 机时估计约 **6.5–7 GPU 小时**（D-143 改 60 云轮后；往期 60 云轮的包墙钟 3.9–4.35 小时、参与率 ×2 让训练量翻倍、MEDF 关了云聚合后评估点和冻结触发器），**没实测**；单作业墙钟约 7 小时，离 24 小时上限远；显存每 run 约 17 GiB 主要来自 100 个客户端各存一份模型，参与率变化不应改变它（推断）。
 - 开跑十几分钟后看日志：`grep -m3 -E "\[Decision\]|Traceback" ../tfdpfl-logs/exp3v2_MEDF__edge-t1-distributed__s42.*.log` —— `[Decision]` 行应是 `coordinate-wise | n=5`。
-- 回传后：`python3 harness/status.py experiments/defense/edge-native/registry.yaml`（MEDF 两格 done）→ `python3 harness/medf_verdict.py`（→ `analysis/medf_verdict.json`）→ 结果写 FINDINGS 新条目；
-  `useful` 才登记种子 43 / 44。
+- 回传后：`python3 harness/status.py experiments/defense/edge-native/registry.yaml`（MEDF 两格 done；12-05 之前若有人按 30 云轮交过，那份会是 stale）→ `python3 harness/medf_verdict.py`（→ `analysis/medf_verdict.json`）→ 结果写 FINDINGS 新条目，**两个窗口的标签都写**；
+  `add_seeds: true`（= 第 51–60 云轮 `useful`）才登记种子 43 / 44。
 
 **本地测试**（Python 3.11、不装 TF）：开工前 2379 passed / 63 skipped / 3 xfailed → 改完 **2406 passed / 63 skipped / 3 xfailed**（多出的 27 条全是新测试，无新红）。本会话没改训练代码，没跑含 TF 的全量。
 

@@ -459,13 +459,15 @@ groups:
   #   不设防对照必须同参与率、同轮数（不能拿 SNAP / ERP 当对照）。与 ERP main-t1-distributed 只差哪几个键：守卫 tests/test_edge_native_registry.py。
   #   判定 harness/medf_verdict.py（写于数据之前）。两个单种子格子 → submit.sh 不合包，用 pack.sbatch 手工装成一个两跑包（current-focus 最上一节）。
   MEDF:
-    purpose: "N-017：公平的边缘内中位数 —— 参与率 0.2（每次边缘聚合 5 个上传）× 分散 × B=1 × 30 云轮 × {不设防, 边缘层中位数} × s42"
+    purpose: "N-017 + D-143：公平的边缘内中位数 —— 参与率 0.2（每次边缘聚合 5 个上传）× 分散 × B=1 × 60 云轮 × {不设防, 边缘层中位数} × s42"
     requires: [audit, supp-prereg, medf-prereg]
     seeds: [42]
     set:
       <<: *d_base
       federation.client_fraction: 0.2            # 每台边缘每个边缘轮 0.2 × 25 = 5 个上传（base 0.1 → 2–3 个）
-      federation.n_rounds: 30                    # 30 云轮 × R5 = 150 有效轮
+      # D-143（2026-12-05，写于任何 MEDF 数据之前）：30 → 60 云轮（= d_base 的 60，不再覆盖）。训练不读总轮数、停止判据关
+      #   → 前 30 轮与 30 云轮的 run 逐位相同，N-017 的第 21–30 云轮读数原样保留；另加第 51–60 云轮读数（截断分析：
+      #   30 云轮读数把边缘层中位数的效果放大 3–5 倍，MED 分散 ΔP 0.10–0.19 → 0.03–0.04）。
       federation.edge_shared_blocks: 1
       evaluation.post_agg_eval: false            # 分散布点没有受害边缘：灌入 / 洗掉无定义
       evaluation.frozen_trigger: false
