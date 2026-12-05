@@ -733,7 +733,7 @@ def plot_hardening(d: dict):
     ax.plot([p["d_pool"] for p in ch], [p["r_h"] for p in ch], linewidth=0, marker="D", markersize=5,
             color=TS.ARM["harden"]["color"], label="configuration used online")
     TS.threshold(ax, d["r_go"])
-    ax.text(0.088, d["r_go"] + 0.03, f"criterion {d['r_go']}", ha="right", va="bottom", fontsize=TS.FS_SMALL,
+    ax.text(0.088, d["r_go"] + 0.03, f"goal {d['r_go']}", ha="right", va="bottom", fontsize=TS.FS_SMALL,
             color=TS.NEUTRAL["ink2"])
     TS.threshold(ax, d["acc_max"], horizontal=False)
     ax.text(d["acc_max"] + 0.002, yhi - 0.03, f"{d['acc_max']}", fontsize=TS.FS_SMALL, color=TS.NEUTRAL["ink2"], va="top")
@@ -801,7 +801,7 @@ def plot_flat_clustering(d: dict):
                                             "shrinkA": 3, "shrinkB": 3})
         else:
             ax.axvspan(0.0, 0.035, color=TS.NEUTRAL["grid"], alpha=0.6, linewidth=0, zorder=0)   # 放大区域
-        TS.threshold(ax, d["dP_min"], f"criterion {d['dP_min']}" if k == 1 else None)
+        TS.threshold(ax, d["dP_min"], f"goal {d['dP_min']}" if k == 1 else None)
         TS.threshold(ax, d["dMTA_max"], horizontal=False)
         ax.set_xlim(*xlim)
         ax.set_ylim(-0.1, 1.0)
@@ -1220,7 +1220,7 @@ def plot_shift(d: dict):
     ax.set_yscale("log")
     ax.axvline(0, color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN)
     ax.set_xlabel("backdoor strength: " + MARGIN_LABEL + " of the edge")
-    ax.set_ylabel("trigger-induced shift of\nnormalisation statistics")
+    ax.set_ylabel("trigger-induced shift of\nnormalization statistics")
     TS.panel(ax, "a")
     ax2 = axes[0][1]
     n = len(d["rho"])

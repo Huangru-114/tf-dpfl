@@ -1,3 +1,11 @@
+# 交接 —— 论文写作（2026-12-05，夜）：**第 6 章英文拟稿审读页 `o6b1` 已发，等作者审；另有三处小改 F1–F3 待作者点 ✔**
+
+> - 页面 https://claude.ai/artifact/B3rcHMuukrCp3S2YvVdGzq（slug `51617243-e09e-4f2a-bd03-ad27c30fc4f6`，块号 `o6b1`；21 张卡 + Q1、Q2；读回 `db_query` collection `review`，每张卡要有状态）。生成脚本 `reviews/pages/gen_o6b1.py`；英文 tex 稿 `drafts/ch6-draft.md`。**第 6 章 tex 未改**。它取代 `o6a1` 里的第 6 章提纲卡（`o6a1` 的审查卡仍有效，也还没有状态）。
+> - 按推荐默认写：6.1 先答研究问题、6.2 讨论七段、6.3 局限两段、6.4 贡献三条（无数字）、6.5 未来工作五条、6.6 伦理 + 收束；假设写「not supported in our setting」；**加固的地位、B = 1 还是 B = 2 主推——作者要和导师谈完才定，本稿只写事实**。
+> - 作者点 ✔ 之后：按 `ch6-draft.md` 写进 `06_conclusion.tex`（`\textbf` 小标题、`\cref` 节号、定 `sec:discussion-adaptive` 之类的标签）→ 删旧第 6 章 → 改 1.8、1.5 的节号 → 编译 → 落实稿。F1（5.1.2 加一句）、F2（5.2 加两句）、F3（5.1.4 措辞、3.3 删错话）作者点后一并写。
+> - 已做的机械改动（已提交）：「arm」三处、「earlier experiments / earlier Dirichlet partition」五处、5.5「at no accuracy cost」、图 5.10 / 5.11 的「criterion」→「goal」、图 5.14「normalisation」→「normalization」。
+> - 等实验会话的结果才能定稿的句子：6.2 ⑤（自适应）、6.3（没测其他攻击；加固只跑一个配置）、6.5 第 1–3 条；4.1 的「confirmed」与 4.5 红框（阶段一复现数字）；5.4 红框。
+
 # 交接 —— 论文写作（2026-12-05，晚）：**第 1–5 章全文读完；前置部分与附录已有草稿；完整评估见 `reviews/full-review-2026-12-05.md`**
 
 > - **前置部分**：写在 `latex/Sections/00_preamble.tex`（填表式）与 `latex/main.tex` 第 20–75 行（摘要、瑞典语摘要、致谢）；逐项说明 `FRONTMATTER-GUIDE.md`。标题 / 关键词 / 两份摘要已有草稿；**学位、课程、作者、导师、考官、致谢只有作者能填**；瑞典语摘要待母语者核。

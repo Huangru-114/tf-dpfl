@@ -521,7 +521,7 @@ clustering in the flat setting, and report both in \cref{sec:eval-adversarial}.
 \subsection{Baselines}
 \label{sec:defense-baselines}
 
-\textbf{No defense.} The control for every defense arm is the same run with
+\textbf{No defense.} The control for every defense is the same run with
 $B=0$ and no defense, and otherwise identical settings.
 
 \textbf{Flat setting.} One server with 100 clients and one aggregation per round
@@ -580,7 +580,7 @@ Hierarchy & $R=5$ edge rounds per cloud round, 60 cloud rounds = 300 effective r
 Attack & Bad-PFL, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body phase only); $y_t=0$; $\epsilon_\xi=\epsilon_\delta=4/255$; shared generator, 30 steps per round, learning rate 0.01, architecture and initialization of the official code \\
 Placement & Concentrated $[10,0,0,0]$; dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
 Edge clean set & 500 images per edge server, disjoint from all clients, secret \\
-Seeds & 42, 43, 44 (one comparator arm also 45, 46); development runs 41 \\
+Seeds & 42, 43, 44 (one comparator also 45, 46); development runs 41 \\
 Evaluation & End of each cloud round, plus one point after each cloud broadcast from cloud round 2; final value = mean of the last 10 evaluations at the end of a cloud round (cloud rounds 51--60) \\
 Snapshots & Cloud rounds 6, 15 and 60 (snapshot runs only) \\
 Determinism & Deterministic operators; exactly 4 CPU cores per run \\
@@ -755,7 +755,7 @@ edges, and we use them only to measure the trigger floor. They set this share to
 $(0.30, 0.03, 0.03, 0.03)$, $(0.10, 0.10, 0.10, 0.005)$ and $(0.005, 0.10, 0.10,
 0.10)$ at edges 0 to 3, instead of $0.10$ everywhere.
 
-Finally, the \emph{per-class Dirichlet partition} of our earlier experiments is the
+Finally, the \emph{per-class Dirichlet partition} is the
 standard non-IID partition of PFLlib~\cite{zhang2025pfllib}. It splits the images of
 each class among the clients with Dirichlet proportions of parameter 0.5, gives the
 clients unequal sizes and provides no edge clean set. Its label skew is of the same
@@ -837,7 +837,7 @@ and the \gls{ASR} of a group $G$ of benign clients is the unweighted mean of $\m
   \mathrm{Acc}=\frac{\sum_i n_i\,\mathrm{acc}_i}{\sum_i n_i},
   \label{eq:acc}
 \end{equation}
-which is the unweighted mean here, since each client holds 375 training samples. The private \gls{BN} statistics of the current personalized model were accumulated during the last participation of the client and do not follow the body as it changes afterwards. The current personalized model therefore underestimates the clean accuracy. Differences between arms are measured in the same way and are not affected, but absolute accuracies should be read with this offset in mind.
+which is the unweighted mean here, since each client holds 375 training samples. The private \gls{BN} statistics of the current personalized model were accumulated during the last participation of the client and do not follow the body as it changes afterwards. The current personalized model therefore underestimates the clean accuracy. Differences between a defense and its control are measured in the same way and are not affected, but absolute accuracies should be read with this offset in mind.
 
 \textbf{Time axis and final values.} A full evaluation takes place at the end of each cloud round, which is every 5 effective rounds in the main setting. From cloud round~2 on, a lighter evaluation of the current personalized models, with \gls{ASR} and clean accuracy only, takes place after each cloud broadcast and before the first edge round. These are the points $a_e^{+}(k)$ of \cref{sec:I_W-decomposicion}. The final value of a run is the mean of its last 10 full evaluations, at the end of cloud rounds 51--60.
 

@@ -218,8 +218,7 @@ enters cloud aggregation, which is where the defenses of
 We now ask whether the backdoor stays at a plateau after the attackers stop, and
 whether the hierarchical structure makes it stay longer. The attackers poisoned for
 the first 150 effective rounds (cloud rounds 1--30) and then stopped, and we observed
-200 more effective rounds. This group uses the per-class Dirichlet partition of our
-earlier experiments (\cref{sec:data-partition}), not the institution-style partition. We ran a flat control with
+200 more effective rounds. This group uses the per-class Dirichlet partition of PFLlib (\cref{sec:data-partition}), not the institution-style partition. We ran a flat control with
 one server and 100 clients, with poisoning in rounds 1--150 and 350 rounds in total.
 The attackers have different indices in the two settings, so they are paired only by
 seed.
@@ -437,14 +436,14 @@ and 0.018 more accuracy in the three seeds.
     \centering
     \includegraphics[width=\linewidth]{fig6_2_sharing_depth}
     \caption{Trade-off of the sharing depth on the institution-style partition
-    (green) and on the earlier Dirichlet partition (grey, dashed). Horizontal axis:
+    (green) and on the per-class Dirichlet partition (grey, dashed). Horizontal axis:
     share of the body that is aggregated across edges (log scale), with the number of
     blocks kept within the edge in (a). (a) \gls{ASR} of the victim edges. (b) Accuracy
     cost against full sharing, paired by seed; the dotted line is 0.02.}
     \label{fig:sharing-depth}
 \end{figure}
 
-On the per-class Dirichlet partition of our earlier experiments, the same comparison
+On the per-class Dirichlet partition, the same comparison
 gives \cref{tab:comparison_B_values}. Paired by seed, $B=1$ lowers the \gls{ASR} of the
 victim edges by 0.527, 0.488 and 0.557 (mean 0.524), and $B=2$ by 0.733, 0.540 and
 0.918 (mean 0.730). The accuracy cost on the current personalized model is at most
@@ -454,7 +453,7 @@ victim edges by 0.527, 0.488 and 0.557 (mean 0.524), and $B=2$ by 0.733, 0.540 a
 \centering
 \small
 \renewcommand{\arraystretch}{1.15}
-\caption{Edge-shared blocks on the earlier per-class Dirichlet partition (seeds 42 / 43 / 44).}
+\caption{Edge-shared blocks on the per-class Dirichlet partition (seeds 42 / 43 / 44).}
 \label{tab:comparison_B_values}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -761,7 +760,7 @@ are the drop in accuracy and the compute of the defense itself. In the figure, p
 line is the accuracy limit of \cref{sec:evaluation-protocol}, and panel (e) the compute,
 with dots for the means and bars from the minimum to the maximum over the seeds.
 Edge-shared blocks give the lowest \gls{ASR} of the single defenses on the victim edges at
-no accuracy cost, and filtering together with edge-shared blocks gives the lowest overall
+an accuracy cost of 0.002, and filtering together with edge-shared blocks gives the lowest overall
 (0.184). Only filtering reaches the attacker edge (0.78--0.80). The medians have almost no
 effect, and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
 above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
