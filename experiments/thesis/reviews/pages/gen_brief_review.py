@@ -175,6 +175,24 @@ CLAIMS = [
   M_STRUCT, "ok", "第 1、3 章也已写进 tex（作者点过 ✔），不只第 2 章；简报只写了最关键的一章。"),
 ]
 
+
+# 作者在 br1 上的审阅（2026-12-05 读回）与简报里的处理
+REVIEW = {
+ "C03": ("删除", "", "已从简报删除（24 差异 / 14 修正 / 10 保留）。论文 4.5 节仍有这一段。"),
+ "C05": ("改", "trigger floor 概念本身需要一点解释", "简报与群消息新增术语条「触发器底线」（不投毒时仅靠触发器本身就会被判成目标类的比例，是后门之外的自然基线）。"),
+ "C14": ("改", "看不出那些数字是什么，这里会是一个列表", "防御结果改成列表：每个数字前写明指标（受害边缘 / 攻击者所在边缘 / 分散布点 / 精度代价 / 算力 / 上传量）。"),
+ "C15": ("改", "同上", "同 C14；加固单列一项，写明三个种子、是否达标、分散布点只有 1 个种子。"),
+ "C17": ("通过，带批注", "同上；还有这里我记得好像有 5 个种子", "改成列表。种子数核对：参照过滤是 **3 个种子（42、43、44）**，见 ERF 各格 metrics 文件；5 个种子的是统计量聚类（42–46），不在简报里。"),
+ "C18": ("改", "「检验不公平」这个论断我不懂是什么意思", "写成白话：边缘服务器每轮只收到 2–3 个上传，两个数的中位数就是它们的平均，等于没做稳健聚合，所以不能说明中位数方法本身无效。"),
+ "C23": ("改", "说的没头没尾的，什么在线，什么离线", "解释：离线 = 先在保存的模型快照上一次性试 36 个配置；在线 = 真的开着加固训练 300 个有效轮。"),
+ "C24": ("改", "「无结论」这是什么，我不想看见人们根本不懂的东西", "删去「反馈回路」「冷启动死锁」「无结论」「AUROC 0.85–0.999」；只留一句白话：离线时打分能很好区分攻击者，真正丢弃上传后效果差很多。"),
+ "C25": ("删除", "", "已从简报删除（统计量聚类 / 对抗训练不可比、CCS 官方代码跑不起来）。**论文里仍应补这句话**（全文评估第二节第 4 条）。"),
+ "C28": ("改", "换说法，说这些是备选简单基线", "改成「备选的简单基线与补充检验都还没跑」，并列出三项。"),
+ "C29": ("删除", "", "已从简报删除（更强加固、B = 2 威胁边界、同质划分检测检验、第二数据集）。仍保留在 `EXPERIMENT-REQUESTS.md`。"),
+ "C30": ("删除", "", "已从简报删除（12-06 内部时间盒）。"),
+ "C31": ("改", "只说正文就可以了", "进度只写：第 1–5 章正文已写（第 2 章已定稿），第 6 章在审。"),
+}
+
 CHANGES = [c for c in CLAIMS if c[7] == "note"]
 
 
@@ -203,92 +221,24 @@ def build_cards():
 
 # --------------------------------------------------------------- 出处对照表（md）
 def write_sources_md(path):
-    L = ["# 简报出处与核对（2026-12-05）", "",
-         "> 配合 `SUPERVISOR-BRIEF.md` 与群消息（`brief-chat/`）。每条信息：出处、仓库里的记录值、核对方式。",
+    n_del = sum(1 for v in REVIEW.values() if v[0] == "删除")
+    n_edit = sum(1 for v in REVIEW.values() if v[0].startswith("改"))
+    L = ["# 简报出处与核对（2026-12-05，已按作者在 br1 上的审阅修改）", "",
+         "> 配合 `SUPERVISOR-BRIEF.md` 与群消息（`brief-chat/`）。每条信息：出处、仓库里的记录值、核对方式、作者审阅与处理。",
          "> 核对方式：**重算** = 本会话读 json / metrics 重新算；**记录** = 对照 FACTCHECK / FINDINGS / DECISIONS 已核条目（未重算）；**结构** = 检查文件 / 登记表 / 目录。",
-         "> 结论：%d 条一致；其中标「注」的 %d 条有需要知道的细节。核对中改了简报与群消息的 5 处（C02、C09、C16、C17、C19；C19 本身一致，只是补写了一句）。没有数字不符。" % (len(CLAIMS), len(CHANGES)), "",
-         "| # | 说法 | 出处 | 仓库里的记录值 | 方式 | 结论 / 说明 |", "|---|---|---|---|---|---|"]
+         "> 核对结论：%d 条一致，没有数字不符；其中 %d 条标「注」。**作者审阅后**：%d 条已从简报删除（C03、C25、C29、C30），%d 条按批注改了说法，其余通过。" % (len(CLAIMS), len(CHANGES), n_del, n_edit), "",
+         "| # | 说法（审阅前的原句） | 出处 | 仓库里的记录值 | 方式 | 核对结论 / 说明 | 作者审阅 → 简报处理 |", "|---|---|---|---|---|---|---|"]
     for (cid, grp, zh, en, src, val, meth, st, note) in CLAIMS:
-        L.append("| %s | %s | %s | %s | %s | %s |" % (cid, zh.replace("|", "／"), src.replace("|", "／"), val.replace("|", "／"), meth,
-                 ("一致" if st == "ok" else "注") + ("：" + note.replace("|", "／") if note else "")))
+        rv = REVIEW.get(cid)
+        rtxt = "通过" if not rv else "%s%s → %s" % (rv[0], ("（" + rv[1] + "）") if rv[1] else "", rv[2])
+        L.append("| %s | %s | %s | %s | %s | %s | %s |" % (cid, zh.replace("|", "／"), src.replace("|", "／"), val.replace("|", "／"), meth,
+                 ("一致" if st == "ok" else "注") + ("：" + note.replace("|", "／") if note else ""), rtxt.replace("|", "／")))
     open(path, "w", encoding="utf-8").write("\n".join(L) + "\n")
 
 
 # --------------------------------------------------------------- 群消息
-ZH = """【消息 1/4】项目实验简报（2026-12-05）：分层个性化联邦学习里的后门
-设定：CIFAR-10、ResNet-10、FedRep；1 个云服务器 + 4 个边缘服务器（每个 25 个客户端）；10 个恶意客户端（Bad-PFL）；300 个有效轮；3 个种子；每个运行固定 4 核，结果逐位可复现。TensorFlow 重实现，对照官方代码找出 24 处差异：修正 14 处，有意保留 10 处。
-主要发现：
-1）植入：一开始投毒，攻击者所在边缘的良性客户端立刻饱和，与训练阶段无关（起点第 20–180 个有效轮都一样）。
-2）扩散呈锯齿：后门只经云聚合进入干净边缘。每次聚合灌入 0.13–0.27 的攻击成功率，边缘内训练在下一次聚合前洗掉 0.11–0.22，净值为正；受害边缘从 0.03–0.08 升到 0.85–0.98。
-3）衰减：攻击者停止后，平均 32 个有效轮降到 0.5 以下（不分层 40）；105–150 轮后仍剩约 15–17%。分层并不比不分层更持久。
-4）边缘没有检测优势：分散布点下边缘与全局视角相同（AUROC 0.78 对 0.77）；集中布点下边缘更差（0.65 对 0.79）。最好的信号是上传的批归一化统计量（0.90），但攻击者原则上可以免费伪造它（推断，未测）。
-
-【消息 2/4】防御结果
-指标：受害边缘的攻击成功率（不设防 0.996）。目标：降低 ≥ 0.5 且精度代价 ≤ 0.02。
-· 边缘共享块 B=1（最后一个残差块不上云）：0.281，精度代价 0.002，不需额外计算，上云量约 25%；三个种子 0.331 / 0.197 / 0.315。达标。
-· 留两个块 B=2：0.046（代价 0.010，达标）；B=4：0.027（代价 0.022，超限）。
-· 上传前加固（SAU）：0.587（三个种子降 0.48 / 0.52 / 0.23，平均 0.41，未达标）；精度代价 0.012；每个运行 3.7 GPU 小时，训练时间约 +116%（三个种子 113–122%）。
-· 参照过滤（边缘干净集）：0.536（降 0.46），精度代价 0.021，两项都略未达标；与 B=1 合用 0.184。
-· 坐标中位数：边缘层 0.976、云层 0.935，几乎无效（但每次只有 2–3 个上传，检验不公平）。
-边界：只有攻击者集中在一个机构时有效。攻击者所在边缘得不到保护（0.99）；一个攻击者就足以破坏所在边缘的保护（0.93–1.00）；分散布点下 B=1 只从 0.986 降到 0.956。
-一句话：边缘服务器的杠杆在机构边界，不在检查单个更新。
-
-【消息 3/4】结论可信度与局限
-强：锯齿（3 个种子、5 个格子一致）；B=1 在集中布点下有效（白盒探针排除了「触发器没传过去」）。
-中：衰减（用的是旧划分，预注册规则把这一格留给我们判断）；边缘无检测优势（只在轻度同质的划分上测，TV 比 0.79）。
-弱：假设 2「晚开始更难植入」（每个种子只有 5 个起点，攻击者边缘饱和，只能说没有发现依赖）；加固（线上只跑了一个配置；分散布点 1 个种子，精度代价 0.030）；参照过滤（离线 AUROC 0.85–0.999，线上只降到 0.536）。
-对照方法：统计量聚类、对抗训练只在不分层设定做，与主设定不可比；CCS 官方代码跑不起来，我们按其意图复现。
-范围：一个数据集、一个网络、一种个性化方法、一种主攻击、一个拓扑。
-尚未做：自适应攻击者；较弱攻击（BadNets / Blended / DBA）；公平的边缘中位数（参与率 0.2）；阶段一复现数字尚未写入论文；更强或更频繁的加固；B=2 的威胁边界与分散布点；更同质划分上的检测检验；第二个数据集或网络。
-
-【消息 4/4】需要导师定的 4 件事
-1）加固怎么定位：作为「提出的防御」，还是「部分有效 / 未达标的结果」？
-2）B=1 还是 B=2 做主推：B=2 同样达标、效果更强（0.046），但只有 B=1 做过威胁边界、分散布点和白盒探针。
-3）补哪些实验：自适应攻击者、BadNets / Blended / DBA、公平中位数，按原计划应在 12-06 前接通（这是计划里自己定的内部时间盒，可以调整）；更强加固、B=2 补测、第二个数据集是否做。
-4）论文结构：现在是 6 章，讨论并入第 6 章；是否需要单独的讨论章。
-论文进度：第 1–5 章已写，第 6 章英文稿在审，摘要（中 / 瑞典语）与附录 A 已有草稿。
-"""
-
-EN = """[Message 1/4] Experiment brief (5 Dec 2026): backdoors in hierarchical personalized federated learning
-Setting: CIFAR-10, ResNet-10, FedRep; one cloud server + 4 edge servers (25 clients each); 10 malicious clients (Bad-PFL); 300 effective rounds; 3 seeds; each run on exactly 4 CPU cores, so results are bit-reproducible. TensorFlow reimplementation checked against the official code: 24 differences, 14 resolved, 10 kept deliberately.
-Main findings:
-1) Implantation: as soon as poisoning starts, the benign clients of the attacker edge saturate, at every stage of training (start points 20 to 180 effective rounds).
-2) Spread is a sawtooth: the backdoor enters clean edges only through cloud aggregation. Each aggregation injects 0.13-0.27 of attack success rate (ASR), training inside an edge washes out 0.11-0.22 before the next one, the net is positive, and the victim edges rise from 0.03-0.08 to 0.85-0.98.
-3) Decay: after the attackers stop, ASR takes 32 effective rounds on average to fall below 0.5 (flat: 40); about 15-17% of the excess over the floor remains after 105-150 rounds. The hierarchy does not prolong it.
-4) No detection advantage at the edge: with dispersed attackers the edge and global views are equal (AUROC 0.78 vs 0.77); with concentrated attackers the edge view is worse (0.65 vs 0.79). The best signal is the change in uploaded batch-normalization statistics (0.90), which an attacker could in principle forge at no cost (inferred, not tested).
-
-[Message 2/4] Defense results
-Metric: ASR in the victim edges (no defense: 0.996). Goal: reduction >= 0.5 and accuracy cost <= 0.02.
-- Edge-shared block B=1 (last residual block stays at the edge): 0.281, accuracy cost 0.002, no extra compute, about 25% of the body uploaded; seeds 0.331 / 0.197 / 0.315. Meets the goal.
-- Two blocks, B=2: 0.046 (cost 0.010, meets the goal); B=4: 0.027 (cost 0.022, above the limit).
-- Pre-upload hardening (SAU): 0.587 (reductions 0.48 / 0.52 / 0.23 over the three seeds, mean 0.41, below the goal); accuracy cost 0.012; 3.7 GPU hours per run, training time about +116% (113-122% over the seeds).
-- Reference filtering (edge clean set): 0.536 (reduction 0.46), accuracy cost 0.021, slightly below both goals; 0.184 together with B=1.
-- Coordinate-wise median: 0.976 at the edge layer, 0.935 at the cloud layer, almost no effect (but only 2-3 uploads per aggregation, so the test is not fair).
-Boundary: they work only when the attackers sit in one institution. The attacker edge is not protected (0.99); a single attacker breaks the protection of its own edge (0.93-1.00); under dispersed placement B=1 only lowers 0.986 to 0.956.
-In one sentence: the leverage of an edge server lies at the institutional boundary, not in inspecting individual updates.
-
-[Message 3/4] How far the conclusions can be trusted, and limits
-Strong: the sawtooth (consistent over 3 seeds and 5 cells); B=1 under concentrated placement (a white-box probe rules out a non-transferring trigger).
-Medium: decay (older partition; the pre-registered rule left this cell to our judgment); no edge detection advantage (tested only on mildly homogeneous partitions, TV ratio 0.79).
-Weak: Hypothesis 2 "an attack that begins late is harder to implant" (only 5 start points per seed, attacker edge saturated, so we can only say no dependence was found); hardening (one configuration run online; dispersed placement has one seed and an accuracy cost of 0.030); reference filtering (offline AUROC 0.85-0.999 but only 0.536 online).
-Comparators: statistics clustering and adversarial training were run in a flat setting only and are not comparable with the main setting; the official CCS code does not run, so we followed its intent.
-Scope: one dataset, one network, one personalization method, one main attack, one topology.
-Not yet done: adaptive attacker; weaker attacks (BadNets / Blended / DBA); fair edge median (participation 0.2); phase-1 reproduction numbers are not yet in the thesis; stronger or more frequent hardening; B=2 on the threat boundary and under dispersed placement; detection test on the more homogeneous partition; a second dataset or network.
-
-[Message 4/4] Four decisions needed from the supervisor
-1) How to position pre-upload hardening: a proposed defense, or a partial / below-goal result?
-2) B=1 or B=2 as the headline: B=2 also meets the goal with a stronger effect (0.046), but only B=1 has the threat-boundary, dispersed and white-box tests.
-3) Which experiments to add: adaptive attacker, BadNets / Blended / DBA and the fair median were planned to be wired by 6 Dec (an internal time box set in the plan, adjustable); whether to do stronger hardening, B=2 follow-ups and a second dataset.
-4) Thesis structure: six chapters now, with the discussion folded into Chapter 6; is a separate discussion chapter wanted?
-Thesis status: Chapters 1-5 written, Chapter 6 draft under review, abstracts (English / Swedish) and Appendix A drafted.
-"""
-
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "data.js"
     write(out, build_cards(), [])
     write_sources_md(os.path.join(ROOT, "SUPERVISOR-BRIEF-SOURCES.md"))
-    d = os.path.join(ROOT, "brief-chat")
-    os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "brief-zh.txt"), "w", encoding="utf-8").write(ZH)
-    open(os.path.join(d, "brief-en.txt"), "w", encoding="utf-8").write(EN)
-    print(len(CLAIMS), "claims;", len(CHANGES), "with notes;", "zh chars", len(ZH), "en chars", len(EN))
+    print(len(CLAIMS), "claims;", len(CHANGES), "with notes;", len(REVIEW), "reviewed with changes")

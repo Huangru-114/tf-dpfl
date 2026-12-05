@@ -1,32 +1,55 @@
-[Message 1/4] Experiment brief (5 Dec 2026): backdoors in hierarchical personalized federated learning
-Setting: CIFAR-10, ResNet-10, FedRep; one cloud server + 4 edge servers (25 clients each); 10 malicious clients (Bad-PFL); 300 effective rounds; 3 seeds; each run on exactly 4 CPU cores, so results are bit-reproducible. TensorFlow reimplementation checked against the official code: 24 differences, 14 resolved, 10 kept deliberately.
-Main findings:
-1) Implantation: as soon as poisoning starts, the benign clients of the attacker edge saturate, at every stage of training (start points 20 to 180 effective rounds).
-2) Spread is a sawtooth: the backdoor enters clean edges only through cloud aggregation. Each aggregation injects 0.13-0.27 of attack success rate (ASR), training inside an edge washes out 0.11-0.22 before the next one, the net is positive, and the victim edges rise from 0.03-0.08 to 0.85-0.98.
-3) Decay: after the attackers stop, ASR takes 32 effective rounds on average to fall below 0.5 (flat: 40); about 15-17% of the excess over the floor remains after 105-150 rounds. The hierarchy does not prolong it.
-4) No detection advantage at the edge: with dispersed attackers the edge and global views are equal (AUROC 0.78 vs 0.77); with concentrated attackers the edge view is worse (0.65 vs 0.79). The best signal is the change in uploaded batch-normalization statistics (0.90), which an attacker could in principle forge at no cost (inferred, not tested).
+[Message 1/6] Experiment brief (5 Dec 2026): backdoors in hierarchical personalized federated learning
+A few terms first:
+- Attack success rate (ASR): the share of triggered images that the model classifies as the class chosen by the attacker; lower is better
+- Victim edges: the 3 edge servers without attackers. Attacker edge: the edge that hosts the malicious clients
+- Concentrated placement: all 10 malicious clients in one edge. Dispersed placement: spread over the 4 edges (3/3/2/2)
+- Trigger floor: without any poisoning, the trigger alone already makes about 0.04-0.10 of the images classified as the target class; it is the natural baseline outside the backdoor
+- Accuracy cost: how much the clean accuracy drops compared with no defense
+- Goal (the thesis' common standard): ASR reduced by >= 0.5 with an accuracy cost <= 0.02
+Setting: CIFAR-10, ResNet-10, FedRep (a personalized FL method in which the final classification layer is private to each client); one cloud server + 4 edge servers (25 clients each); 10 malicious clients (Bad-PFL attack); 300 effective rounds; 3 seeds; each run on exactly 4 CPU cores, so results are bit-reproducible.
 
-[Message 2/4] Defense results
-Metric: ASR in the victim edges (no defense: 0.996). Goal: reduction >= 0.5 and accuracy cost <= 0.02.
-- Edge-shared block B=1 (last residual block stays at the edge): 0.281, accuracy cost 0.002, no extra compute, about 25% of the body uploaded; seeds 0.331 / 0.197 / 0.315. Meets the goal.
-- Two blocks, B=2: 0.046 (cost 0.010, meets the goal); B=4: 0.027 (cost 0.022, above the limit).
-- Pre-upload hardening (SAU): 0.587 (reductions 0.48 / 0.52 / 0.23 over the three seeds, mean 0.41, below the goal); accuracy cost 0.012; 3.7 GPU hours per run, training time about +116% (113-122% over the seeds).
-- Reference filtering (edge clean set): 0.536 (reduction 0.46), accuracy cost 0.021, slightly below both goals; 0.184 together with B=1.
-- Coordinate-wise median: 0.976 at the edge layer, 0.935 at the cloud layer, almost no effect (but only 2-3 uploads per aggregation, so the test is not fair).
-Boundary: they work only when the attackers sit in one institution. The attacker edge is not protected (0.99); a single attacker breaks the protection of its own edge (0.93-1.00); under dispersed placement B=1 only lowers 0.986 to 0.956.
-In one sentence: the leverage of an edge server lies at the institutional boundary, not in inspecting individual updates.
+[Message 2/6] Four main findings
+1) Implantation: as soon as poisoning starts, the benign clients of the attacker edge saturate, at every stage of training (start points from effective round 20 to 180).
+2) Spread is a sawtooth: the backdoor enters clean edges only through cloud aggregation. Each aggregation injects 0.13-0.27 of ASR, training inside an edge washes out 0.11-0.22 before the next one, the net is positive; the victim edges rise from 0.03-0.08 to 0.85-0.98.
+3) Decay: after the attackers stop, ASR takes 32 effective rounds on average to fall below 0.5 (flat system: 40); about 15-17% of the excess over the floor remains after 105-150 rounds. The hierarchy does not prolong it.
+4) No detection advantage at the edge (measured by AUROC, how well attackers are separated from benign uploads; 0.5 = chance, 1 = perfect):
+- Dispersed placement: edge view 0.78, global view 0.77, equal
+- Concentrated placement: edge view 0.65, global view 0.79; the edge is worse because the attackers contaminate the reference used by their own edge
+The best signal is the change in uploaded batch-normalization statistics (0.90-0.91), which an attacker could in principle forge at no cost (inferred, not tested).
 
-[Message 3/4] How far the conclusions can be trusted, and limits
-Strong: the sawtooth (consistent over 3 seeds and 5 cells); B=1 under concentrated placement (a white-box probe rules out a non-transferring trigger).
-Medium: decay (older partition; the pre-registered rule left this cell to our judgment); no edge detection advantage (tested only on mildly homogeneous partitions, TV ratio 0.79).
-Weak: Hypothesis 2 "an attack that begins late is harder to implant" (only 5 start points per seed, attacker edge saturated, so we can only say no dependence was found); hardening (one configuration run online; dispersed placement has one seed and an accuracy cost of 0.030); reference filtering (offline AUROC 0.85-0.999 but only 0.536 online).
-Comparators: statistics clustering and adversarial training were run in a flat setting only and are not comparable with the main setting; the official CCS code does not run, so we followed its intent.
+[Message 3/6] Defense results (metric: ASR in the victim edges; no defense: 0.996)
+1. Edge-shared block B=1 (the last residual block of each edge is not uploaded to the cloud)
+- Victim edges: 0.996 -> 0.281 (seeds 0.331 / 0.197 / 0.315); meets the goal
+- Accuracy cost 0.002; extra compute: none; about 25% of the body uploaded to the cloud
+- Attacker edge: 0.999 -> 0.988 (not protected); dispersed placement: 0.986 -> 0.956
+- Two blocks, B=2: 0.046, accuracy cost 0.010, meets the goal; four blocks, B=4: 0.027, accuracy cost 0.022, above the limit
+2. Pre-upload hardening (SAU: at the end of each cloud round the edge server applies adversarial unlearning to a copy of its model, using its own secret 500 clean images)
+- Victim edges: 0.996 -> 0.587 (reductions 0.48 / 0.52 / 0.23 in the three seeds, mean 0.41, below the goal of 0.5)
+- Accuracy cost 0.012; compute: 3.7 GPU hours per run, training time about +116% (113-122% over the seeds)
+- Attacker edge: 0.983 (not protected); dispersed placement: 0.986 -> 0.713 (one seed only, accuracy cost 0.030, above the limit)
+- Offline vs online: we first tried 36 configurations once on saved model snapshots (offline) and none met the goal; when the hardening was actually switched on during 300 effective rounds of training (online) the accuracy cost was lower (0.012; offline prediction 0.032 / 0.023)
+
+[Message 4/6] Defense results (continued)
+3. Reference filtering (each edge server checks client uploads against its own secret 500 clean images and discards suspicious ones)
+- Victim edges: 0.996 -> 0.536 (reduction 0.46, below the goal); accuracy cost 0.021 (slightly above 0.02); 0.24 GPU hours; 3 seeds
+- Attacker edge: 0.999 -> 0.781 (the only defense that lowers it); dispersed placement: 0.986 -> 0.607
+- Together with B=1: victim edges 0.184, attacker edge 0.800, dispersed 0.622, accuracy cost 0.015
+4. Coordinate-wise median (replaces the average by the median of each coordinate)
+- Victim edges: 0.976 at the edge layer, 0.935 at the cloud layer; accuracy cost 0.002 / 0.001; almost no effect
+- Note: an edge server receives only 2-3 client uploads per round and the median of two numbers is their mean, so no robust aggregation takes place; this test does not show that the median approach itself is ineffective. A fairer test (5 uploads per aggregation) has not been run.
+Boundary: the defenses work only when the attackers sit in one institution. The attacker edge is not protected; one attacker in an edge breaks the protection of that edge (0.93-1.00, against 0.25-0.50 in clean edges); under dispersed placement B=1 almost fails.
+In one sentence: the leverage of an edge server lies at the institutional boundary (what leaves the institution), not in inspecting individual updates.
+
+[Message 5/6] How far the conclusions can be trusted, and what has not been run
+Strong: the sawtooth (consistent over 3 seeds and 5 settings); B=1 under concentrated placement (white-box check: a trigger computed directly on the victim's model was not stronger, so the remaining ASR is backdoor that really arrived).
+Medium: decay (older partition, and the rule written in advance left "has it returned to the floor?" to our judgment); no detection advantage at the edge (tested only on a partition in which clients within an edge are mildly alike: the class-distribution distance within an edge is 0.79 of that between edges, where 1 means no difference).
+Weak: Hypothesis 2, "an attack that begins late is harder to implant": no dependence was found, but the test is weak (only 5 start points per seed, attacker edge always saturated); hardening (one configuration run online, one seed under dispersed placement); reference filtering (offline, its scores separate attackers very well, but once uploads are really discarded the effect is much smaller).
 Scope: one dataset, one network, one personalization method, one main attack, one topology.
-Not yet done: adaptive attacker; weaker attacks (BadNets / Blended / DBA); fair edge median (participation 0.2); phase-1 reproduction numbers are not yet in the thesis; stronger or more frequent hardening; B=2 on the threat boundary and under dispersed placement; detection test on the more homogeneous partition; a second dataset or network.
+Not yet run (alternative simple baselines and complementary checks): (1) weaker attacks (BadNets, Blended, DBA); (2) a fairer edge-layer median (5 uploads per aggregation); (3) an adaptive attacker (one that knows the last block stays in the edge). The phase-1 numbers (reproduction with the official code) are also not yet in the thesis.
 
-[Message 4/4] Four decisions needed from the supervisor
+[Message 6/6] Four decisions needed from the supervisor
 1) How to position pre-upload hardening: a proposed defense, or a partial / below-goal result?
-2) B=1 or B=2 as the headline: B=2 also meets the goal with a stronger effect (0.046), but only B=1 has the threat-boundary, dispersed and white-box tests.
-3) Which experiments to add: adaptive attacker, BadNets / Blended / DBA and the fair median were planned to be wired by 6 Dec (an internal time box set in the plan, adjustable); whether to do stronger hardening, B=2 follow-ups and a second dataset.
+2) B=1 or B=2 as the headline: B=2 also meets the goal with a stronger effect (0.046), but only B=1 has the "one attacker in an edge", dispersed and white-box checks.
+3) Whether to run the alternative simple baselines and the adaptive attacker above.
 4) Thesis structure: six chapters now, with the discussion folded into Chapter 6; is a separate discussion chapter wanted?
-Thesis status: Chapters 1-5 written, Chapter 6 draft under review, abstracts (English / Swedish) and Appendix A drafted.
+Thesis status: Chapters 1-5 are written (Chapter 2 approved), Chapter 6 is under review.
