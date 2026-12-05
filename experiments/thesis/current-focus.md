@@ -1,3 +1,10 @@
+# 交接 —— 论文写作（2026-12-05）：**全文连贯性审查 + 第 6 章（最后一章）提纲已发，等作者审：页面 `o6a1`**
+
+> 页面 https://claude.ai/artifact/UFDu9uDF1ptU98eZvjTRTe（slug `dca31b23-a3e7-4333-be63-3f3301bd7fb9`，块号 `o6a1`；19 张卡 + Q1–Q5；读回 `db_query` collection `review`，每张卡要有状态）。生成脚本 `reviews/pages/gen_o6a1.py`。
+> 记录：`reviews/whole-thesis-audit.md`（全文审查：A 交付缺口、B 承诺 ↔ 交付、D 术语）、`outlines/ch6-discussion-conclusion.md`（新第 6 章段落级提纲）。**tex 一字未改。**
+> 要点：① 前置部分（标题、摘要、瑞典语摘要、关键词、致谢）和附录全是空的，三处 `app:` 引用是「??」；② 1.3 承诺「Chapter 6 lists the contributions」、5.5 承诺下一章讨论，第 6 章都没有 → 第 6 章要重写成「Discussion and Conclusions」；③ 第 5 章没有对假设 1、2 下结论，第 6 章却写「refuting」，还有孤立的假设 3；④ 3.3 说自适应攻击者「作为补充实验运行」，其余章节说没测（`sec:adaptive` 未定义）——仓库里只有计划（PREREG-v2 §7，时间盒 2026-12-06），登记表无该组、无结果；ATK / ATKP 也无回传结果；⑤ 第 6 章与第 5 章有 6 处不一致（roughly 200 轮、0.011–0.094、bootstrap、加固分散布点、过滤加 B = 1、中位数限定）。
+> 作者答复后：先在 5.1.2 / 5.2 各加一句假设结论 → 写第 6 章英文稿审读页 → 写进 tex → 统一术语（defence、arm）→ 摘要最后写。
+
 # 交接 —— 论文写作（2026-12-04 深夜）：**第 2 章已通过（`s210f1` 全 ✔），tex 即最终版本**
 
 > **2026-12-04 第 3 章已写进 tex**：新 3.1（形式化 + 3.1.1 指标）按 `o3a1` 落实，章名 System and Threat Model；落实稿 `s31f1` 等作者点 ✔（https://claude.ai/artifact/WzVFDWDvV8qB3EURkeA3Lc）。第 3 章还剩：`sec:adaptive`（`s39f1` T4）、冻结特征提取器 F 的符号（等作者符号明细）。详见 `reviews/ch2-progress.md` 末节。
