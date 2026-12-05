@@ -597,7 +597,10 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
     登记 `ATKP`（4 云轮探路，badnet 重复一次验确定性）/ `ATK`（正式，挂 `atkp-ok`）；分流 `harness/atk_route.py`（`--probe` = ATKP 放行检查）。
     守卫 `tests/test_static_poison.py` / `test_atk_route.py`（本地）+ `test_static_poison_tf.py`（TF，含 `build_clients` 真接线）。集群命令见 current-focus 最上一节。
   - **公平的边缘内中位数 MEDF**（2026-11-24 深夜；D-142 / F-139 / 预注册 N-017，用户 11-24 确认）：MED 的边缘层中位数每次边缘聚合只有 2–3 个上传（参与率 0.1 × 25 端；2 个数的中位数 = 平均）→ 不是公平检验。
-    MEDF = 参与率 0.2（每次 5 个上传）× 分散 × B=1 × 30 云轮 × {不设防, 边缘层中位数} × s42，`medf-prereg` 已放行；判定 `harness/medf_verdict.py`，守卫 `tests/test_medf_verdict.py` + `test_edge_native_registry.py`。
+    MEDF = 参与率 0.2（每次 5 个上传）× 分散 × B=1 × **60 云轮**（2026-12-05 D-143 由 30 改 60）× {不设防, 边缘层中位数} × s42，`medf-prereg` 已放行；判定 `harness/medf_verdict.py`
+    出两个标签：`verdict_prereg`（第 21–30 云轮，N-017 原规则）/ `verdict_late`（第 51–60 云轮，论文用它 = 顶层 `verdict`），守卫 `tests/test_medf_verdict.py` + `test_edge_native_registry.py`。
+  - **不要统一缩短有效轮**（2026-12-05，edge-native F-141）：截断已有 60 云轮数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」（对照未饱和、精度还在涨、参照过滤第 40–60 云轮才被突破）。
+    工具 `harness/truncation_check.py`（截断 = 短跑：训练不读 `n_rounds`、`stopping` 关、确定性开），守卫 `tests/test_truncation_check.py`。
     ⚠ `defense.edge_harden` + `edge_shared_blocks > 0` 现在**不被拒绝**，但加固洗过的边缘段会被 `aggregate_edges` 丢掉（只加固了上云段）—— 要做这个组合先改语义 / 校验。
   - **论文写作线**（2026-11-30 起；**交接 `experiments/thesis/current-focus.md`，新会话先读它**）：作者的 Overleaf 源码已导入 `experiments/thesis/latex/`（KTH 模板，XeLaTeX）。
     7 章 = 课题组 6 章骨架 + Discussion；写作规范 `experiments/thesis/STYLE.md`（从作者给的 4 篇往届论文归纳；自称 "we" + "this thesis"）；
