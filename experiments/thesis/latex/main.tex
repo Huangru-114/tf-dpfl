@@ -20,77 +20,25 @@
 \frontmatter
 \setcounter{page}{1}
 \begin{abstract}
-% The first abstract should be in the language of the thesis.
-% Abstract fungerar på svenska också.
+% The first abstract is in the language of the thesis (English).
   \markboth{\abstractname}{}
 \begin{scontents}[store-env=lang]
 eng
 \end{scontents}
-%%% The contents of the abstract (between the begin and end of scontents) will be saved in LaTeX format
-%%% and output on the page(s) at the end of the thesis with information for DiVA facilitating the correct
-%%% entry of the meta data for your thesis.
-%%% These page(s) will be removed before the thesis is inserted into DiVA.
-All theses at KTH are \textbf{required} to have an abstract in both \textit{English} and \textit{Swedish}.
-
-\engExpl{Exchange students may want to include one or more abstracts in the language(s) used in their home institutions to avoid the need to write another thesis when returning to their home institution.}
-
-\generalExpl{Keep in mind that most of your potential readers are only going to read your \texttt{title} and \texttt{abstract}. This is why the abstract must give them enough information so that they can decide if this document is relevant to them or not. Otherwise, the likely default choice is to ignore the rest of your document.\\
-An abstract should stand on its own, \ie no citations, cross-references to the body of the document, acronyms must be spelled out, \ldots .\\Write this early and revise as necessary. This will help keep you focused on what you are trying to do.}
-
+%%% The text between begin and end of scontents is also written to the DiVA pages at the end of the PDF.
+%%% Rules: no citations, no cross-references, acronyms spelled out, about 250--350 words.
 \begin{scontents}[store-env=abstracts,print-env=true]
-\generalExpl{Enter your abstract here!}
-An abstract is (typically) about 250 and 350 words (1/2 A4-page) with the following components:
-% key parts of the abstract
-\begin{itemize}
-  \item What is the topic area? (optional) Introduces the subject area for the project.
-  \item Short problem statement
-  \item Why was this problem worth a Bachelor's/Master’s thesis project? (\ie, why is the problem both significant and of a suitable degree of difficulty for a Bachelor's/Master’s thesis project? Why has no one else solved it yet?)
-  \item How did you solve the problem? What was your method/insight?
-  \item Results/Conclusions/Consequences/Impact: What are your key results/\linebreak[4]conclusions? What will others do based on your results? What can be done now that you have finished - that could not be done before your thesis project was completed?
-\end{itemize}
+Federated learning lets many participants train one model without sharing their raw data. In hierarchical federated learning, the participants are grouped under edge servers, each of which represents an institution such as a hospital network, and a cloud server combines the institutions. When participants also keep a part of the model private to adapt it to their own data, the result is a three-tier personalized system. Personalization is known to resist ordinary backdoor attacks, but Bad-PFL, a recent attack with an optimized trigger, passes through it. How such an attack behaves across institutions, and what an edge server can do about it, was not known.
 
+This thesis studies that question in a simulated system with one cloud server, four edge servers and 100 clients, using the personalization method Federated Representation Learning (FedRep), the ResNet-10 network, the CIFAR-10 dataset and the Bad-PFL attack. We first measure how the backdoor behaves without a defense. Malicious clients implant it in their own institution as soon as poisoning starts, at every stage of training. It reaches the other institutions through cloud aggregation in a sawtooth pattern: each aggregation injects more attack success than training inside the institution washes out. Second, we test whether an edge server can see more than the cloud can. In our setting it cannot, and the only reliable signal, the batch-normalization statistics of the uploads, could in principle be forged. Third, we design and compare edge-side defenses. Keeping the last residual block inside each edge lowers the attack success rate in the other institutions from 0.996 to 0.281 at an accuracy cost of 0.002, without extra computation, and it cuts the upload to the cloud by about three quarters. Hardening the uploads before they leave the edge lowers it by 0.41 at an accuracy cost of 0.012, but it more than doubles the training time. None of the tested defenses protects the institution that hosts the attackers, and the first one loses most of its effect when every institution hosts attackers.
+
+The results indicate that the leverage of an edge server lies at the institutional boundary, in controlling what leaves the institution, and not in inspecting individual updates. The study uses one dataset, one model and one attack, and the attackers do not adapt to the defenses.
 \end{scontents}
-\engExpl{The following are some notes about what can be included (in terms of LaTeX) in your abstract.}
-Choice of typeface with \textbackslash textit, \textbackslash textbf, and \textbackslash texttt:  \textit{x}, \textbf{x}, and \texttt{x}.
-
-Text superscripts and subscripts with \textbackslash textsubscript and \textbackslash textsuperscript: A\textsubscript{x} and A\textsuperscript{x}.
-
-Some symbols that you might find useful are available, such as: \textbackslash textregistered, \textbackslash texttrademark, and \textbackslash textcopyright. For example, 
-the copyright symbol: \textbackslash textcopyright Maguire 2022 results in \textcopyright Maguire 2022. Additionally, here are some examples of text superscripts (which can be combined with some symbols): \textbackslash textsuperscript\{99m\}Tc, A\textbackslash textsuperscript\{*\}, A\textbackslash textsuperscript\{\textbackslash textregistered\}, and A\textbackslash texttrademark resulting in \textsuperscript{99m}Tc, A\textsuperscript{*}, A\textsuperscript{\textregistered}, and A\texttrademark. Two examples of subscripts are: H\textbackslash textsubscript\{2\}O and CO\textbackslash textsubscript\{2\} which produce  H\textsubscript{2}O and CO\textsubscript{2}.
-
-You can use simple environments with begin and end: itemize and enumerate and within these use instances of \textbackslash item.
-
-The following commands can be used: \textbackslash eg, \textbackslash Eg, \textbackslash ie, \textbackslash Ie, \textbackslash etc, and \textbackslash etal: \eg, \Eg, \ie, \Ie, \etc, and \etal.
-
-The following commands for numbering with lowercase Roman numerals: \textbackslash first, \textbackslash Second, \textbackslash third, \textbackslash fourth, \textbackslash fifth, \textbackslash sixth, \textbackslash seventh, and \textbackslash eighth: \first, \Second, \third, \fourth, \fifth, \sixth, \seventh, and \eighth. Note that the second case is set with a capital 'S' to avoid conflicts with the use of second as a unit in the \texttt{siunitx} package.
-
-Equations using \textbackslash( xxxx \textbackslash) or \textbackslash[ xxxx \textbackslash] can be used in the abstract. For example: \( (C_5O_2H_8)_n \)
-or \[ \int_{a}^{b} x^2 \,dx \]
-Note that you \textbf{cannot} use an equation between dollar signs.
-
-
-Even LaTeX comments can be handled by using a backslash to quote the percent symbol, for example: \% comment.
-Note that one can include percentages, such as: 51\% or \SI{51}{\percent}.
 
 \subsection*{Keywords}
 \begin{scontents}[store-env=keywords,print-env=true]
-% If you set the EnglishKeywords earlier, you can retrieve them with:
 \InsertKeywords{english}
-% If you did not set the EnglishKeywords earlier then simply enter the keywords here:
-% comma separate keywords, such as: Canvas Learning Management System, Docker containers, Performance tuning
 \end{scontents}
-\engExpl{\textbf{Choosing good keywords can help others to locate your paper, thesis, dissertation, \ldots and related work.}}
-Choose the most specific keyword from those used in your domain, see for example: the ACM Computing Classification System ({\small \url{https://www.acm.org/publications/computing-classification-system/how-to-use})},
-the IEEE Taxonomy ({\small \url{https://www.ieee.org/publications/services/thesaurus-thank-you.html}}), PhySH (Physics Subject Headings)\linebreak[4] ({\small \url{https://physh.aps.org/}}), \ldots or keyword selection tools such as the  National Library of Medicine's Medical Subject Headings (MeSH)  ({\small \url{https://www.nlm.nih.gov/mesh/authors.html}}) or Google's Keyword Tool ({\small \url{https://keywordtool.io/}})\\
-
-\textbf{Formatting the keywords}:
-\begin{itemize}
-  \item The first letter of a keyword should be set with a capital letter and proper names should be capitalized as usual.
-  \item Spell out acronyms and abbreviations.
-  \item Avoid "stop words" - as they generally carry little or no information.
-  \item List your keywords separated by commas (``,'').
-\end{itemize}    
-Since you should have both English and Swedish keywords - you might think of ordering the keywords in corresponding order (\ie, so that the n\textsuperscript{th} word in each list correspond) - this makes it easier to mechanically find matching keywords.
 \end{abstract}
 \cleardoublepage
 \babelpolyLangStart{swedish}
@@ -99,69 +47,32 @@ Since you should have both English and Swedish keywords - you might think of ord
 \begin{scontents}[store-env=lang]
 swe
 \end{scontents}
-\warningExpl{Inside the following scontents environment, you cannot use a \textbackslash include{filename} as the command rather than the file contents will end up in the for DiVA information. Additionally, you should not use a straight double quote character in the abstracts or keywords, use two single quote characters instead.}
-\sweExpl{Alla avhandlingar vid KTH \textbf{måste ha} ett abstrakt på både \textit{engelska} och \textit{svenska}.\\
-Om du skriver din avhandling på svenska ska detta göras först (och placera det som det första abstraktet) - och du bör revidera det vid behov.}
-
-\engExpl{If you are writing your thesis in English, you can leave this until the draft version that goes to your opponent for the written opposition. In this way, you can provide the English and Swedish abstract/summary information that can be used in the announcement for your oral presentation.\\If you are writing your thesis in English, then this section can be a summary targeted at a more general reader. However, if you are writing your thesis in Swedish, then the reverse is true – your abstract should be for your target audience, while an English summary can be written targeted at a more general audience.\\This means that the English abstract and Swedish sammnfattning  
-or Swedish abstract and English summary need not be literal translations of each other.}
-
-\warningExpl{Do not use the \textbackslash glspl\{\} command in an abstract that is not in English, as my programs do not know how to generate plurals in other languages. Instead, you will need to spell these terms out or give the proper plural form. In fact, it is a good idea not to use the glossary commands at all in an abstract/summary in a language other than the language used in the \texttt{acronyms.tex file} - since the glossary package does \textbf{not} support use of more than one language.}
-
-\engExpl{The abstract in the language used for the thesis should be the first abstract, while the Summary/Sammanfattning in the other language can follow}
 \begin{scontents}[store-env=abstracts,print-env=true]
-\generalExpl{Enter your Swedish abstract or summary here!}
+Federerad inlärning gör det möjligt för många deltagare att träna en gemensam modell utan att dela sina rådata. I hierarkisk federerad inlärning är deltagarna grupperade under edge-servrar som var och en representerar en institution, till exempel ett sjukhusnätverk, och en molnserver sammanför institutionerna. När deltagarna dessutom håller en del av modellen privat för att anpassa den till sina egna data blir systemet ett personaliserat system i tre nivåer. Personalisering är känd för att motstå vanliga bakdörrsattacker, men Bad-PFL, en ny attack med en optimerad trigger, tar sig igenom den. Hur en sådan attack beter sig mellan institutioner, och vad en edge-server kan göra åt den, var inte känt.
 
+Den här uppsatsen undersöker frågan i ett simulerat system med en molnserver, fyra edge-servrar och 100 klienter, med personaliseringsmetoden Federated Representation Learning (FedRep), nätverket ResNet-10, datamängden CIFAR-10 och attacken Bad-PFL. Först mäter vi hur bakdörren beter sig utan försvar. Illasinnade klienter planterar den i sin egen institution så fort förgiftningen börjar, oavsett hur långt träningen har kommit. Den når de andra institutionerna genom molnaggregeringen i ett sågtandsmönster: varje aggregering tillför mer attackframgång än vad träningen inom institutionen tvättar bort. Därefter prövar vi om en edge-server kan se mer än molnet. I vår miljö kan den inte det, och den enda pålitliga signalen, batchnormaliseringsstatistiken i uppladdningarna, skulle i princip kunna förfalskas. Slutligen utformar och jämför vi försvar på edge-nivå. Att behålla det sista residualblocket inom varje edge sänker attackframgången i de andra institutionerna från 0,996 till 0,281 till en noggrannhetskostnad på 0,002, utan extra beräkning, och minskar uppladdningen till molnet med omkring tre fjärdedelar. Att härda uppladdningarna innan de lämnar edge-servern sänker den med 0,41 till en noggrannhetskostnad på 0,012, men mer än fördubblar träningstiden. Inget av de testade försvaren skyddar institutionen som själv hyser angriparna, och det första förlorar det mesta av sin effekt när varje institution hyser angripare.
+
+Resultaten tyder på att en edge-servers hävstång ligger vid institutionsgränsen, i att styra vad som lämnar institutionen, och inte i att granska enskilda uppdateringar. Studien använder en datamängd, en modell och en attack, och angriparna anpassar sig inte till försvaren.
 \end{scontents}
 \subsection*{Nyckelord}
 \begin{scontents}[store-env=keywords,print-env=true]
-% SwedishKeywords were set earlier, hence we can use alternative 2
 \InsertKeywords{swedish}
 \end{scontents}
-\sweExpl{Nyckelord som beskriver innehållet i uppsatsen eller rapporten}
 \end{abstract}
 \cleardoublepage
 \babelpolyLangStop{swedish}
-% Note that the \cleardoublepage has to be before the 
+% Note that the \cleardoublepage has to be before the
 % \babelpolyLangStop - otherwise the running headers will not be in the correct language
-
-
-\engExpl{If you add the class option \texttt{includeExtraAbstracts} in your \texttt{docuemntclass}, then you can enable abstracts/summaries in a number of languages. Include those versions of abstracts that you need.}
-\generalExpl{If you are an exchange student, use the relevant language or languages for abstracts for your home university, as this will often avoid the need for writing another thesis for your home university.}
-\generalExpl{If you are fluent in other languages, feel free to add the abstracts in one or more of them.}
-
-\engExpl{The set of languages that can be easily included are based on those languages that were used in theses at KTH in the period 2018-2019, along with several others that have been used in theses since.}
-\warningExpl{Note that you may need to augment the set of languages used in \texttt{polyglossia} or
-\texttt{babel} (see the file \texttt{kththesis.cls}). If you add a new language, when specifying the language for the abstract, use the three-letter ISO 639-2 Code – specifically the "B" (bibliographic) variant of these codes (note that this is the same language code used in DiVA).}
 
 \cleardoublepage
 
 \section*{Acknowledgments}
 \markboth{Acknowledgments}{}
-\sweExpl{Författarnas tack}
 
-\engExpl{It is nice to acknowledge the people that have helped you. It is
-  also necessary to acknowledge any special permissions that you have gotten –
-  for example, getting permission from the copyright owner to reproduce a
-  figure. In this case, you should acknowledge them and this permission here
-  and in the figure’s caption. \\
-  Note: If you do \textbf{not} have the copyright owner’s permission, then you \textbf{cannot} use any copyrighted figures/tables/\ldots . Unless stated otherwise all figures/tables/\ldots are generally copyrighted.
-}
-\sweExpl{I detta kapitel kan du ev nämna något om
-  din bakgrund om det påverkar rapporten på något sätt. Har du t ex inte
-  möjlighet att skriva perfekt svenska för att du är nyanländ till landet kan
-  det vara på sin plats att nämna detta här. OBS, detta får dock inte vara en
-  ursäkt för att lämna in en rapport med undermåligt språk, undermålig grammatik och
-  stavning (t ex får fel som en automatisk stavningskontroll och
-  grammatikkontroll kan upptäcka inte förekomma)\\
-En dualism som måste hanteras i hela rapporten och projektet
-}
+% TODO(author): rewrite in your own words; only you can name the people who helped.
+I would like to thank my supervisors for their guidance and for the time they gave to this project.
+The use of generative artificial intelligence in this work is reported in \cref{sec:genai}.
 
-\engExpl{To ensure academic transparency, you must report whether and how generative AI has been used in your examinable work.  This includes any new content, including, but not limited text, images, tables, or code.}
-\sweExpl{För att säkerställa akademisk transparens måste du rapportera om och hur generativ AI har använts i ditt examinerbara arbete. Detta inkluderar allt nytt innehåll, inklusive, men inte begränsat till, text, bilder, tabeller eller kod.}
-
-I would like to thank xxxx for having yyyy. Or in the case of two authors:\\
-We would like to thank xxxx for having yyyy.
 
 \acknowlegmentssignature
 
@@ -177,8 +88,6 @@ We would like to thank xxxx for having yyyy.
 
 \listoftables
 \cleardoublepage
-\lstlistoflistings\engExpl{If you have listings in your thesis. If not, then remove this preface page.}
-\cleardoublepage
 % Align the text expansion of the glossary entries
 \newglossarystyle{mylong}{%
   \setglossarystyle{long}%
@@ -192,8 +101,6 @@ We would like to thank xxxx for having yyyy.
 %\printglossary[type=\acronymtype, title={List of acronyms and abbreviations}]
 
 %\printnoidxglossary[style=mylong, title={List of acronyms and abbreviations}]
-\engExpl{The list of acronyms and abbreviations should be in alphabetical order based on the spelling of the acronym or abbreviation.
-}
 
 % if the nomenclature option was specified, then include the nomenclature page(s)
 \ifnomenclature
@@ -229,6 +136,8 @@ We would like to thank xxxx for having yyyy.
 \input{Sections/06_conclusion}
 
 \printbibliography[heading=bibintoc]
+
+\input{Sections/07_appendix}
 
 \begin{comment}
 % If you actually want to have the full table of National Subject Categories (temporarily) include this appendix

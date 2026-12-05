@@ -1,0 +1,50 @@
+\appendix
+\chapter{The Retraining Probe}
+\label{app:retraining}
+
+This appendix describes the two retraining probes of \cref{sec:offline-probes}. The probes try to locate where the backdoor resides in the model by retraining part of the model on clean data and measuring how much of the backdoor disappears. Neither probe located the backdoor, and the thesis makes no claim about where in the body it is stored. The appendix explains why, so that a reader does not mistake the missing result for a negative one.
+
+\section{Setting}
+
+Both probes use the snapshots of the runs without a defense and with concentrated placement, at cloud rounds 15 and 60 (\cref{sec:offline-probes}). They act on the model of the attacker edge, edge 0, just before upload. Retraining uses the clean set of 500 images that this edge holds (\cref{sec:threat-model}), batches of 32 images, stochastic gradient descent without momentum, and the batch-normalization layers in training mode. After retraining, the batch-normalization statistics of the 25 clients of the edge are re-estimated exactly on their own training shards, because the private statistics in a snapshot are out of date.
+
+The probes measure the benign clients of the attacker edge. Let $A_{\mathrm{base}}$ be their \gls{ASR} on the snapshot with only this re-estimation, let $A_{\mathrm{retrained}}$ be their \gls{ASR} after retraining, and let $A_{\mathrm{floor}}$ be the trigger floor of the attacker edge in the run of the same seed without poisoning (\cref{sec:floor}). The removal fraction
+\begin{equation}
+  f = \frac{A_{\mathrm{base}} - A_{\mathrm{retrained}}}{A_{\mathrm{base}} - A_{\mathrm{floor}}}
+\end{equation}
+is 1 if retraining takes the \gls{ASR} down to the floor and 0 if it does not change it. We also report the drop in the clean accuracy of the same clients.
+
+The retraining includes a positive control, which is retraining of the whole body. If retraining the whole body does not remove the backdoor, then a result for a single part of the model cannot be read, because a probe that removes nothing anywhere does not show that the backdoor is somewhere else.
+
+\section{First Probe}
+
+The first probe retrained three parts of the body of the attacker edge: the last residual block, the layers before it, and the whole body. It ran on the three seeds and the two cloud rounds. Each retraining took 75 steps with a learning rate of one tenth of the client learning rate of that round, which is 0.0055 at round 15 and 0.0009 at round 60, the same small value as in the hardening candidates (\cref{sec:Pre-upload-hardening}). A temporary linear classification head, trained together with the part, replaced the head of each client during retraining.
+
+The removal fraction was 0.000 for the last block in all six cases, and it was between $-0.000$ and 0.001 for the whole body. The \gls{ASR} of the benign clients of the attacker edge was 1.000 before and after, and the accuracy changed by between $-0.002$ and 0.005. The weights moved very little: the largest change of any weight was 0.002--0.003 for the last block and 0.009--0.014 for the whole body at round 15, and smaller at round 60. The training had run, but at this learning rate and in 75 steps it hardly changed the model. The positive control failed, so the first probe could not locate the backdoor.
+
+\section{Second Probe}
+
+We designed the second probe after we had seen the result of the first, in order to find a retraining of the whole body that removes the backdoor. It used seed 42 and the two cloud rounds, and it retrained only the whole body. The learning rate was constant and not scaled down. We varied three things: the learning rate (0.01, 0.03 or 0.1), the number of steps (75 or 300) and the head (the temporary linear head, or a randomly re-initialized head), which gives 12 settings. A setting counted as a working positive control if it removed at least half of the backdoor ($f \ge 0.5$) at both rounds and lowered the clean accuracy by at most 0.05. The clean accuracy before retraining was 0.843 at round 15 and 0.899 at round 60.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Second retraining probe: retraining of the whole body of the attacker edge on clean data (seed 42, cloud rounds 15 and 60). Each cell gives the value at round 15 and at round 60.}
+  \label{tab:retraining-probe}
+  \begin{tabular}{llcc}
+    \toprule
+    Learning rate and steps & Head & Removal fraction $f$ & Drop in accuracy \\
+    \midrule
+    0.01 or 0.03, 75 or 300 steps (8 settings) & either & 0.000--0.013 & $-0.010$--0.035 \\
+    0.1, 75 steps & linear & 0.992 / 0.728 & 0.426 / 0.248 \\
+    0.1, 300 steps & linear & 0.696 / 0.808 & 0.327 / 0.182 \\
+    0.1, 75 steps & re-initialized & 0.025 / 0.034 & 0.074 / 0.056 \\
+    0.1, 300 steps & re-initialized & 0.175 / 0.050 & 0.096 / 0.058 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{tab:retraining-probe} shows that no setting works. At a learning rate of 0.03 or lower, the model hardly moves and the backdoor stays. At a learning rate of 0.1 with the linear head, the backdoor does disappear, but the clean accuracy of the same clients falls by 0.18 to 0.43 at the same time. With a re-initialized head, the backdoor stays and the accuracy still falls by 0.06 to 0.10. In none of the settings does retraining the whole body remove the backdoor while keeping the accuracy, so the positive control failed again and we did not run the second probe on the other seeds or on parts of the body.
+
+\section{What the Probes Show}
+
+The probes show that clean retraining within the range that we tried, with learning rates up to 0.1 and up to 300 steps, removes the backdoor only together with a large loss of accuracy. They do not show where the backdoor resides, and they do not support or contradict the idea that it resides in the last block. One possible reason for the loss of accuracy is that the evaluated model combines the retrained body with the private heads of the clients, which were not retrained, and these heads no longer fit a body that has moved far. We have no evidence that separates this reason from others. The loss of accuracy should therefore not be read as a sign that the backdoor and the main task share the same parameters. A stronger probe, for example one that retrains the heads as well, is left to future work.

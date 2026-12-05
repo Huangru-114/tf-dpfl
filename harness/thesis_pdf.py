@@ -25,7 +25,7 @@ LATEX = ROOT / "experiments" / "thesis" / "latex"
 FIGURES = ROOT / "experiments" / "thesis" / "figures"
 LATEX_REL = "experiments/thesis/latex"
 CHAPTERS = ["01_introduction", "02_preliminaries_and_rw", "03_adversary",
-            "04_methodology", "05_evaluation", "06_conclusion"]
+            "04_methodology", "05_evaluation", "06_conclusion", "07_appendix"]
 
 
 def chapter_files(latex_dir: Path):

@@ -1,3 +1,10 @@
+# 交接 —— 论文写作（2026-12-05，晚）：**第 1–5 章全文读完；前置部分与附录已有草稿；完整评估见 `reviews/full-review-2026-12-05.md`**
+
+> - **前置部分**：写在 `latex/Sections/00_preamble.tex`（填表式）与 `latex/main.tex` 第 20–75 行（摘要、瑞典语摘要、致谢）；逐项说明 `FRONTMATTER-GUIDE.md`。标题 / 关键词 / 两份摘要已有草稿；**学位、课程、作者、导师、考官、致谢只有作者能填**；瑞典语摘要待母语者核。
+> - **附录 A（重训探针）**已写进 `latex/Sections/07_appendix.tex`（表中 12 档对 `analysis/d3pa2_frozen.json` 核过）；`harness/thesis_pdf.py` 的 `CHAPTERS` 已加 `07_appendix`。编译 0 错误、未定义引用只剩 `sec:adaptive`、未定义文献只剩 `TODO-RoHFL2023`。
+> - **完整评估**（缺什么 / 哪里有错 / 前后不一致 / 结论说服力 / 迫切要补的实验）：`reviews/full-review-2026-12-05.md`。要点：阶段一复现结果没有出现；CCS 复现状态没交代；B = 2 按论文自己的目标优于 B = 1 却没进表 5.5；加固不达标却被称为 proposed defense；H2 的检验功效很弱；自适应攻击者 / 静态基线攻击 / 公平中位数**无结果，时间盒 2026-12-06**。
+> - 审读页 `o6a1`（第 6 章提纲 + 审查）仍等作者答 5 个问题。
+
 # 交接 —— 论文写作（2026-12-05）：**全文连贯性审查 + 第 6 章（最后一章）提纲已发，等作者审：页面 `o6a1`**
 
 > 页面 https://claude.ai/artifact/UFDu9uDF1ptU98eZvjTRTe（slug `dca31b23-a3e7-4333-be63-3f3301bd7fb9`，块号 `o6a1`；19 张卡 + Q1–Q5；读回 `db_query` collection `review`，每张卡要有状态）。生成脚本 `reviews/pages/gen_o6a1.py`。
