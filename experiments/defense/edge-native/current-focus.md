@@ -1,4 +1,4 @@
-# 交接 —— 阶段三（edge 原生防御）· 2026-12-06 深夜：**BNFC（集中格）三个 run 已回传、`gate` 判 pass → 分散格 BNFCF 已放行（`bnfc-col-ok`，3 个配置已生成），待交**，见〇·BNF
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-06 深夜：**BNFC（集中格）已回传、判 `b_weakened`（与预期相反，F-145）；分散格 BNFCF 配置已生成但暂不交（D-147），先离线查机制**，见〇·BNF
 
 > **2026-12-05**：论文会话的补充实验清单 `experiments/thesis/EXPERIMENT-REQUESTS.md`；本会话的评估结论 —— **不统一缩短有效轮**（截断已有数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」，F-141，工具 `harness/truncation_check.py`）；
 > ATKP / MEDF 截至今天都**没交过**（所有分支都没有结果）。
@@ -21,8 +21,13 @@
 两件事：① 三层个性化 B=1（最后一块只在边缘内平均）会不会因此变弱、攻击强度变不变；② 读 BN 统计量的边缘参照过滤（`mix_res` > 0.120629 就丢）会不会被打穿。
 出处：论文 4.3.1 的「攻击者可以改统计量」现在只是代码推断（F-085 / F-142）。
 
-**12-06 深夜进度**：BNFC 一个三跑包回传（墙钟 15961 s ≈ 4.4 h，比估的 4.2 h 略长；每 run 显存峰值约 17.03 GiB，无溢出）。`python3 harness/bnf_verdict.py gate --col-forged …BNFC…s4{2,3,4}` → `pass`、无原因 → `available` 加 `bnfc-col-ok`、全量 materialize（只多 3 行 BNFCF；与同种子 ERF 只差 `bn_forge` + `update_geometry` + meta）。**还没跑 `bnfc` 判定**（等分散格一起，按 N-018 盲读）。守卫 `tests/test_bn_forge.py::test_bnfc_col_ok_is_backed_by_a_passing_gate`（token 在而回传文件不过闸 → 红；反向锚点实测）。
-集群下一步：`git pull` → `PACK=3 RUN_GROUPS=BNFCF bash experiments/defense/edge-native/submit.sh`。
+**12-06 深夜进度（D-147 / F-145）**：BNFC 一个三跑包回传（墙钟 15961 s ≈ 4.4 h；每 run 显存约 17.03 GiB，无溢出），`gate` → `pass` → `available` 加了 `bnfc-col-ok`、BNFCF 3 个配置已生成（`84fff962`）。
+用户要求先看结果：`bnfc`（只给集中格）→ 腿 ① **`b_weakened`**：受害边缘良性端 V 伪造 / 诚实 0.510 / 0.331、0.465 / 0.197、0.478 / 0.315（dV +0.18 / +0.27 / +0.16），B0 与精度不变；
+只打分下伪造让 mix_res 区分度 0.996 → 0.59、部署阈值漏网 0–3% → 68–95%；只看权重的 kl_w 末 10 云轮仍 0.86（无诚实基线）。
+离线机制读数（`analysis/bnfc_mechanism.py` → `.json`）：伪造唯一的训练通道（首次接收）第 9–11 云轮关闭、第 ~25 云轮影响 < 0.3%，dV 前 20 云轮 ≈ 0、第 30 云轮后才出现且时有时无；
+灌入量、边缘 0 的 margin 两臂差不同号 → **分不清**「早期印记有方向」与「轨迹分叉碰巧同号（1/8）」。详见 FINDINGS F-145。
+**集群上不要交 BNFCF**（用户 12-06：「分散格暂时不交」；登记表另挂 `bnfcf-design`，INDEX 里已没有它，不带 `RUN_GROUPS` 跑提交脚本也交不出去）。待用户定的下一步：① 安慰剂臂（同样扰动首次接收、不带干净统计量信号）或同一诚实配置换中性扰动的重复 → 判别分叉噪声；
+② 腿 ② 加「分散 × 伪造 × 不设防」一臂（伪造本身就让 P 高 0.14–0.22，原读数分不开「躲过过滤」与「攻击变强」）。任何新臂先改 N-018（新 DECISIONS）再登记。
 
 **12-06 晚定稿（用户：「按你建议的 6 个 run，判定用 0.10，打开 update_geometry，先跑集中」「开始改，分散格等集中格过闸再交」）**：
 - 旧的 BNFO（只打分 6 run）/ BNFF（过滤 3 run）**作废、删掉**（没交过）。理由 F-144：闭环过滤里诚实攻击者本来就常漏网，第 1–10 云轮放行 0.68–0.98，之后随后门变强才被拦住（恒温器，F-129）→ 只打分的区分度高估在线效果；
@@ -55,6 +60,7 @@
    ```
 
    `pass` → `registry.yaml` 的 `available` 加 `bnfc-col-ok` → **不带 `--group`** 全量 materialize（只多 3 行 BNFCF）→ 提交 → 集群上 `PACK=3 RUN_GROUPS=BNFCF bash experiments/defense/edge-native/submit.sh`。
+   > ⚠ **已作废（D-147）**：`bnfc-col-ok` 加了，但 BNFC 判 `b_weakened` 后用户叫停分散格 → BNFCF 另挂 `bnfcf-design`，INDEX 里没有它、配置文件已删；设计定下来、改完 N-018 才加 token 并重新 materialize。
    `invalid` → 先回来看原因，不改闸硬交。
 3. 两组都回传后：
 

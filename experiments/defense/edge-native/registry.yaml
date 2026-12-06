@@ -555,7 +555,7 @@ groups:
 
   BNFCF:
     purpose: "N-018 腿 ②：伪造统计量（traj）打穿边缘参照过滤？B=1 分散 × filter(mix_res, 0.120629) × traj × s42–44；诚实过滤 = ERF 同格，不设防 = ERP s42 + ERC s43 / s44"
-    requires: [audit, bnf-code, bnf-prereg, bnfc-col-ok]   # bnfc-col-ok：集中格 BNFC 回传、`bnf_verdict.py gate` pass 后加进 available（只看有效性，不看判定）
+    requires: [audit, bnf-code, bnf-prereg, bnfc-col-ok, bnfcf-design]   # bnfcf-design：BNFC 判 b_weakened 后用户叫停分散格（D-147，2026-12-06）—— 腿 ② 的设计定下来、改完 N-018 才加进 available。 bnfc-col-ok：集中格 BNFC 回传、`bnf_verdict.py gate` pass 后加进 available（只看有效性，不看判定）
     seeds: [42, 43, 44]
     set:
       <<: *d_base

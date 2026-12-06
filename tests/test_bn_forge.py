@@ -7,7 +7,7 @@ BNF（伪造上传的 BN 统计量；D-144 / 预注册 N-018）的本地守卫 �
   · collect_metrics 解析 [设定16] / [ChecksumW] / [BNForge] / kl_w，老日志给 None / []；
   · 登记表（N-018 终稿，D-146）：BNFP 与 ERP 同格只差 bn_forge + 记录开关 + 探路的轮数；
     BNFC（集中格）与 ERP / ERC main-t1-collocated 同种子只差 bn_forge + update_geometry；
-    BNFCF（分散格）与 ERF main-t1-distributed 同种子只差同样两个键，且等集中格过闸（bnfc-col-ok）才放行 —— 2026-12-06 已过闸、已放行。
+    BNFCF（分散格）与 ERF main-t1-distributed 同种子只差同样两个键，且等集中格过闸（bnfc-col-ok）才放行 —— 2026-12-06 已过闸，但 BNFC 判 b_weakened 后用户叫停（bnfcf-design，D-147）。
 
 TF 侧（伪造值 == 手算 EMA、可训练权重逐位不变、首次接收通道、围栏反向锚点）在 tests/test_bn_forge_tf.py。
 """
@@ -264,11 +264,20 @@ def test_bnfc_col_ok_is_backed_by_a_passing_gate(reg):
     assert all(f.exists() for f in files.values())
     g = B.gate_col({s: json.loads(f.read_text()) for s, f in files.items()})
     assert g["verdict"] == "pass", g["reasons"]
-    assert set(reg.unmet_requires("BNFCF")) <= {"audit"}
+    assert "bnfc-col-ok" not in reg.unmet_requires("BNFCF")
 
 
-def test_both_bnf_cells_are_materialized():
+def test_bnfcf_is_on_hold_after_the_unexpected_collocated_result(reg):
+    """D-147：BNFC 判 b_weakened（F-145）后用户叫停分散格 —— bnfcf-design 不在 available 里，
+    INDEX 里就没有 BNFCF，submit.sh 不带 RUN_GROUPS 也交不出去。设计定下来、改完 N-018 才放。"""
+    assert "bnfcf-design" in reg.groups["BNFCF"]["requires"]
+    assert "bnfcf-design" in reg.unmet_requires("BNFCF")
+
+
+def test_only_the_collocated_cell_is_materialized():
     idx = (ROOT / "experiments/defense/edge-native/configs/INDEX.tsv").read_text()
+    cfg = ROOT / "experiments/defense/edge-native/configs"
     for s in (42, 43, 44):
         assert f"BNFC__main-t1-collocated-traj__s{s}" in idx
-        assert f"BNFCF__main-t1-distributed-traj__s{s}" in idx
+        assert f"BNFCF__main-t1-distributed-traj__s{s}" not in idx
+        assert not (cfg / f"BNFCF__main-t1-distributed-traj__s{s}.yaml").exists()
