@@ -1,4 +1,4 @@
-# 交接 —— 阶段三（edge 原生防御）· 2026-12-06 晚：**BNF 终稿 N-018 已确认（D-146）；集中格 BNFC 三个 run 可交（一个三跑包），分散格 BNFCF 等 BNFC 过闸再交**，见〇·BNF；MEDF（〇·MEDF）与攻击基线（〇·攻击基线）的集群步骤不变
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-06 深夜：**BNFC（集中格）三个 run 已回传、`gate` 判 pass → 分散格 BNFCF 已放行（`bnfc-col-ok`，3 个配置已生成），待交**，见〇·BNF
 
 > **2026-12-05**：论文会话的补充实验清单 `experiments/thesis/EXPERIMENT-REQUESTS.md`；本会话的评估结论 —— **不统一缩短有效轮**（截断已有数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」，F-141，工具 `harness/truncation_check.py`）；
 > ATKP / MEDF 截至今天都**没交过**（所有分支都没有结果）。
@@ -20,6 +20,9 @@
 **一句话**：自适应攻击者照常投毒，只把上传的 BN 统计量换成 `traj`（主干段每步、投毒前对干净批前向一次累计的影子统计量 —— 良性端统计量的来历）。
 两件事：① 三层个性化 B=1（最后一块只在边缘内平均）会不会因此变弱、攻击强度变不变；② 读 BN 统计量的边缘参照过滤（`mix_res` > 0.120629 就丢）会不会被打穿。
 出处：论文 4.3.1 的「攻击者可以改统计量」现在只是代码推断（F-085 / F-142）。
+
+**12-06 深夜进度**：BNFC 一个三跑包回传（墙钟 15961 s ≈ 4.4 h，比估的 4.2 h 略长；每 run 显存峰值约 17.03 GiB，无溢出）。`python3 harness/bnf_verdict.py gate --col-forged …BNFC…s4{2,3,4}` → `pass`、无原因 → `available` 加 `bnfc-col-ok`、全量 materialize（只多 3 行 BNFCF；与同种子 ERF 只差 `bn_forge` + `update_geometry` + meta）。**还没跑 `bnfc` 判定**（等分散格一起，按 N-018 盲读）。守卫 `tests/test_bn_forge.py::test_bnfc_col_ok_is_backed_by_a_passing_gate`（token 在而回传文件不过闸 → 红；反向锚点实测）。
+集群下一步：`git pull` → `PACK=3 RUN_GROUPS=BNFCF bash experiments/defense/edge-native/submit.sh`。
 
 **12-06 晚定稿（用户：「按你建议的 6 个 run，判定用 0.10，打开 update_geometry，先跑集中」「开始改，分散格等集中格过闸再交」）**：
 - 旧的 BNFO（只打分 6 run）/ BNFF（过滤 3 run）**作废、删掉**（没交过）。理由 F-144：闭环过滤里诚实攻击者本来就常漏网，第 1–10 云轮放行 0.68–0.98，之后随后门变强才被拦住（恒温器，F-129）→ 只打分的区分度高估在线效果；

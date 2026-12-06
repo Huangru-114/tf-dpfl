@@ -7,7 +7,7 @@ BNF（伪造上传的 BN 统计量；D-144 / 预注册 N-018）的本地守卫 �
   · collect_metrics 解析 [设定16] / [ChecksumW] / [BNForge] / kl_w，老日志给 None / []；
   · 登记表（N-018 终稿，D-146）：BNFP 与 ERP 同格只差 bn_forge + 记录开关 + 探路的轮数；
     BNFC（集中格）与 ERP / ERC main-t1-collocated 同种子只差 bn_forge + update_geometry；
-    BNFCF（分散格）与 ERF main-t1-distributed 同种子只差同样两个键，且等集中格过闸（bnfc-col-ok）才放行。
+    BNFCF（分散格）与 ERF main-t1-distributed 同种子只差同样两个键，且等集中格过闸（bnfc-col-ok）才放行 —— 2026-12-06 已过闸、已放行。
 
 TF 侧（伪造值 == 手算 EMA、可训练权重逐位不变、首次接收通道、围栏反向锚点）在 tests/test_bn_forge_tf.py。
 """
@@ -244,14 +244,31 @@ def test_bnf_configs_pass_validation(reg):
             validate_config(reg.declared_config(r))
 
 
-def test_bnfc_released_and_bnfcf_waits_for_the_collocated_gate(reg):
+def test_bnfcf_is_gated_on_the_collocated_cell(reg):
     assert set(reg.unmet_requires("BNFP")) <= {"audit"}
     assert set(reg.unmet_requires("BNFC")) <= {"audit"}                     # N-018 终稿已确认（bnf-prereg）
-    assert "bnfc-col-ok" in reg.unmet_requires("BNFCF")
+    assert "bnfc-col-ok" in reg.groups["BNFCF"]["requires"]                # 闸写在登记表里，不是口头约定
 
 
-def test_only_the_collocated_cell_is_materialized():
+def test_bnfc_col_ok_is_backed_by_a_passing_gate(reg):
+    """bnfc-col-ok 进 available（2026-12-06）的依据：BNFC 三个种子回传、gate 判 pass。
+    回传文件被换掉或闸改了口径而 token 还在 → 这里红。"""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bnf_verdict", ROOT / "harness/bnf_verdict.py")
+    B = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(B)
+    import json
+    d = ROOT / "experiments/defense/edge-native/results/P2/BNFC"
+    files = {s: d / f"BNFC__main-t1-collocated-traj__s{s}.metrics.json" for s in (42, 43, 44)}
+    assert "bnfc-col-ok" in reg.available
+    assert all(f.exists() for f in files.values())
+    g = B.gate_col({s: json.loads(f.read_text()) for s, f in files.items()})
+    assert g["verdict"] == "pass", g["reasons"]
+    assert set(reg.unmet_requires("BNFCF")) <= {"audit"}
+
+
+def test_both_bnf_cells_are_materialized():
     idx = (ROOT / "experiments/defense/edge-native/configs/INDEX.tsv").read_text()
     for s in (42, 43, 44):
         assert f"BNFC__main-t1-collocated-traj__s{s}" in idx
-        assert f"BNFCF__main-t1-distributed-traj__s{s}" not in idx
+        assert f"BNFCF__main-t1-distributed-traj__s{s}" in idx
