@@ -13,6 +13,9 @@ tests/test_bn_forge_tf.py  —  BNF（D-144）：伪造上传的 BN 统计量的
   ⑦ traj 档（D-145）：没有攻击 mixin 时，影子统计量与模型自己训练出来的统计量**同一回事** ——
      第一层 BN 的影子 moving_mean = ema(主干段起点, 每步干净批的通道均值, 0.9)，其余层与真实训练的统计量在浮点误差内相同；
      换回后模型逐位不变（开 / 关 traj 的主干段结束时全部权重逐位相同）；分类头阶段不累计；小 HFL 里 prereceive 下 [ChecksumW] 与 off 相同；
+  ⑧ signflip（安慰剂，D-148）：主干段与 traj 逐位相同（同一份影子、同样的模型）；上传的每个统计量元素要么 = 影子值、
+     要么 = 反方向（均值 2h − t、方差 h² / t），硬币 = placebo_rng(seed, client, 云轮)；可训练权重逐位不变、on_upload 是纯函数；
+     [BNForge] 的 d_traj = ‖影子 − 真实‖、n_chan = 统计量元素总数；小 HFL 里 prereceive 下 [ChecksumW] 与 off 相同；
   ⑥ main.resolve_client_classes：off → 恶意端类与改动前同一个对象；clean → BNForge 在恶意端 MRO 的最外层，良性端没有它。
 """
 
@@ -349,4 +352,74 @@ def test_traj_reaches_training_only_through_first_receipt(capsys, monkeypatch):
     assert ev and all(e["mode"] == "traj" and e["n_batches"] > 0 and e["d_stats"] > 0 for e in ev)
     assert _lines(off, "[ChecksumW]") == _lines(on, "[ChecksumW]")
     assert _lines(off, "[ClientEval]") == _lines(on, "[ClientEval]")
+    assert _lines(off, "[Checksum]") != _lines(on, "[Checksum]")
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# ⑧ signflip（安慰剂）
+# ══════════════════════════════════════════════════════════════════════════
+def test_signflip_body_phase_is_bit_identical_to_traj():
+    a, seen_a, _ = _body_run("traj")
+    b, seen_b, _ = _body_run("signflip")
+    assert all(np.array_equal(x, y) for x, y in zip(seen_a, seen_b))
+    assert all(np.array_equal(x, y) for x, y in zip(a.model.get_weights(), b.model.get_weights()))
+    assert all(np.array_equal(x, y) for x, y in zip(a._bnf_shadow, b._bnf_shadow))
+
+
+def test_signflip_upload_is_traj_or_its_reflection(capsys):
+    c, _seen, _ = _body_run("signflip")
+    shadow = [np.array(a, copy=True) for a in c._bnf_shadow]
+    up, tv = _honest_upload(c)
+    before = _state(c)
+    out = c.on_upload(up, round_idx=2)
+    after = _state(c)
+    # 纯函数：模型、私有快照、客户端随机数都不变
+    assert all(np.array_equal(x, y) for x, y in zip(before[0], after[0]))
+    assert all(np.array_equal(x, y) for x, y in zip(before[1], after[1]))
+    assert before[2] == after[2] and before[3] == after[3]
+    for i in tv:
+        assert np.array_equal(out[i], up[i])                               # 可训练权重逐位不变
+    names = [c.model.weights[int(i)].name for i in c._stat_w_idx]
+    is_var = ["moving_variance" in n for n in names]
+    assert sum(is_var) * 2 == len(is_var) and sum(is_var) > 0
+    exp, n_flip, n_guard, n_chan = BF.signflip_stats([up[i] for i in c._stat_w_idx], shadow, is_var,
+                                                     BF.placebo_rng(c._bnf_seed, c.client_id, 2))
+    flips = 0
+    for k, i in enumerate(c._stat_w_idx):
+        assert np.array_equal(out[i], exp[k])
+        h, t = up[i].astype(np.float64), shadow[k].astype(np.float64)
+        rev = (h * h / t if is_var[k] else 2 * h - t).astype(np.float32)
+        is_t, is_rev = out[i] == shadow[k], out[i] == rev
+        assert np.all(is_t | is_rev)                                      # 每个元素非影子即反射
+        flips += int(np.sum(is_rev & ~is_t))
+    assert flips == n_flip and 0 < n_flip < n_chan and n_guard == 0
+    ev = collect_kv(capsys.readouterr().out.splitlines(), "[BNForge]")[-1]
+    assert ev["mode"] == "signflip" and ev["n_flip"] == n_flip and ev["n_chan"] == n_chan and ev["n_guard"] == 0
+    d_traj = float(np.sqrt(sum(float(np.sum((shadow[k].astype(np.float64) - up[i].astype(np.float64)) ** 2))
+                               for k, i in enumerate(c._stat_w_idx))))
+    assert ev["d_traj"] == pytest.approx(d_traj, rel=1e-5) and ev["d_stats"] > 0
+    assert c._bnf_shadow is None
+
+
+def test_signflip_with_all_heads_uploads_exactly_what_traj_uploads(monkeypatch):
+    a, _, _ = _body_run("traj")
+    b, _, _ = _body_run("signflip")
+    up, _tv = _honest_upload(a)
+
+    class _Heads:
+        def random(self, n):
+            return np.ones(n)
+
+    import client.bn_forge_mixin as M
+    monkeypatch.setattr(M, "placebo_rng", lambda *k: _Heads())
+    oa, ob = a.on_upload(up, round_idx=2), b.on_upload(up, round_idx=2)
+    assert all(np.array_equal(x, y) for x, y in zip(oa, ob))
+
+
+def test_signflip_reaches_training_only_through_first_receipt(capsys, monkeypatch):
+    off, *_ = _run(capsys, monkeypatch, "off")
+    on, _clients, _ = _run(capsys, monkeypatch, "signflip")
+    ev = collect_kv(on.splitlines(), "[BNForge]")
+    assert ev and all(e["mode"] == "signflip" and e["n_batches"] > 0 and e["d_traj"] > 0 for e in ev)
+    assert _lines(off, "[ChecksumW]") == _lines(on, "[ChecksumW]")
     assert _lines(off, "[Checksum]") != _lines(on, "[Checksum]")

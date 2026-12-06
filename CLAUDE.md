@@ -611,6 +611,7 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
     登记 BNFP（4 云轮探路，三档都已回传）；**闭环 BNFC 取代 BNFO / BNFF**（D-146，F-144：闭环过滤里诚实攻击者本来就常漏网 → 只打分高估在线效果）：
     **BNFC** = B=1 集中 × 只打分 × traj × s42–44（腿 ①：伪造削弱 B 吗，看 V）、**BNFCF** = B=1 分散 × 过滤 × traj × s42–44（腿 ②：打穿过滤吗，看 P，挂 `bnfc-col-ok` = BNFC 过 `gate` 才交）；
     都与对照（ERP / ERC / ERF）同种子只差 `bn_forge` + 只记录的 `update_geometry`；门槛 0.10、三个种子都满足才贴标签；判定 `harness/bnf_verdict.py probe|gate|bnfc`；**BNFC 已回传（12-06 深夜，F-145 / D-147）**：腿 ① 判 `b_weakened`（与预期相反：受害边缘良性端 +0.16–0.27），但伪造唯一的训练通道（首次接收）第 ~10 云轮就关了、差距第 30 云轮后才出现 → 分不清系统性作用与轨迹分叉；BNFCF 另挂 `bnfcf-design` **暂停**（INDEX 里没有，配置已删），机制读数 `experiments/defense/edge-native/analysis/bnfc_mechanism.py`；
+    **安慰剂臂 BNFS**（D-148 / 预注册 N-019 已生效）：新档 `bn_forge: signflip`（traj 的改动逐通道随机翻方向，同样大小、平均不改；硬币 `placebo_rng`，键 0x51F），BNFS = BNFC 只差这个开关 × s42–44，判定 `bnf_verdict.py placebo`；`[BNForge]` 加 d_traj / n_flip / n_guard / n_chan（schema 仍 16）；
     守卫 `tests/test_bn_forge.py` / `test_bnf_verdict.py`（本地）+ `test_bn_forge_tf.py`（TF，含首次接收通道与「去掉围栏就改变训练」的反向锚点）。
   - **论文写作线**（2026-11-30 起；**交接 `experiments/thesis/current-focus.md`，新会话先读它**）：作者的 Overleaf 源码已导入 `experiments/thesis/latex/`（KTH 模板，XeLaTeX）。
     7 章 = 课题组 6 章骨架 + Discussion；写作规范 `experiments/thesis/STYLE.md`（从作者给的 4 篇往届论文归纳；自称 "we" + "this thesis"）；

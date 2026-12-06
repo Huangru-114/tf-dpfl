@@ -15,6 +15,11 @@ attack/bn_forge.py  —  伪造上传的 BN 统计量（阶段三 BNF，D-144 / 
   traj   模仿良性端统计量的来历：主干段**每一步**用当前权重对这一步的**干净**批（已增强、加触发器之前）做一次训练模式前向，
          只累计一份影子统计量（从私有快照起步，动量与真实训练相同）；上传这份影子。= 「同一条权重轨迹、每步喂干净批」的良性端
          上传的统计量（逐步相同），只差攻击者自己的权重轨迹。不 clone 模型、不用随机数（D-145）。
+  signflip  **安慰剂**（BNFS / D-148 / N-019）：与 traj 同一份影子统计量，但每个通道抛一次硬币 ——
+         正面 = 影子值（与 traj 相同），反面 = 反方向改同样大小：均值 2·真实 − 影子，方差按倍数翻 真实² / 影子（方差不能为负）。
+         「真实」= 训练时累计出来、本来要上传的统计量。改动大小与 traj 相同、方向随机、平均等于不改
+         → 量「同样大小的扰动经首次接收通道让训练走偏」有多大（确定性下同配置重跑逐位相同，A/A 量不出这个噪声）。
+         硬币只用 `placebo_rng(seed, client_id, round_idx)`，每个通道都抽一次（与数值无关 → 抽数序列确定）。
 
 只换 BN moving 统计量（`models.cnn.get_bn_stat_indices`），可训练权重逐位不变；投毒训练与生成器照旧。
 主线（training.fedrep_bn_stats = private）下客户端收到新模型时换回私有副本、fresh-PM 用私有统计量（F-123），
@@ -29,13 +34,53 @@ from __future__ import annotations
 
 import numpy as np
 
-MODES = ("off", "snap", "clean", "traj")
+MODES = ("off", "snap", "clean", "traj", "signflip")
+SHADOW_MODES = ("traj", "signflip")    # 主干段每步累计影子统计量的两档
 FORGE_RNG_TAG = 0xB4F                 # 与其他专用 RNG 键（0x533 / 0xED6E / 0x9057 …）不同
+PLACEBO_RNG_TAG = 0x51F               # signflip 的硬币（D-148）；与 FORGE_RNG_TAG 不同 → 两档的随机数互不相干
 
 
 def forge_rng(seed: int, client_id: int, round_idx: int) -> np.random.Generator:
     """clean 档专用的随机数流：只依赖 (seed, client_id, 云轮号)。"""
     return np.random.default_rng([int(seed), FORGE_RNG_TAG, int(client_id), int(round_idx)])
+
+
+def placebo_rng(seed: int, client_id: int, round_idx: int) -> np.random.Generator:
+    """signflip 档专用的硬币流：只依赖 (seed, client_id, 云轮号)。"""
+    return np.random.default_rng([int(seed), PLACEBO_RNG_TAG, int(client_id), int(round_idx)])
+
+
+def signflip_stats(honest, shadow, is_var, rng: np.random.Generator):
+    """安慰剂统计量（D-148）。逐数组、逐通道：硬币正面 → 影子值（逐位 = traj）；反面 → 均值 2h − t，方差 h² / t。
+
+    honest / shadow：与统计量索引对齐的数组列表（h = 本来要上传的，t = traj 的影子值）；is_var：每个数组是不是 moving_variance。
+    每个元素都抽一次硬币（`rng.random(size) < 0.5` = 反面），抽数序列与数值无关。
+    方差的守卫：t ≤ 0、h ≤ 0 或结果非有限 → 不翻（取 t），计入 n_guard（实际不该出现，照实报告）。
+    返回 (stats, n_flip, n_guard, n_total)；不改入参，输出 dtype 同 h。
+    """
+    if not (len(honest) == len(shadow) == len(is_var)):
+        raise ValueError(f"signflip：真实 {len(honest)} / 影子 {len(shadow)} / 方差标记 {len(is_var)} 个数不同")
+    out, n_flip, n_guard, n_total = [], 0, 0, 0
+    for h, t, v in zip(honest, shadow, is_var):
+        h = np.asarray(h)
+        t = np.asarray(t)
+        if h.shape != t.shape:
+            raise ValueError(f"signflip：形状 {h.shape} ≠ {t.shape}")
+        flip = rng.random(h.size).reshape(h.shape) < 0.5
+        h64, t64 = h.astype(np.float64), t.astype(np.float64)
+        if v:
+            with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                rev = h64 * h64 / t64
+            bad = flip & ((t64 <= 0) | (h64 <= 0) | ~np.isfinite(rev))
+            flip = flip & ~bad
+            n_guard += int(bad.sum())
+        else:
+            rev = 2.0 * h64 - t64
+        res = np.where(flip, rev.astype(h.dtype), t.astype(h.dtype))
+        out.append(np.array(res, dtype=h.dtype, copy=True))
+        n_flip += int(flip.sum())
+        n_total += int(h.size)
+    return out, n_flip, n_guard, n_total
 
 
 def replace_stats(upload, stat_idx, stats) -> list:
@@ -69,7 +114,7 @@ def settings_row(config: dict) -> dict:
         return {"bn_forge": "off"}
     tr = config.get("training") or {}
     return {"bn_forge": mode,
-            "forge_epochs": int(tr.get("local_epochs", 1)) if mode in ("clean", "traj") else None}
+            "forge_epochs": int(tr.get("local_epochs", 1)) if mode in ("clean",) + SHADOW_MODES else None}
 
 
 def validate(config: dict) -> list:
@@ -89,7 +134,7 @@ def validate(config: dict) -> list:
     if method != "hier_fedrep":
         errs.append(f"backdoor.bn_forge 只对 hier_fedrep 实现（私有快照 / 统计量索引来自它），当前 {method!r}。")
     if get_switch(config, "data.batch_pipeline") != "per_epoch":
-        errs.append("backdoor.bn_forge = snap / clean / traj 要求 data.batch_pipeline = per_epoch（clean 档按同一管线取干净批）。")
+        errs.append("backdoor.bn_forge = snap / clean / traj / signflip 要求 data.batch_pipeline = per_epoch（clean 档按同一管线取干净批）。")
     if get_switch(config, "training.fedrep_bn_stats") != "private":
         # 两档都从私有快照起步；统计量共享时伪造值每轮直接进入受害者的模型，那是阶段 3（BNF-C，本轮不做）
         errs.append("backdoor.bn_forge 要求 training.fedrep_bn_stats = private（两档都从私有快照起步；"

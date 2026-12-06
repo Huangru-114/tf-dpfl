@@ -26,6 +26,27 @@
 只打分下伪造让 mix_res 区分度 0.996 → 0.59、部署阈值漏网 0–3% → 68–95%；只看权重的 kl_w 末 10 云轮仍 0.86（无诚实基线）。
 离线机制读数（`analysis/bnfc_mechanism.py` → `.json`）：伪造唯一的训练通道（首次接收）第 9–11 云轮关闭、第 ~25 云轮影响 < 0.3%，dV 前 20 云轮 ≈ 0、第 30 云轮后才出现且时有时无；
 灌入量、边缘 0 的 margin 两臂差不同号 → **分不清**「早期印记有方向」与「轨迹分叉碰巧同号（1/8）」。详见 FINDINGS F-145。
+**12-06 深夜之二：安慰剂臂 BNFS（D-148 / N-019 已生效，代码完成，等交）** —— 量「同样大小、方向随机的统计量扰动」让受害边缘差多少，用来判断 BNFC 的 +0.16–0.27 是伪造的方向起作用还是训练轨迹分叉。
+新档 `backdoor.bn_forge: signflip`：与 traj 同一份影子统计量，每个通道抛硬币，正面照 traj 改、反面反方向改同样大小（均值 2h − t、方差 h² / t）。BNFS = BNFC 只差这个开关 × s42–44。
+集群上（仓库根目录，先 `git pull` 本分支）：
+
+```bash
+PACK=3 RUN_GROUPS=BNFS bash experiments/defense/edge-native/submit.sh
+```
+
+约 4.4 GPU 小时（参照 BNFC 包墙钟 15961 s；显存应与 BNFC 相同约 17 GiB / run —— 没实测）。开跑十几分钟后 `grep -m3 -E "\[BNForge\]|Traceback" ../tfdpfl-logs/exp3v2_BNFS__main-t1-collocated-signflip__s42.*.log`：有 `mode=signflip`、`n_flip` 约为 `n_chan` 的一半、没有 Traceback。回传后：
+
+```bash
+D=experiments/defense/edge-native/results/P2
+python3 harness/bnf_verdict.py placebo \
+  --placebo $D/BNFS/BNFS__main-t1-collocated-signflip__s4{2,3,4}.metrics.json \
+  --honest $D/ERP/ERP__main-t1-collocated__s42.metrics.json $D/ERC/ERC__main-t1-collocated__s4{3,4}.metrics.json \
+  --forged $D/BNFC/BNFC__main-t1-collocated-traj__s4{2,3,4}.metrics.json \
+  --out experiments/defense/edge-native/analysis/bnfs_verdict.json
+```
+
+标签：`perturbation_effect`（三个种子 dV_p 都 ≥ 0.10）/ `forged_effect_supported`（都 |dV_p| < 0.10）/ `divergence_sufficient`（最大 |dV_p| ≥ 0.1632）/ `inconclusive`。结果写 FINDINGS 新条目。
+
 **集群上不要交 BNFCF**（用户 12-06：「分散格暂时不交」；登记表另挂 `bnfcf-design`，INDEX 里已没有它，不带 `RUN_GROUPS` 跑提交脚本也交不出去）。待用户定的下一步：① 安慰剂臂（同样扰动首次接收、不带干净统计量信号）或同一诚实配置换中性扰动的重复 → 判别分叉噪声；
 ② 腿 ② 加「分散 × 伪造 × 不设防」一臂（伪造本身就让 P 高 0.14–0.22，原读数分不开「躲过过滤」与「攻击变强」）。任何新臂先改 N-018（新 DECISIONS）再登记。
 

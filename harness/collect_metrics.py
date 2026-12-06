@@ -127,7 +127,7 @@ CCS_SETTINGS_KEYS = ("at", "cluster", "kl", "mmd", "steps", "step", "eps", "radi
 #      新表 poison_counts（[Poison]：每个恶意端累计「被投毒张数 / 经过钩子的张数」—— 恶意端真的投了毒的直接证据），
 #      没有这类行 → []。只加字段，不升版本。）
 #     （同 schema 16，BNF / D-144：run.bn_forge / forge_epochs —— [设定16]，伪造上传的 BN 统计量（"off" = 没伪造，
-#      老日志 → None）；bn_forge_events（[BNForge]：恶意端每次上传一行，伪造前后统计量的 L2 差）；checksums_w[]（[ChecksumW]：去掉 BN moving 统计量的全局权重哈希；老日志 → []）；
+#      老日志 → None）；bn_forge_events（[BNForge]：恶意端每次上传一行，伪造前后统计量的 L2 差；signflip 安慰剂另有 d_traj / n_flip / n_guard / n_chan，D-148）；checksums_w[]（[ChecksumW]：去掉 BN moving 统计量的全局权重哈希；老日志 → []）；
 #      edge_ref_scores 末尾加 kl_w 列（只看权重的分数；老文件的 columns 里没有它）。只加字段，不升版本。）
 SCHEMA_VERSION = 16
 RE_DEFENSE_LAYER = re.compile(r"\[Defense\] enabled: \S+ @ (\w+)")
@@ -832,7 +832,8 @@ def _s6_timing(lines) -> dict:
             "ck_eval_total_s": _tot_ck(lines), "edge_ref_total_s": _tot_edge_ref(lines)}
 
 
-BN_FORGE_COLUMNS = ("round", "client", "mode", "n_batches", "d_stats", "t")
+# d_traj / n_flip / n_guard / n_chan 只有 signflip（安慰剂，D-148）打；其余档位与老日志 → None。
+BN_FORGE_COLUMNS = ("round", "client", "mode", "n_batches", "d_stats", "t", "d_traj", "n_flip", "n_guard", "n_chan")
 
 
 def _collect_bn_forge(lines) -> dict:

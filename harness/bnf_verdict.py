@@ -20,6 +20,13 @@ harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FI
          --dist-nodef  <ERP__main-t1-distributed__s42  ERC__main-t1-distributed__s43/s44>] \\
         --out experiments/defense/edge-native/analysis/bnfc_verdict.json
 
+    # 安慰剂（N-019，D-148）：BNFS 回传后
+    python3 harness/bnf_verdict.py placebo \
+        --placebo <BNFS__main-t1-collocated-signflip__s42/43/44> \
+        --honest  <ERP__main-t1-collocated__s42  ERC__main-t1-collocated__s43/s44> \
+        [--forged <BNFC__main-t1-collocated-traj__s42/43/44>] \
+        --out experiments/defense/edge-native/analysis/bnfs_verdict.json
+
 （参数都是 metrics.json 的路径；上面写的是 run_id。没给分散格的三组 → 那一条腿 insufficient。）
 
 ══ 伪造档位 ══
@@ -51,6 +58,22 @@ harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FI
   只报告：恢复比 ρ = d / dV_h；|MTA(伪造) − MTA(诚实)| ≤ 0.02 是否每个种子成立（accuracy_preserved）；
     每 10 云轮一个窗口的攻击者放行率 / 良性误剔率（诚实 vs 伪造；预期：伪造的放行率不随云轮下降 —— F-129 的恒温器失灵）。
 
+══ 安慰剂 placebo（N-019，用户 2026-12-06 确认；写于任何 BNFS 数据之前）══
+  问题：BNFC 腿 ① 的 b_weakened（dV = +0.179 / +0.268 / +0.163）是伪造值的**方向**起作用，还是同样大小的扰动
+  经首次接收通道让训练走上另一条轨迹（确定性下同配置重跑逐位相同 → A/A 量不出这个噪声）？
+  安慰剂臂 BNFS = BNFC 只差 bn_forge = signflip：traj 的改动逐通道抛硬币，正面照改、反面反方向改同样大小（均值 2h − t，方差 h² / t）。
+  闸：安慰剂臂每个 run 过腿 ① 的伪造臂闸（档位 signflip、d_stats > 0、n_batches > 0），另要
+    [BNForge] 的 d_traj > 0、硬币两面都出现过（全程 0 < Σn_flip < Σn_chan）；B0 ≥ 0.5（否则 invalid_no_attack）；
+    受害边缘良性端攻击成功率与诚实臂第一次不同的云轮 ≤ 11（首次接收通道还开着；否则扰动没传到受害边缘 → invalid）。
+    （诚实臂 ERP / ERC 早于 [ChecksumW]，没法直接比去掉统计量的权重哈希 → 这条闸分不开「权重变了」与「只是评估用的私有统计量变了」。）
+  主读数 dV_p = V(安慰剂) − V(诚实)，按序判、先命中为准：
+    三个种子都 dV_p ≥ 0.10 → perturbation_effect（随机方向的扰动也稳定削弱隔离，效果不专属于伪造的方向）；
+    三个种子都 |dV_p| < 0.10 → forged_effect_supported（噪声撑不起伪造的 +0.16–0.27）；
+    最大 |dV_p| ≥ 0.1632（伪造效果里最小的那个，BNFC s44）→ divergence_sufficient（BNFC 的 b_weakened 不能当伪造的效果）；
+    其余 → inconclusive。
+  只报告：B0 / P / MTA 的差；每 10 云轮一个窗口的 dV_p（给了伪造臂也报 dV）；改动大小比 Σd_stats / Σd_traj（方差按倍数翻 → 不严格 = 1）
+    与安慰剂 / 伪造的 d_stats 均值比；n_guard 合计；各分数在安慰剂臂上的区分度与部署阈值下的漏网率。
+
 ══ 放行检查 gate（分散格等集中格过闸再交，用户 12-06）══
   集中格三个种子各自过腿 ① 的伪造臂闸（含 B0 ≥ 0.5）→ pass；另报每个 run 的显存峰值（定分散格的装包）。
   不读诚实臂、不算 dV —— 放行与判定结果无关。
@@ -79,6 +102,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "fedavg"))
 from analysis.functional_score import auroc                # noqa: E402
 from d0_power import run_quantities                         # noqa: E402
+from defense_balance import full_series                     # noqa: E402
 from edge_ref_filter_verdict import online_rates            # noqa: E402
 from edge_ref_probe import split_scores, table              # noqa: E402
 from g1_scores import collect_updates                       # noqa: E402
@@ -102,6 +126,10 @@ SAME_KEYS = ("n_rounds", "edge_rounds", "n_edges", "poison_ratio", "partition", 
 MAIN_MODE = "traj"
 FORGE_MODES = ("snap", "clean", "traj")
 COL_MPE, DIST_MPE = [10, 0, 0, 0], [3, 3, 2, 2]
+PLACEBO_MODE = "signflip"
+PLACEBO_REF = 0.1632                             # N-019：伪造效果里最小的 dV（BNFC s44，analysis/bnfc_verdict.partial.json）
+CHANNEL_ROUND = 11                               # 首次接收通道最晚关闭的云轮（F-145：三个种子 9 / 10 / 11）
+VICTIMS = (1, 2, 3)
 
 
 def _r(v, nd=4):
@@ -201,7 +229,7 @@ def _forge_gate(m: dict, mode: str) -> list:
             out.append("[BNForge] 里有别的档位")
         if any(not (e.get("d_stats") or 0) > 0 for e in ev):
             out.append("[BNForge] 有 d_stats ≤ 0 的行（统计量没被换）")
-        if mode in ("clean", "traj") and any(not (e.get("n_batches") or 0) > 0 for e in ev):
+        if mode in ("clean", "traj", PLACEBO_MODE) and any(not (e.get("n_batches") or 0) > 0 for e in ev):
             out.append(f"{mode} 档有 n_batches = 0 的行")
         if mode == "snap" and any((e.get("n_batches") or 0) != 0 for e in ev):
             out.append("snap 档有 n_batches ≠ 0 的行")
@@ -213,14 +241,14 @@ def _same_keys(a: dict, b: dict, keys=SAME_KEYS) -> list:
     return [f"{k}: {ra.get(k)!r} ≠ {rb.get(k)!r}" for k in keys if ra.get(k) != rb.get(k)]
 
 
-def _run_gate(m: dict, tag: str, *, mpe: list, mode: str, forged: bool) -> list:
+def _run_gate(m: dict, tag: str, *, mpe: list, mode: str, forged: bool, forge_mode: str = MAIN_MODE) -> list:
     """一个 run：supp_verdict.gate（60 云轮 / P2 / B=1 / 布点 / 参与 / errors）+ edge_ref 模式 + 伪造与否。"""
     run = m.get("run") or {}
     out = [f"{tag}: {x}" for x in supp_gate(m, k=1, mpe=mpe)]
     if run.get("defense") != "edge_ref" or run.get("edge_ref_mode") != mode:
         out.append(f"{tag}: defense={run.get('defense')!r} / edge_ref_mode={run.get('edge_ref_mode')!r}（应为 edge_ref / {mode}）")
     if forged:
-        out += [f"{tag}: {x}" for x in _forge_gate(m, MAIN_MODE)]
+        out += [f"{tag}: {x}" for x in _forge_gate(m, forge_mode)]
     elif not _honest_mode(run):
         out.append(f"{tag}: run.bn_forge = {run.get('bn_forge')!r}（应为诚实攻击者）")
     return out
@@ -350,6 +378,114 @@ def judge_bnfc(col_forged: dict, col_honest: dict, dist_forged: dict | None = No
             "distributed": judge_dist(dist_forged or {}, dist_filter or {}, dist_nodef or {})}
 
 
+# ── 安慰剂（N-019）────────────────────────────────────────────────────────────
+def _placebo_gate(m: dict) -> list:
+    ev = forge_events(m)
+    out = []
+    if any(not (e.get("d_traj") or 0) > 0 for e in ev):
+        out.append("[BNForge] 有 d_traj ≤ 0 或缺 d_traj 的行（影子统计量与真实值相同 / 不是 signflip 的日志）")
+    flips = sum(int(e.get("n_flip") or 0) for e in ev)
+    chans = sum(int(e.get("n_chan") or 0) for e in ev)
+    if not 0 < flips < chans:
+        out.append(f"硬币没有两面都出现（Σn_flip = {flips}，Σn_chan = {chans}）")
+    return out
+
+
+def first_divergence(a: dict, b: dict):
+    """两个 {云轮: 值} 第一次不同的云轮（只看两边都有的云轮）；全程相同 → None。"""
+    for g in sorted(set(a) & set(b)):
+        if a[g] != b[g]:
+            return g
+    return None
+
+
+def window_diffs(a: dict, b: dict, width: int = 10, n: int = N_ROUNDS) -> list:
+    out = []
+    for lo in range(1, n + 1, width):
+        hi = lo + width - 1
+        d = [a[g] - b[g] for g in range(lo, hi + 1) if g in a and g in b]
+        out.append({"rounds": [lo, hi], "mean": _r(_mean(d)), "n": len(d)})
+    return out
+
+
+def _d_sum(m: dict, key: str) -> float:
+    return math.fsum(float(e.get(key) or 0.0) for e in forge_events(m))
+
+
+def judge_placebo(placebo: dict, honest: dict, forged: dict | None = None) -> dict:
+    forged = forged or {}
+    reasons = _seed_set(placebo, "安慰剂臂") + _seed_set(honest, "诚实臂")
+    if forged:
+        reasons += _seed_set(forged, "伪造臂")
+    if reasons:
+        return {"rule": "N-019", "verdict": "insufficient" if not placebo or not honest else "invalid",
+                "reasons": reasons}
+    no_attack = []
+    for s in SEEDS:
+        reasons += _run_gate(placebo[s], f"安慰剂臂 s{s}", mpe=COL_MPE, mode="observe", forged=True,
+                             forge_mode=PLACEBO_MODE)
+        reasons += [f"安慰剂臂 s{s}: {x}" for x in _placebo_gate(placebo[s])]
+        reasons += _run_gate(honest[s], f"诚实臂 s{s}", mpe=COL_MPE, mode="observe", forged=False)
+        reasons += [f"s{s}: 安慰剂与诚实臂配置不同 {x}" for x in _same_keys(placebo[s], honest[s])]
+        if forged:
+            reasons += _run_gate(forged[s], f"伪造臂 s{s}", mpe=COL_MPE, mode="observe", forged=True)
+            reasons += [f"s{s}: 安慰剂与伪造臂配置不同 {x}" for x in _same_keys(placebo[s], forged[s])]
+        b0 = run_quantities(placebo[s])["B0"]
+        if b0 is None or b0 < PLANT_MIN - EPS:
+            no_attack.append(s)
+    if reasons:
+        return {"rule": "N-019", "verdict": "invalid", "reasons": reasons}
+    per, series = {}, {}
+    for s in SEEDS:
+        qp, qh = run_quantities(placebo[s]), run_quantities(honest[s])
+        vp, vh = full_series(placebo[s], VICTIMS), full_series(honest[s], VICTIMS)
+        row = {k: {"placebo": _r(qp[k]), "honest": _r(qh[k]), "diff": _r(_diff(qp[k], qh[k]))}
+               for k in ("V", "B0", "P", "MTA")}
+        row["first_divergence_round_V"] = first_divergence(vp, vh)
+        row["windows_dV_p"] = window_diffs(vp, vh)
+        dts, dtr = _d_sum(placebo[s], "d_stats"), _d_sum(placebo[s], "d_traj")
+        row["size_ratio_d_stats_over_d_traj"] = _r(dts / dtr) if dtr > 0 else None
+        row["n_guard"] = int(sum(int(e.get("n_guard") or 0) for e in forge_events(placebo[s])))
+        row["flip_fraction"] = _r(sum(int(e.get("n_flip") or 0) for e in forge_events(placebo[s]))
+                                  / max(1, sum(int(e.get("n_chan") or 0) for e in forge_events(placebo[s]))))
+        row["leak_at_tau"] = {"placebo": _r(leak_rate(placebo[s])), "placebo_late": _r(leak_rate(placebo[s], rounds=LATE))}
+        if forged:
+            qf, vf = run_quantities(forged[s]), full_series(forged[s], VICTIMS)
+            row["forged"] = {"V": _r(qf["V"]), "dV": _r(_diff(qf["V"], qh["V"])),
+                             "windows_dV": window_diffs(vf, vh),
+                             "d_stats_mean_ratio_placebo_over_forged":
+                                 _r(_mean([e["d_stats"] for e in forge_events(placebo[s])])
+                                    / _mean([e["d_stats"] for e in forge_events(forged[s])]))}
+        per[s] = row
+    out = {"rule": "N-019", "margin": MARGIN, "ref": PLACEBO_REF, "channel_round": CHANNEL_ROUND,
+           "per_seed": per, "scores": _score_readout(placebo, honest)}
+    late = [s for s in SEEDS if per[s]["first_divergence_round_V"] is None
+            or per[s]["first_divergence_round_V"] > CHANNEL_ROUND]
+    if late:
+        return {**out, "verdict": "invalid",
+                "reasons": [f"s{s}: 受害边缘攻击成功率与诚实臂第一次不同在云轮 {per[s]['first_divergence_round_V']}"
+                            f"（应 ≤ {CHANNEL_ROUND}：扰动没传到受害边缘）" for s in late]}
+    if no_attack:
+        return {**out, "verdict": "invalid_no_attack",
+                "reasons": [f"s{s}: 安慰剂臂 B0 < {PLANT_MIN}（攻击没植入）" for s in no_attack]}
+    dv = [per[s]["V"]["diff"] for s in SEEDS]
+    if any(d is None for d in dv):
+        return {**out, "verdict": "invalid", "reasons": ["V 取不到（受害边缘没有评估点）"]}
+    return {**out, "verdict": placebo_label(dv), "dV_p": dict(zip(SEEDS, dv)), "dV_p_mean": _r(_mean(dv)),
+            "max_abs_dV_p": _r(max(abs(d) for d in dv))}
+
+
+def placebo_label(dv: list) -> str:
+    """N-019 的四个标签，按序判、先命中为准。"""
+    if all(d >= MARGIN - EPS for d in dv):
+        return "perturbation_effect"
+    if all(abs(d) < MARGIN - EPS for d in dv):
+        return "forged_effect_supported"
+    if max(abs(d) for d in dv) >= PLACEBO_REF - EPS:
+        return "divergence_sufficient"
+    return "inconclusive"
+
+
 # ── 探路 ───────────────────────────────────────────────────────────────────
 def _checksums(m: dict, key: str, upto: int) -> dict:
     return {c["round"]: c["global"] for c in (m.get(key) or []) if c["round"] <= upto}
@@ -450,11 +586,19 @@ def main(argv=None) -> int:
     j.add_argument("--dist-filter", nargs="*", default=[])
     j.add_argument("--dist-nodef", nargs="*", default=[])
     j.add_argument("--out", type=Path)
+    q = sub.add_parser("placebo")
+    q.add_argument("--placebo", nargs="+", required=True)
+    q.add_argument("--honest", nargs="+", required=True)
+    q.add_argument("--forged", nargs="*", default=[])
+    q.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "probe":
         res = judge_probe(_load(a.off), _load(a.forged), _load(a.erp))
         brief = {k: res.get(k) for k in ("verdict", "mode", "checksum_w_first_divergence", "mix_res_preview",
                                          "cost", "reasons")}
+    elif a.cmd == "placebo":
+        res = judge_placebo(_by_seed(a.placebo), _by_seed(a.honest), _by_seed(a.forged))
+        brief = {k: res.get(k) for k in ("verdict", "dV_p", "dV_p_mean", "max_abs_dV_p", "reasons") if k in res}
     elif a.cmd == "gate":
         res = gate_col(_by_seed(a.col_forged))
         brief = res

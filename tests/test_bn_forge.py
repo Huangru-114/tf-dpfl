@@ -69,6 +69,88 @@ def test_ema_matches_the_hand_computed_recursion():
     assert np.array_equal(BF.ema([2.0, 4.0], [], 0.9), [2.0, 4.0])
 
 
+# ── signflip（安慰剂，D-148）─────────────────────────────────────────────────
+def _sf_inputs():
+    h = [np.array([0.0, 1.0, -2.0, 0.5], np.float32), np.array([1.0, 2.0, 0.5, 4.0], np.float32)]
+    t = [np.array([0.3, 0.7, -1.0, 0.5], np.float32), np.array([2.0, 1.0, 0.5, 8.0], np.float32)]
+    return h, t, [False, True]
+
+
+class _Coins:
+    """rng 替身：random(n) 依次吐预设的值（< 0.5 = 反面）。"""
+    def __init__(self, *vals):
+        self.vals = [np.asarray(v, np.float64) for v in vals]
+
+    def random(self, n):
+        v = self.vals.pop(0)
+        assert v.size == n
+        return v
+
+
+def test_signflip_hand_values():
+    h, t, isv = _sf_inputs()
+    coins = _Coins([0.9, 0.1, 0.1, 0.7], [0.2, 0.2, 0.6, 0.3])
+    out, n_flip, n_guard, n_tot = BF.signflip_stats(h, t, isv, coins)
+    # 均值：反面 = 2h − t；正面 = t
+    np.testing.assert_array_equal(out[0], np.array([0.3, 2 * 1.0 - 0.7, 2 * -2.0 - -1.0, 0.5], np.float32))
+    # 方差：反面 = h² / t
+    np.testing.assert_array_equal(out[1], np.array([1.0 / 2.0, 4.0 / 1.0, 0.5, 16.0 / 8.0], np.float32))
+    assert (n_flip, n_guard, n_tot) == (5, 0, 8)                  # 2 + 3 个反面
+    assert all(o.dtype == np.float32 for o in out)
+
+
+def test_signflip_all_heads_is_exactly_traj_and_inputs_are_untouched():
+    h, t, isv = _sf_inputs()
+    h0, t0 = [a.copy() for a in h], [a.copy() for a in t]
+    out, n_flip, _, _ = BF.signflip_stats(h, t, isv, _Coins([0.9] * 4, [0.5] * 4))   # 0.5 不算反面
+    assert n_flip == 0
+    for o, a in zip(out, t):
+        np.testing.assert_array_equal(o, a)                     # 逐位 = traj
+        assert o is not a
+    for a, b in zip(h + t, h0 + t0):
+        np.testing.assert_array_equal(a, b)
+
+
+def test_signflip_mean_change_has_the_same_size_as_traj():
+    """均值通道：|改后 − 真实| = |影子 − 真实|（大小与 traj 相同，只翻方向）。"""
+    rng = np.random.default_rng(0)
+    h = [rng.normal(size=1000).astype(np.float32)]
+    t = [(h[0] + rng.normal(scale=0.1, size=1000)).astype(np.float32)]
+    out, n_flip, _, n_tot = BF.signflip_stats(h, t, [False], BF.placebo_rng(42, 7, 3))
+    np.testing.assert_allclose(np.abs(out[0].astype(np.float64) - h[0]), np.abs(t[0].astype(np.float64) - h[0]),
+                               rtol=0, atol=2e-7)
+    assert 400 < n_flip < 600 and n_tot == 1000                 # 硬币是公平的（1000 次里约一半反面）
+
+
+def test_signflip_variance_guard():
+    h = [np.array([1.0, 0.0, 2.0], np.float32)]
+    t = [np.array([0.0, 1.0, 1e-30], np.float32)]               # t = 0、h = 0、h²/t 溢出 float32 也照算（float64 有限）
+    out, n_flip, n_guard, _ = BF.signflip_stats(h, t, [True], _Coins([0.1, 0.1, 0.1]))
+    assert n_guard == 2 and n_flip == 1                         # 前两个不翻（取 t），第三个翻
+    np.testing.assert_array_equal(out[0][:2], t[0][:2])
+    assert out[0][2] == np.float32(4.0 / np.float64(np.float32(1e-30)))
+
+
+def test_signflip_rejects_mismatches():
+    h, t, isv = _sf_inputs()
+    with pytest.raises(ValueError):
+        BF.signflip_stats(h, t[:1], isv, BF.placebo_rng(1, 2, 3))
+    with pytest.raises(ValueError):
+        BF.signflip_stats([h[0]], [t[1][:3]], [False], BF.placebo_rng(1, 2, 3))
+
+
+def test_placebo_rng_is_its_own_stream():
+    np.random.seed(0)
+    a = BF.placebo_rng(42, 7, 3).random(5)
+    np.random.seed(1)
+    np.random.random(10)
+    assert np.array_equal(a, BF.placebo_rng(42, 7, 3).random(5))
+    assert not np.array_equal(a, BF.placebo_rng(42, 7, 4).random(5))
+    assert not np.array_equal(a, BF.forge_rng(42, 7, 3).random(5))     # 与 clean 档的随机数不同
+    assert BF.PLACEBO_RNG_TAG != BF.FORGE_RNG_TAG
+    assert BF.SHADOW_MODES == ("traj", "signflip")
+
+
 def test_forge_rng_depends_only_on_the_triplet_and_not_on_global_state():
     a = BF.forge_rng(42, 5, 3).random(4)
     np.random.seed(0)
@@ -84,13 +166,14 @@ def test_switch_is_registered_off_by_default():
     sw = [s for s in alignment.EXTRA_SWITCHES if s.key == "backdoor.bn_forge"]
     assert len(sw) == 1
     assert alignment.get_switch({}, "backdoor.bn_forge") == "off"
-    assert BF.MODES == ("off", "snap", "clean", "traj")
+    assert BF.MODES == ("off", "snap", "clean", "traj", "signflip")
 
 
 def test_validate_accepts_the_bnf_configuration_and_off_is_always_fine():
     assert BF.validate(_cfg()) == []
     assert BF.validate(_cfg(**{"backdoor.bn_forge": "snap"})) == []
     assert BF.validate(_cfg(**{"backdoor.bn_forge": "traj"})) == []
+    assert BF.validate(_cfg(**{"backdoor.bn_forge": "signflip"})) == []
     assert BF.validate({}) == []
     assert BF.validate(_cfg(**{"backdoor.bn_forge": "off", "training.drift_correction": "fedavg"})) == []
 
@@ -112,6 +195,7 @@ def test_settings_row():
     assert BF.settings_row(_cfg()) == {"bn_forge": "clean", "forge_epochs": 5}
     assert BF.settings_row(_cfg(**{"backdoor.bn_forge": "snap"})) == {"bn_forge": "snap", "forge_epochs": None}
     assert BF.settings_row(_cfg(**{"backdoor.bn_forge": "traj"})) == {"bn_forge": "traj", "forge_epochs": 5}
+    assert BF.settings_row(_cfg(**{"backdoor.bn_forge": "signflip"})) == {"bn_forge": "signflip", "forge_epochs": 5}
 
 
 # ── kl_w 手算值 ──────────────────────────────────────────────────────────────
@@ -149,8 +233,17 @@ def test_collect_parses_the_new_lines():
     assert m["checksums_w"] == [{"round": 1, "global": "bbbb"}, {"round": 2, "global": "dddd"}]
     assert [c["global"] for c in m["checksums"]] == ["aaaa", "cccc"]              # [ChecksumW] 不混进 [Checksum]
     ev = m["bn_forge_events"]
-    assert ev["columns"] == ["round", "client", "mode", "n_batches", "d_stats", "t"]
-    assert ev["rows"] == [[1, 7, "clean", 60, 0.123456, 1.5], [2, 8, "clean", 60, 0.2, 1.4]]
+    assert ev["columns"] == ["round", "client", "mode", "n_batches", "d_stats", "t", "d_traj", "n_flip", "n_guard", "n_chan"]
+    assert ev["rows"] == [[1, 7, "clean", 60, 0.123456, 1.5, None, None, None, None],
+                          [2, 8, "clean", 60, 0.2, 1.4, None, None, None, None]]
+
+
+def test_collect_parses_the_signflip_columns():
+    m = CM.collect("[设定16] bn_forge=signflip | forge_epochs=5\n"
+                   "[BNForge] Round 3 | client=7 | mode=signflip | n_batches=60 | d_stats=0.5 | t=1.5 | "
+                   "d_traj=0.4 | n_flip=1200 | n_guard=0 | n_chan=2400\n")
+    assert m["run"]["bn_forge"] == "signflip" and m["run"]["forge_epochs"] == 5
+    assert m["bn_forge_events"]["rows"] == [[3, 7, "signflip", 60, 0.5, 1.5, 0.4, 1200, 0, 2400]]
 
 
 def test_old_logs_parse_to_none_and_empty():
@@ -197,7 +290,8 @@ def test_bnf_run_ids(reg):
     ids = sorted(r["run_id"] for r in reg.runs() if r["group"].startswith("BNF"))
     assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42", "BNFP__traj__s42"]
                          + [f"BNFC__main-t1-collocated-traj__s{s}" for s in (42, 43, 44)]
-                         + [f"BNFCF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)])
+                         + [f"BNFCF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)]
+                         + [f"BNFS__main-t1-collocated-signflip__s{s}" for s in (42, 43, 44)])
     assert not any(r["group"] in ("BNFO", "BNFF") for r in reg.runs())      # 旧方案作废（D-146）
 
 
@@ -226,6 +320,26 @@ def test_bnfc_differs_from_its_no_defense_control_only_in_mode_and_geometry(reg,
     assert _diff(a, b) == {"backdoor.bn_forge", "evaluation.update_geometry"} | META
     assert a["backdoor"]["bn_forge"] == "traj" and a["evaluation"]["update_geometry"] is True
     assert a["defense"]["edge_ref"]["mode"] == "observe" and a["federation"]["n_rounds"] == 60
+
+
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_bnfs_differs_from_bnfc_only_in_mode(reg, seed):
+    """安慰剂（D-148）与伪造臂只差档位；与诚实对照只差档位 + 只记录的几何。"""
+    by = {r["run_id"]: r for r in reg.runs()}
+    p = reg.declared_config(by[f"BNFS__main-t1-collocated-signflip__s{seed}"])
+    f = reg.declared_config(by[f"BNFC__main-t1-collocated-traj__s{seed}"])
+    h = reg.declared_config(_control(by, {42: "ERP", 43: "ERC", 44: "ERC"}, "main-t1-collocated", seed))
+    assert _diff(p, f) == {"backdoor.bn_forge"} | META
+    assert _diff(p, h) == {"backdoor.bn_forge", "evaluation.update_geometry"} | META
+    assert p["backdoor"]["bn_forge"] == "signflip"
+
+
+def test_bnfs_is_released_and_materialized(reg):
+    assert set(reg.unmet_requires("BNFS")) <= {"audit"}
+    assert {"bnfs-prereg", "bnfs-code"} <= set(reg.groups["BNFS"]["requires"])
+    idx = (ROOT / "experiments/defense/edge-native/configs/INDEX.tsv").read_text()
+    for s in (42, 43, 44):
+        assert f"BNFS__main-t1-collocated-signflip__s{s}" in idx
 
 
 @pytest.mark.parametrize("seed", [42, 43, 44])

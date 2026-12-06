@@ -375,3 +375,137 @@ def test_real_bnfp_probe_traj():
     assert pf["A_4rounds"] == 0.7956 and pf["frac_attacker_below_benign_min"] == 0.0
     assert r["cost"]["ratio"] == 1.009
     assert B.leak_rate(traj) == pytest.approx(16 / 20) and B.leak_rate(off) == 0.0
+
+
+# ── 安慰剂（N-019，D-148）────────────────────────────────────────────────────
+#   V 的逐云轮序列由 m["_vser"] 给（monkeypatch B.full_series）；终值仍由 _q 给。
+def _ev_placebo(d_stats=0.30, d_traj=0.30, flips=(5, 10)):
+    return [[1, MAL[0], "signflip", 60, d_stats, 1.0, d_traj, flips[0], 0, flips[1]]]
+
+
+def _placebo(vp=(0.32, 0.32, 0.32), vh=(0.30, 0.30, 0.30), b0p=(0.95,) * 3, diverge=3, forged_v=None):
+    def ser(v_end, base, split):
+        """云轮 < split：base；split … 50：base + 0.01（分叉了）；51–60：v_end（末 10 点 = 终值）。"""
+        return {g: (base if g < split else base + 0.01 if g <= 50 else v_end) for g in range(1, 61)}
+
+    def mk(v, b0, s, forge, split, events=None):
+        m = _m("t1", "collocated", q={"B0": b0, "V": v, "P": 0.4, "MTA": 0.85}, seed=s, forge=forge, events=events)
+        m["_vser"] = ser(v, 0.30, split)
+        return m
+    placebo = {s: mk(vp[i], b0p[i], s, "signflip", diverge, events=_ev_placebo()) for i, s in enumerate(B.SEEDS)}
+    for m in placebo.values():
+        m["bn_forge_events"]["columns"] = ["round", "client", "mode", "n_batches", "d_stats", "t",
+                                           "d_traj", "n_flip", "n_guard", "n_chan"]
+    honest = {s: mk(vh[i], 0.98, s, None, 10 ** 6) for i, s in enumerate(B.SEEDS)}
+    for m in honest.values():
+        m["_vser"] = {g: 0.30 for g in range(1, 61)}
+        m["_vser"].update({g: vh[0] for g in range(51, 61)})
+    forged = None
+    if forged_v is not None:
+        forged = {s: mk(forged_v[i], 0.95, s, "traj", 2) for i, s in enumerate(B.SEEDS)}
+    return placebo, honest, forged
+
+
+@pytest.fixture
+def _fake_series(monkeypatch):
+    monkeypatch.setattr(B, "full_series", lambda m, edges, col="client_benign": m["_vser"])
+
+
+def test_placebo_labels_and_reverse_anchors(_fake_series):
+    J = lambda vp: B.judge_placebo(*_placebo(vp=vp)[:2])["verdict"]
+    assert J((0.32, 0.25, 0.39)) == "forged_effect_supported"         # |dV_p| ≤ 0.09
+    assert J((0.3999, 0.2001, 0.30)) == "forged_effect_supported"     # 0.0999 / −0.0999
+    assert J((0.40, 0.40, 0.40)) == "perturbation_effect"             # 恰 0.10
+    assert J((0.40, 0.40, 0.3999)) == "inconclusive"                  # 一个种子 0.0999，最大 |dV_p| 0.10 < 0.1632
+    assert J((0.4632, 0.30, 0.30)) == "divergence_sufficient"         # 恰 0.1632
+    assert J((0.4631, 0.30, 0.30)) == "inconclusive"
+    assert J((0.1368, 0.30, 0.30)) == "divergence_sufficient"         # −0.1632：方向不论
+    assert J((0.50, 0.50, 0.50)) == "perturbation_effect"             # 全 ≥ 0.10 先命中（尽管也 ≥ 0.1632）
+    assert B.placebo_label([0.0, 0.0, 0.0]) == "forged_effect_supported"
+
+
+def test_placebo_hand_values_and_report_only_fields(_fake_series):
+    p, h, f = _placebo(vp=(0.35, 0.30, 0.2001), forged_v=(0.50, 0.55, 0.45))
+    r = B.judge_placebo(p, h, f)
+    assert r["verdict"] == "forged_effect_supported", r.get("reasons")
+    assert r["dV_p"] == {42: pytest.approx(0.05), 43: pytest.approx(0.0), 44: pytest.approx(-0.0999)}
+    s42 = r["per_seed"][42]
+    assert s42["first_divergence_round_V"] == 3
+    assert s42["size_ratio_d_stats_over_d_traj"] == 1.0 and s42["flip_fraction"] == 0.5 and s42["n_guard"] == 0
+    assert s42["windows_dV_p"][0] == {"rounds": [1, 10], "mean": pytest.approx(0.008), "n": 10}   # 云轮 3–10 各 +0.01
+    assert s42["windows_dV_p"][-1]["mean"] == pytest.approx(0.05)
+    assert s42["forged"]["dV"] == pytest.approx(0.20)
+    assert s42["forged"]["d_stats_mean_ratio_placebo_over_forged"] == 1.0
+    assert r["ref"] == B.PLACEBO_REF == 0.1632 and r["channel_round"] == 11
+
+
+def test_placebo_without_forged_arm_is_fine(_fake_series):
+    r = B.judge_placebo(*_placebo()[:2])
+    assert r["verdict"] == "forged_effect_supported" and "forged" not in r["per_seed"][42]
+
+
+def test_placebo_divergence_gate(_fake_series):
+    assert B.judge_placebo(*_placebo(diverge=11)[:2])["verdict"] == "forged_effect_supported"   # 恰 11 → 有效
+    r = B.judge_placebo(*_placebo(diverge=12)[:2])
+    assert r["verdict"] == "invalid" and "云轮 12" in r["reasons"][0]
+    p, h, _ = _placebo()
+    for m in p.values():                                # 全程与诚实臂相同 → 扰动没进去
+        m["_vser"] = dict(h[42]["_vser"])
+    r = B.judge_placebo(p, h)
+    assert r["verdict"] == "invalid" and "None" in r["reasons"][0]
+
+
+def test_placebo_attack_not_planted(_fake_series):
+    r = B.judge_placebo(*_placebo(b0p=(0.95, 0.49, 0.95))[:2])
+    assert r["verdict"] == "invalid_no_attack" and "s43" in r["reasons"][0] and "dV_p" not in r
+
+
+@pytest.mark.parametrize("break_it, word", [
+    (lambda p, h: p.pop(44), "种子"),
+    (lambda p, h: p[42]["run"].update(bn_forge="traj"), "应为 'signflip'"),
+    (lambda p, h: p[42]["bn_forge_events"].update(rows=[]), "没有 [BNForge]"),
+    (lambda p, h: p[43]["bn_forge_events"].update(rows=_ev_placebo(d_traj=0.0)), "d_traj"),
+    (lambda p, h: p[43]["bn_forge_events"].update(rows=_ev_placebo(flips=(0, 10))), "两面"),
+    (lambda p, h: p[43]["bn_forge_events"].update(rows=_ev_placebo(flips=(10, 10))), "两面"),
+    (lambda p, h: p[44]["bn_forge_events"].update(rows=[r[:6] for r in _ev_placebo()],
+                                                    columns=["round", "client", "mode", "n_batches", "d_stats", "t"]),
+     "d_traj"),                                         # traj 时代的日志冒充安慰剂
+    (lambda p, h: h[43]["run"].update(bn_forge="signflip"), "诚实攻击者"),
+    (lambda p, h: p[42]["run"].update(edge_shared_blocks=0), "edge_shared_blocks"),
+    (lambda p, h: p[44].update(client_failures=[{"client_id": 100}]), "client_failures"),
+])
+def test_placebo_gates(_fake_series, break_it, word):
+    p, h, _ = _placebo()
+    break_it(p, h)
+    r = B.judge_placebo(p, h)
+    assert r["verdict"] == "invalid" and any(word in x for x in r["reasons"]), r["reasons"]
+
+
+def test_placebo_forged_arm_is_gated_too(_fake_series):
+    p, h, f = _placebo(forged_v=(0.5, 0.5, 0.5))
+    f[43]["run"]["bn_forge"] = "clean"
+    r = B.judge_placebo(p, h, f)
+    assert r["verdict"] == "invalid" and any("伪造臂 s43" in x for x in r["reasons"])
+
+
+def test_placebo_ref_is_the_smallest_forged_dv():
+    """PLACEBO_REF 是预注册常量：= BNFC 腿 ① 三个 dV 里最小的那个（四位小数）。"""
+    d = json.loads((ROOT / "experiments/defense/edge-native/analysis/bnfc_verdict.partial.json").read_text())
+    dv = [d["collocated"]["per_seed"][s]["V"]["diff"] for s in ("42", "43", "44")]
+    assert round(min(dv), 4) == B.PLACEBO_REF
+
+
+def test_real_honest_and_forged_runs_pass_the_placebo_gates_except_mode():
+    """真实数据：拿 BNFC 冒充安慰剂臂 → 只因档位 / 缺 d_traj 被拦（诚实臂与伪造臂本身过闸）。"""
+    pl = {s: json.loads((DATA / f"BNFC/BNFC__main-t1-collocated-traj__s{s}.metrics.json").read_text()) for s in B.SEEDS}
+    hn = {42: json.loads((DATA / "ERP/ERP__main-t1-collocated__s42.metrics.json").read_text()),
+          43: json.loads((DATA / "ERC/ERC__main-t1-collocated__s43.metrics.json").read_text()),
+          44: json.loads((DATA / "ERC/ERC__main-t1-collocated__s44.metrics.json").read_text())}
+    r = B.judge_placebo(pl, hn)
+    assert r["verdict"] == "invalid"
+    assert all(x.startswith("安慰剂臂") and (("signflip" in x) or ("别的档位" in x) or ("d_traj" in x) or ("两面" in x))
+               for x in r["reasons"]), r["reasons"]
+    # 伪造臂与诚实臂在 V 上第一次不同的云轮 ≤ 11（BNFC 自己就过「扰动传到受害边缘」这条闸）
+    for s in B.SEEDS:
+        g = B.first_divergence(B.full_series(pl[s], B.VICTIMS), B.full_series(hn[s], B.VICTIMS))
+        assert g is not None and g <= B.CHANNEL_ROUND, (s, g)
