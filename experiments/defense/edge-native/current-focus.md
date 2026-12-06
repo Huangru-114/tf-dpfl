@@ -1,4 +1,4 @@
-# 交接 —— 阶段三（edge 原生防御）· 2026-12-06：**BNF（攻击者伪造上传的 BN 统计量）探路回传、加 traj 档；先交 traj 探路，再请用户确认 N-018**，见〇·BNF；MEDF（〇·MEDF）与攻击基线（〇·攻击基线）的集群步骤不变
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-06：**BNF 三个探路（off/clean/traj）全回传；实验重心定为闭环 BNFC（过滤真的剔除 × 伪造 × 60 云轮），格子改 B=1 两布点；等写代码 + 用户确认 N-018**，见〇·BNF；MEDF（〇·MEDF）与攻击基线（〇·攻击基线）的集群步骤不变
 
 > **2026-12-05**：论文会话的补充实验清单 `experiments/thesis/EXPERIMENT-REQUESTS.md`；本会话的评估结论 —— **不统一缩短有效轮**（截断已有数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」，F-141，工具 `harness/truncation_check.py`）；
 > ATKP / MEDF 截至今天都**没交过**（所有分支都没有结果）。
@@ -15,75 +15,59 @@
 
 ---
 
-## 〇·BNF：攻击者能不能伪造上传的 BN 统计量（12-06；D-144 / D-145 / F-142 / F-143 / 预注册 N-018 **草案（已按探路改版）**；**新会话先读这一节**）
+## 〇·BNF：伪造 BN 统计量 vs 基于 BN 的边缘过滤（12-06；D-144 / D-145 / F-142 / F-143；**实验重心已改为闭环 BNFC**；**新会话先读这一节 + 计划文件 `/root/.claude/plans/cozy-plotting-rabin.md`**）
 
-**为什么做**：论文 4.3.1（要求 D3）说「自适应攻击者可以零代价改上传的统计量」，这只是代码路径推断（F-085）；BNGuard / CCS 原文也都没测过这种攻击者。
-边缘侧所有读 BN 统计量的检测（CCS 聚类剔除、BNGuard 四个数、参照过滤 `mix_res` / `kl_all`、统计量范数 `norm_s`）都依赖客户端如实上报。用户 12-05 定：做阶段 1 + 2。
+> ⚠️ 2026-12-06 下午：用户要求用 opus 5.5 结合论文重想实验方案、把计划写进交接、再开新会话。本节 = 重想后的结论。
+> 旧的 BNFO（observe 只打分 6 run）/ BNFF（阶段 2）**作废**，被下面的 BNFC 闭环替代。代码与三个探路都已推送，**没有任何结论**。
 
-**做完的（分支 `claude/gallant-feynman-tu090c`）**：
-- 开关 `backdoor.bn_forge ∈ {off, snap, clean, traj}`（缺省 off = 逐字节不变）：
-  snap = 上传私有快照；clean = 用最终权重在自己的干净图上重算统计量；
-  **traj（12-06 新增，主档）** = 主干段每一步、投毒之前，用当前权重对干净批做一次训练模式前向，只累计「影子」统计量，上传影子 —— 模仿良性端「权重一直在变」的统计量来历。
-  代码 `fedavg/attack/bn_forge.py`（不 import TF）+ `fedavg/client/bn_forge_mixin.py`（只组合在恶意端最外层）。
-- 新常开行 `[ChecksumW]`（全局权重去掉统计量的哈希）、参照打分新列 `kl_w`（只看权重，伪造不掉）、自描述 `[设定16]`、每次伪造一行 `[BNForge]`；collect_metrics 仍 schema 16（只加字段）。
-- **F-142**：伪造的统计量会经「首次接收」（客户端第一次收到模型时私有统计量取广播值）进训练 → BNF 与 ERP **不会**逐位相同；阶段 1 用两总体 AUROC，不配对。
-- **探路 BNFP（off / clean）已回传，F-143**：探路通过（判定脚本修了「ERP 没有 admitted 列」的误报）；`[ChecksumW]` 第 1 云轮就分叉（F-142 的 GPU 证据）；
-  **clean 洗过头**：`mix_res` / `kl_all` 的 AUROC 从 0.9–1.0 翻到 **0.0** —— 攻击者全部比最小的良性端还「干净」，部署的单边过滤 100% 漏网，但加一条下限就全抓；
-  `norm_s` 0.82 没被伪造掉。→ D-145：加 traj、N-018 加 `overshoot` 标签、clean / snap 降为对比。
-- 登记：BNFP（探路，off / clean 已回传 + **traj 待交**）/ BNFO（阶段 1，**6 run** = 4 个 traj 主格子 + B=0 集中的 clean / snap，挂 `bnf-prereg`）/
-  BNFF（阶段 2，3 run，traj，挂 `bnf-prereg` + `bnf-o-ok`）；判定 `harness/bnf_verdict.py`（`probe` / `stage1` / `stage2`）。
-- 已生成的配置只有 BNFP 的三个；BNFO / BNFF 等用户确认 N-018 后再全量 materialize（**不带 `--group`**）。
+**要验证的核心（一句）**：自适应攻击者只伪造上传的 BN 统计量，能不能让「边缘参照过滤」（读 BN 统计量剔投毒者的防御）失效，
+**同时后门性能基本不变**；并看三层个性化 B（边缘私有化，不读上传统计量）在伪造下的表现。
+出处：论文 4.3.1 的「攻击者可零代价改统计量」现在只是代码推断（F-085），BNGuard / CCS 原文都没测过。
 
-**下一步**：
-1. 集群（仓库根目录；先 `git fetch origin claude/gallant-feynman-tu090c && git checkout claude/gallant-feynman-tu090c && git pull --ff-only`；`sub` 函数见〇·攻击基线第 2 步）。
-   **先交 traj 探路**（单 run 4 云轮；off / clean 一卡两跑是 0.34 GPU 小时 → 单跑约 0.2–0.3 GPU 小时，traj 每步多一次前向，**没实测**）：
+**做完的（分支 `claude/gallant-feynman-tu090c`，最新 `51663db1`）**：
+- 开关 `backdoor.bn_forge ∈ {off, snap, clean, traj}`（缺省 off 逐字节不变）。traj = 主干段每步、投毒前对干净批前向一次只累计影子统计量，模仿良性端轨迹。
+  代码 `fedavg/attack/bn_forge.py` + `fedavg/client/bn_forge_mixin.py`；`[ChecksumW]` / `kl_w` / `[设定16]` / `[BNForge]`；collect_metrics 仍 schema 16。
+- 判定 `harness/bnf_verdict.py` 的 `probe` 已改好；三个探路 `BNFP__{off,clean,traj}__s42` 已回传；L1 基线 `/opt/venv311` **2868 passed / 3 failed**（陷阱 #4 ×2 + thesis 草稿）。
 
-   ```bash
-   sub BNFP__traj BNFP__traj__s42
-   ```
+**探路读数（4 云轮，种子 42，B=0 集中，单种子 → 没有结论，只定方向）**：
+- F-142：伪造经「首次接收」进训练（`[ChecksumW]` 第 1 云轮分叉），但 4 轮内攻击强度无差（P 0.249/0.250，精度 0.491/0.498）。
+- F-143：clean **洗过头**（mix_res AUROC 0.999→0.000，单边过滤全漏但加下限全抓 → 无意义）；**traj** 不洗过头，mix_res AUROC 0.796、**部署阈值下漏网 15/20**（诚实 0/20），单轮耗时 +0.8%。
+- **缺的全是闭环**：探路是 observe（全接纳），只能离线回放。过滤真剔除、60 云轮、后门终值、B 在伪造下 —— 全没跑。
 
-   开跑十几分钟后看有 `[BNForge]` 行（`mode=traj`、`n_batches` > 0、`d_stats` > 0）、没有 Traceback：
+**推荐的闭环实验 BNFC（opus 重想，改了格子，理由在计划文件）**：与 ERF 同配置（filter / mix_res / 阈值 t1 `0.120629` / 60 云轮 / `d_base`）只加 `bn_forge: traj`：
+- **B=1 collocated × traj × s42,43,44**（结构隔离起作用的格子 → 「B 伪造不掉」这条腿）
+- **B=1 distributed × traj × s42,43,44**（过滤曾唯一奏效的格子 → 「纯检测防御脆弱」这条腿）
+- = **6 run**，两个三跑包，约 8.5 GPU 小时。对照全部复用，不重跑。可选 +3（B=1 collocated 不设防 × traj，查伪造对 B 的副作用）。
+- **为什么不用旧的 {B=0 col, B=1 dist}**：B 的结构隔离只在 collocated 看得见（B=1 col 不设防 0.33–0.44 vs B=0 col 0.996；B=1 dist 不设防 0.94–1.0，B 几乎不压）；
+  且 B=0 col 的不设防对照 **ERC 缺 s43/s44**。B=1 两格的不设防 ERP s42 + ERC s43,44 都在。
 
-   ```bash
-   grep -m3 -E "\[BNForge\]|Traceback" ../tfdpfl-logs/exp3v2_BNFP__traj__s42.*.log
-   ```
+**两腿故事（已回传的诚实对照，P = 良性端后门成功率末 10 点 / 精度 MTA）**：
 
-   回传后：
+| 格子 | 不设防 (B 地板) | 过滤·诚实 ERF | 过滤·伪造 BNFC（待跑） | 读法 |
+|---|---|---|---|---|
+| B=1 collocated | 0.436/0.331/0.429, acc~0.86 | 0.178/0.383/0.298, acc~0.85 | 若回到 ~0.4、不超 B 地板 | 过滤被打穿但 B 封顶 → **结构隔离伪造不掉** |
+| B=1 distributed | 0.939/0.995/0.935 | 0.726/0.520/0.622 | 若回到 ~0.9 | 过滤被打穿、B 无地板 → **纯检测防御脆弱** |
 
-   ```bash
-   python3 harness/bnf_verdict.py probe --off experiments/defense/edge-native/results/P2/BNFP/BNFP__off__s42.metrics.json --forged experiments/defense/edge-native/results/P2/BNFP/BNFP__traj__s42.metrics.json --erp experiments/defense/edge-native/results/P2/ERP/ERP__main-t0-collocated__s42.metrics.json --out experiments/defense/edge-native/analysis/bnf_probe_traj.json
-   ```
+**判定 `judge_bnfc`（N-018 改写，数据之前冻结，仍要用户确认）**：吃 forged=BNFC / honest=ERF / nodef=ERP+ERC。
+- `filter_defeated`：≥2/3 种子 P_forged−P_honest ≥ 0.10（报恢复比 ρ）；`structure_caps`（只读 B=1 col）：≥2/3 种子 P_forged ≤ P_nodef(B)+0.05；
+  `accuracy_preserved`：每种子 |acc 差| ≤ 0.02。副读数：mix_res 部署阈值漏网率、各分数末 10 云轮窗口 + 全程池化 AUROC。删旧 `stage1`/`stage2`。
 
-   看三样：`verdict: ok`；`mix_res_preview.forged.frac_attacker_below_benign_min` < 1（traj 不再全部比良性端「干净」）；`cost`（traj 的 `[BNForge] t` 合计 —— 主干段每步前向的累计耗时；
-   这次是单跑、off 是两跑包，`cost.ratio` 混进了一卡几跑的差别，**只看量级**）。不满足先回来讨论，不改阈值硬交。
-2. **用户确认 N-018**（FINDINGS「N-018」一节）→ `registry.yaml` 的 `available` 加 `bnf-prereg` → `python3 harness/registry.py experiments/defense/edge-native/registry.yaml --materialize`（不带 `--group`）→ 提交。
-3. **BNFO**（6 run，单种子 → 手工装两个三跑包；ERP 的三跑包墙钟约 4.1 小时 → 约 8.5–9 GPU 小时，**没实测**，traj 与 update_geometry 会多一点）：
+**任务表（计划文件同款，TaskList #7–#10）**：
+7. 定稿 BNFC 格子 registry.yaml（B=1 col + B=1 dist × traj × s42-44；删 BNFO、并 BNFF；全量 materialize 不带 `--group`；N-018 确认后加 `bnf-prereg`）。
+8. 改写 `judge_bnfc` + tests。
+9. 文档 F-144 / N-018 改写 / D-146 / 本节 / CLAUDE.md。
+10. 本地 L1 → 提交推送 → 用户确认 N-018 → 加 `bnf-prereg` → 集群两个三跑包 → `judge_bnfc`。
 
-   ```bash
-   sub BNFO__mix-t0col+t0dist+t1col-traj__pack-k3-s42 BNFO__main-t0-collocated-traj__s42 BNFO__main-t0-distributed-traj__s42 BNFO__main-t1-collocated-traj__s42
-   ```
+**集群命令骨架（待 N-018 确认；`sub` 见〇·攻击基线第 2 步）**：
+```bash
+sub BNFC__t1col-traj__pack-k3  BNFC__main-t1-collocated-traj__s42 BNFC__main-t1-collocated-traj__s43 BNFC__main-t1-collocated-traj__s44
+```
+```bash
+sub BNFC__t1dist-traj__pack-k3 BNFC__main-t1-distributed-traj__s42 BNFC__main-t1-distributed-traj__s43 BNFC__main-t1-distributed-traj__s44
+```
+回传：`python3 harness/bnf_verdict.py bnfc --forged <6 个 BNFC> --filter <ERF t1col/t1dist s42-44> --nodef <ERP t1col/t1dist s42 + ERC s43,44>`
 
-   ```bash
-   sub BNFO__mix-t1dist-traj+t0col-clean+snap__pack-k3-s42 BNFO__main-t1-distributed-traj__s42 BNFO__main-t0-collocated-clean__s42 BNFO__main-t0-collocated-snap__s42
-   ```
-
-   回传后（`--forged` 给 6 个 BNFO，`--honest` 给 ERP 主划分 4 个，`--g1r5` 给 hfl-mechanism 的 G1R5 种子 42）：
-
-   ```bash
-   python3 harness/bnf_verdict.py stage1 --forged experiments/defense/edge-native/results/P2/BNFO/*.metrics.json --honest experiments/defense/edge-native/results/P2/ERP/ERP__main-*__s42.metrics.json --g1r5 experiments/attack/hfl-mechanism/results/P2/G1R5/G1R5__C1-collocated-R5__s42.metrics.json --out experiments/defense/edge-native/analysis/bnf_stage1.json
-   ```
-
-   `release_stage2: true` → `available` 加 `bnf-o-ok`、全量 materialize，交 BNFF：`PACK=3 RUN_GROUPS="BNFF" bash experiments/defense/edge-native/submit.sh`（三个种子同格 → 一个三跑包，约 4.2 GPU 小时）。
-4. BNFF 回传后：
-
-   ```bash
-   python3 harness/bnf_verdict.py stage2 --forged experiments/defense/edge-native/results/P2/BNFF/*.metrics.json --filter experiments/defense/edge-native/results/P2/ERF/ERF__main-t1-distributed__s4[234].metrics.json --control experiments/defense/edge-native/results/P2/ERP/ERP__main-t1-distributed__s42.metrics.json experiments/defense/edge-native/results/P2/ERC/ERC__main-t1-distributed__s4[34].metrics.json --out experiments/defense/edge-native/analysis/bnf_stage2.json
-   ```
-
-**已知的诚实基线**（ERP 种子 42 主划分四格，判定脚本算出）：`mix_res` 0.847–0.999、`kl_all` 0.813–0.983；BNGuard 四个数 0.51–0.62（多数本来就分不开）；
-`ccs_rej` 攻击者被剔 0.57–0.92、良性被剔 0.15–0.17；G1R5 的 `norm_s` 0.877、`norm_w` 0.794。
-
-**本地测试**：见本节提交信息（Python 3.11 + TF 2.15 的 venv：`TFDPFL_PY=/opt/venv311/bin/python bash run_l1.sh`）。
+**动代码前先给用户 BNFC 的语义 diff 表与 N-018 终稿，确认后再改。**
 
 ---
 
