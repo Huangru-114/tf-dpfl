@@ -83,12 +83,13 @@ def test_switch_is_registered_off_by_default():
     sw = [s for s in alignment.EXTRA_SWITCHES if s.key == "backdoor.bn_forge"]
     assert len(sw) == 1
     assert alignment.get_switch({}, "backdoor.bn_forge") == "off"
-    assert BF.MODES == ("off", "snap", "clean")
+    assert BF.MODES == ("off", "snap", "clean", "traj")
 
 
 def test_validate_accepts_the_bnf_configuration_and_off_is_always_fine():
     assert BF.validate(_cfg()) == []
     assert BF.validate(_cfg(**{"backdoor.bn_forge": "snap"})) == []
+    assert BF.validate(_cfg(**{"backdoor.bn_forge": "traj"})) == []
     assert BF.validate({}) == []
     assert BF.validate(_cfg(**{"backdoor.bn_forge": "off", "training.drift_correction": "fedavg"})) == []
 
@@ -109,6 +110,7 @@ def test_settings_row():
     assert BF.settings_row({}) == {"bn_forge": "off"}
     assert BF.settings_row(_cfg()) == {"bn_forge": "clean", "forge_epochs": 5}
     assert BF.settings_row(_cfg(**{"backdoor.bn_forge": "snap"})) == {"bn_forge": "snap", "forge_epochs": None}
+    assert BF.settings_row(_cfg(**{"backdoor.bn_forge": "traj"})) == {"bn_forge": "traj", "forge_epochs": 5}
 
 
 # ── kl_w 手算值 ──────────────────────────────────────────────────────────────
@@ -192,11 +194,11 @@ def reg():
 
 def test_bnf_run_ids(reg):
     ids = sorted(r["run_id"] for r in reg.runs() if r["group"] in ("BNFP", "BNFO", "BNFF"))
-    assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42",
-                          "BNFO__main-t0-collocated-clean__s42", "BNFO__main-t0-distributed-clean__s42",
-                          "BNFO__main-t1-collocated-clean__s42", "BNFO__main-t1-distributed-clean__s42",
-                          "BNFO__main-t0-collocated-snap__s42"]
-                         + [f"BNFF__main-t1-distributed-clean__s{s}" for s in (42, 43, 44)])
+    assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42", "BNFP__traj__s42",
+                          "BNFO__main-t0-collocated-traj__s42", "BNFO__main-t0-distributed-traj__s42",
+                          "BNFO__main-t1-collocated-traj__s42", "BNFO__main-t1-distributed-traj__s42",
+                          "BNFO__main-t0-collocated-clean__s42", "BNFO__main-t0-collocated-snap__s42"]
+                         + [f"BNFF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)])
 
 
 def test_bnfp_differs_from_erp_only_in_length_recording_and_mode(reg):
@@ -204,18 +206,19 @@ def test_bnfp_differs_from_erp_only_in_length_recording_and_mode(reg):
     erp = reg.declared_config(by["ERP__main-t0-collocated__s42"])
     off = reg.declared_config(by["BNFP__off__s42"])
     clean = reg.declared_config(by["BNFP__clean__s42"])
+    traj = reg.declared_config(by["BNFP__traj__s42"])
     base = {"federation.n_rounds", "evaluation.update_geometry", "backdoor.bn_forge"} | META
-    assert _diff(off, erp) == base
-    assert _diff(clean, erp) == base
-    assert off["backdoor"]["bn_forge"] == "off" and clean["backdoor"]["bn_forge"] == "clean"
+    assert _diff(off, erp) == _diff(clean, erp) == _diff(traj, erp) == base
+    assert (off["backdoor"]["bn_forge"], clean["backdoor"]["bn_forge"], traj["backdoor"]["bn_forge"]) == ("off", "clean", "traj")
     assert off["federation"]["n_rounds"] == 4
 
 
 @pytest.mark.parametrize("cell, erp_cell, mode", [
+    ("main-t0-collocated-traj", "main-t0-collocated", "traj"),
+    ("main-t0-distributed-traj", "main-t0-distributed", "traj"),
+    ("main-t1-collocated-traj", "main-t1-collocated", "traj"),
+    ("main-t1-distributed-traj", "main-t1-distributed", "traj"),
     ("main-t0-collocated-clean", "main-t0-collocated", "clean"),
-    ("main-t0-distributed-clean", "main-t0-distributed", "clean"),
-    ("main-t1-collocated-clean", "main-t1-collocated", "clean"),
-    ("main-t1-distributed-clean", "main-t1-distributed", "clean"),
     ("main-t0-collocated-snap", "main-t0-collocated", "snap"),
 ])
 def test_bnfo_differs_from_its_erp_cell_only_in_mode_and_geometry(reg, cell, erp_cell, mode):
@@ -229,9 +232,9 @@ def test_bnfo_differs_from_its_erp_cell_only_in_mode_and_geometry(reg, cell, erp
 @pytest.mark.parametrize("seed", [42, 43, 44])
 def test_bnff_differs_from_erf_only_in_mode(reg, seed):
     by = {r["run_id"]: r for r in reg.runs()}
-    a = reg.declared_config(by[f"BNFF__main-t1-distributed-clean__s{seed}"])
+    a = reg.declared_config(by[f"BNFF__main-t1-distributed-traj__s{seed}"])
     b = reg.declared_config(by[f"ERF__main-t1-distributed__s{seed}"])
-    assert _diff(a, b) == {"backdoor.bn_forge"} | META
+    assert _diff(a, b) == {"backdoor.bn_forge"} | META and a["backdoor"]["bn_forge"] == "traj"
 
 
 def test_bnf_configs_pass_validation(reg):

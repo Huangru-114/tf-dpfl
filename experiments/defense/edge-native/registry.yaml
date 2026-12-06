@@ -515,7 +515,8 @@ groups:
 
 # ── BNF：伪造上传的 BN 统计量（自适应攻击者；D-144，预注册 N-018）────────────────────────────────────
 # 攻击者照常投毒训练、照常训生成器，只把上传里的 BN moving 统计量换掉：
-#   snap  = 上传私有快照（分类头段末尾的值，零计算）；clean = 用最终权重在自己的干净图上重算（attack/bn_forge.py）。
+#   snap  = 上传私有快照（分类头段末尾的值，零计算）；clean = 用最终权重在自己的干净图上重算；
+#   traj  = 主干段每步对干净批累计影子统计量（D-145，clean 洗过头之后加的，F-143）（attack/bn_forge.py）。
 # 统计量私有下伪造只经一条通道进训练：私有统计量「首次接收采用广播值」→ 轨迹与 ERP **不会**逐位相同（F-142）；
 #   诚实的对照是同配置同种子的 ERP / ERF / ERC（AUROC 是两个总体的比较，不需要逐个上传配对）。
 # 守卫 tests/test_bn_forge.py（与对照只差哪几个键、配置校验、三件核对）。
@@ -533,9 +534,10 @@ groups:
     cells:
       - {cell: "off", set: {backdoor.bn_forge: "off"}}      # 加引号：YAML 1.1 把裸的 off 读成 false
       - {cell: clean, set: {backdoor.bn_forge: clean}}
+      - {cell: traj, set: {backdoor.bn_forge: traj}}       # D-145：clean 洗过头（F-143）之后加的第三档；off / clean 已回传
 
   BNFO:
-    purpose: "N-018 阶段 1：伪造之后检测分数还分不分得开攻击者（observe）—— 主划分 × {t0, t1} × {集中, 分散} × clean + main-t0-集中 × snap × s42；诚实对照 = ERP 同格 s42"
+    purpose: "N-018 阶段 1：伪造之后检测分数还分不分得开攻击者（observe）—— 主划分 × {t0, t1} × {集中, 分散} × traj（主判定）+ main-t0-集中 × {clean, snap}（对比）× s42；诚实对照 = ERP 同格 s42"
     requires: [audit, bnf-code, bnf-prereg]
     seeds: [42]
     set:
@@ -544,19 +546,20 @@ groups:
       defense.edge_ref.mode: observe
       evaluation.update_geometry: true         # norm_s / norm_w（论文 5.2 的「统计量范数最可分」；诚实值见 G1R5）
     cells:
+      - {cell: main-t0-collocated-traj,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: traj}}
+      - {cell: main-t0-distributed-traj,  set: {backdoor.malicious_per_edge: [3, 3, 2, 2], backdoor.bn_forge: traj}}
+      - {cell: main-t1-collocated-traj,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1, backdoor.bn_forge: traj}}
+      - {cell: main-t1-distributed-traj,  set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, backdoor.bn_forge: traj}}
       - {cell: main-t0-collocated-clean,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: clean}}
-      - {cell: main-t0-distributed-clean, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], backdoor.bn_forge: clean}}
-      - {cell: main-t1-collocated-clean,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1, backdoor.bn_forge: clean}}
-      - {cell: main-t1-distributed-clean, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, backdoor.bn_forge: clean}}
       - {cell: main-t0-collocated-snap,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: snap}}
 
   BNFF:
     purpose: "N-018 阶段 2：在唯一判 protects 的过滤格子（ERF main-t1-distributed）上换成伪造统计量的攻击者 × s42–44；与 ERF 同格只差 backdoor.bn_forge"
-    requires: [audit, bnf-code, bnf-prereg, bnf-o-ok]     # bnf-o-ok：BNFO 回传、阶段 1 的选定分数判 forgeable / degraded 后加进 available
+    requires: [audit, bnf-code, bnf-prereg, bnf-o-ok]     # bnf-o-ok：BNFO 回传、mix_res 在 main-t1-分散-traj 判 forgeable / degraded / overshoot 后加进 available
     seeds: [42, 43, 44]
     set:
       <<: *d_base
       defense.name: edge_ref
       defense.edge_ref.mode: filter
     cells:
-      - {cell: main-t1-distributed-clean, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, defense.edge_ref.score: mix_res, defense.edge_ref.threshold: 0.120629, backdoor.bn_forge: clean}}
+      - {cell: main-t1-distributed-traj, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, defense.edge_ref.score: mix_res, defense.edge_ref.threshold: 0.120629, backdoor.bn_forge: traj}}

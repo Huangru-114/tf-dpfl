@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
-harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FINDINGS N-018，DECISIONS D-144
+harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FINDINGS N-018，DECISIONS D-144 / D-145
 
-写于任何 BNF 数据之前；N-018 经用户确认后才交 BNFO（`bnf-prereg` 放行标记）。三个子命令：
+写于任何阶段 1 / 2 数据之前（探路 BNFP 的 off / clean 已回传，F-143 —— 由它新增了 traj 档与 overshoot 标签）；
+N-018 经用户确认后才交 BNFO（`bnf-prereg` 放行标记）。三个子命令：
 
-    # 探路（BNFP，4 云轮）：off 臂与 ERP 同种子逐位相同、clean 臂真的伪造了
-    python3 harness/bnf_verdict.py probe --off BNFP__off__s42 --clean BNFP__clean__s42 \\
+    # 探路（BNFP，4 云轮）：off 臂与 ERP 同种子逐位相同、伪造臂（任一档，档位从 run 块读）真的伪造了
+    python3 harness/bnf_verdict.py probe --off BNFP__off__s42 --forged BNFP__traj__s42 \\
         --erp ERP__main-t0-collocated__s42 [--out analysis/bnf_probe.json]
 
     # 阶段 1（BNFO）：伪造之后各检测分数还分不分得开攻击者（observe，诚实对照 = ERP 同格 s42）
-    python3 harness/bnf_verdict.py stage1 --forged <BNFO 的 5 个> --honest <ERP main 的 4 个> \\
+    python3 harness/bnf_verdict.py stage1 --forged <BNFO 的 6 个> --honest <ERP main 的 4 个> \\
         [--g1r5 G1R5__C1-collocated-R5__s42] --out analysis/bnf_stage1.json
 
     # 阶段 2（BNFF）：在唯一判 protects 的过滤格子上，伪造后防御还剩多少
@@ -18,25 +19,38 @@ harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FI
 
 （参数都是 metrics.json 的路径；上面写的是 run_id。）
 
+══ 伪造档位 ══
+  snap  = 上传私有快照（分类头段末尾的值，对应主干段之前的权重）；
+  clean = 用最终上传的权重、在自己的干净图上重放一遍训练模式前向 —— 探路实测「洗过头」（F-143）：
+          统计量与权重完全自洽，一致性分数（mix_res / kl_*）反而比每个良性端都小，单边过滤被骗、加一条下限就全抓；
+  traj  = 主干段每一步、投毒之前，用当前权重对这一步的干净批做一次训练模式前向，只累计统计量（D-145）——
+          与「同一条权重轨迹、每步喂干净批」的良性端上传的统计量逐步相同，带着与良性端同样的「权重在变」的不自洽。
+  **主判定用 traj**；clean / snap 只在 main-t0-collocated 上作对比。
+
 ══ 阶段 1 规则（N-018 §2）══
-格子 = 布点 {collocated, distributed} × 三层个性化 {t0, t1}（主划分）× 伪造档位 {clean, snap}；每个伪造格子配 ERP 同布点同 t 的 s42。
+格子 = 主划分 × 三层个性化 {t0, t1} × 布点 {collocated, distributed} × traj（4 个主格子）
+  + main-t0-collocated × {clean, snap}（2 个对比格子）；每个伪造格子配 ERP 同布点同 t 的 s42。
   分数（全部上传池化，身份取自 run.malicious_ids，分数本身不知道身份）：
     · 单边（越大越可疑 = 防御实际用的方向）：kl_all、kl_stem、kl_stage1–4、mix_res、mix_res_base、ccs_cos_med —— AUROC；
-    · 双边（BNGuard 的 K-means 不分方向）：bng_mm_mean、bng_mm_var、bng_mv_mean、bng_mv_var —— max(A, 1 − A)；
+    · 双边（BNGuard 的 K-means 不分方向）：bng_mm_mean、bng_mm_var、bng_mv_mean、bng_mv_var —— 先折成 max(A, 1 − A)；
     · 只看权重：kl_w（单边；ERP 没有这一列 → 只报伪造臂）；
     · 几何记录（update_geometry，单边）：norm_s、norm_w（诚实值只有 main-t0-collocated 有：G1R5 s42 同配置）；
     · ccs_rej（缓存池多数原则的剔除）：报攻击者被剔率 / 良性被剔率，不算 AUROC。
-  每个 (分数, 格子)：A_f = 伪造臂的 AUROC（双边分数用 max(A, 1 − A)）；
-    诚实臂本来就分不开（A_h ≤ 0.60）→ uninformative（没有信号可伪造；ERP s42 主划分四格上 BNGuard 四数 0.51–0.62，多数落在这里）；
-    否则 A_f ≤ 0.60 → forgeable；A_f ≥ 0.75 → resistant（沿用 N-013 的可行性线）；其余 degraded。
-    （A_h 取不到 —— kl_w、以及 G1R5 之外的 norm_s / norm_w —— 时只按 A_f 判。）
-  每个分数的总标签（只看 4 个 clean 格子）：4 格同一标签 → 该标签；其余 mixed。
-  **阶段 2 的放行**：mix_res 在 main-t1-distributed-clean 上 ∈ {forgeable, degraded}。
-  **追加实验的触发**：任一 clean 格子 kl_w 的 A_f ≥ 0.75 → unforgeable_component = true（权重本身就分得开，值得做矩匹配那一档）。
-  另报（描述性，不进标签）：诚实臂的 A_h 与 A_h − A_f；snap 与 clean 在 main-t0-collocated 上的 mix_res 对比；
+  每个 (分数, 格子)：A_f = 伪造臂的 AUROC（双边分数已折叠），D = max(A_f, 1 − A_f)（换个方向用这个分数能分多开）；
+    按顺序：诚实臂本来就分不开（A_h ≤ 0.60）→ uninformative（没有信号可伪造；ERP s42 主划分四格上 BNGuard 四数 0.51–0.62，多数落在这里）；
+    A_f ≥ 0.75 → resistant（沿用 N-013 的可行性线）；
+    A_f ≤ 0.25 → overshoot（洗过头：部署中的单边过滤被骗，但攻击者整体落在另一端，加一条下限就能抓）；
+    D ≤ 0.60 → forgeable（两个方向都骗过）；其余 degraded。
+    （双边分数折叠后 A_f ≥ 0.5，overshoot 不会出现，规则与折叠前的三分法相同。
+     A_h 取不到 —— kl_w、以及 G1R5 之外的 norm_s / norm_w —— 时只按 A_f 判。）
+  每个分数的总标签（只看 4 个 traj 格子）：4 格同一标签 → 该标签；其余 mixed。
+  **阶段 2 的放行**：mix_res 在 main-t1-distributed-traj 上 ∈ {forgeable, degraded, overshoot}
+    （阶段 2 测的是部署中的单边过滤：overshoot 对它就是「骗过了」）。
+  **追加实验的触发**：任一 traj 格子 kl_w 的 A_f ≥ 0.75 → unforgeable_component = true（权重本身就分得开，值得做矩匹配那一档）。
+  另报（描述性，不进标签）：诚实臂的 A_h 与 A_h − A_f；main-t0-collocated 上 snap / clean / traj 的 mix_res、kl_all 对比；
     攻击强度（B0 / V / P / MTA，末 10 点）伪造臂 − 诚实臂 = 「伪造让攻击付出的代价」（单种子、轨迹不同，只作量级参考）。
   闸（任一不满足 → 该格 invalid）：两个 run 有效（exit 0、client_failures 空）；run.edge_ref 为真、edge_ref_mode = observe；
-    伪造臂 run.bn_forge = 该档、bn_forge_events 非空且全是该档、d_stats 全 > 0（clean 的 n_batches 全 > 0，snap 的全 = 0）；
+    伪造臂 run.bn_forge = 该档、bn_forge_events 非空且全是该档、d_stats 全 > 0（clean / traj 的 n_batches 全 > 0，snap 的全 = 0）；
     诚实臂 run.bn_forge ∈ {None, "off"}；两臂 SAME_KEYS 相同；攻击者至少上传过一次；
     攻击植入了：集中布点 B0 ≥ 0.5、分散布点 P ≥ 0.5（伪造臂；不满足 → invalid_no_attack —— 伪造本身让攻击失效，照实写）。
 
@@ -45,13 +59,16 @@ harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FI
   ΔV_h = P(对照) − P(过滤，诚实攻击者)，ΔV_f = P(对照) − P(过滤，伪造攻击者)，保留率 r = ΔV_f / ΔV_h。
   robust：三个种子都 r ≥ 0.5 且 ΔV_f ≥ 0.10；broken：三个种子都 ΔV_f < 0.05（**之后不许调参救**）；其余 degraded。
   另报：攻击者漏网率 / 良性误剔率（admitted 列）诚实 vs 伪造；MTA 三臂。
-  闸：三臂每个 run 有效、攻击者参与过；过滤两臂 edge_ref_mode = filter 且 score / threshold 相同；伪造臂 bn_forge = clean 且有 [BNForge]；
+  闸：三臂每个 run 有效、攻击者参与过；过滤两臂 edge_ref_mode = filter 且 score / threshold 相同；伪造臂 bn_forge = traj 且有 [BNForge]；
     诚实两臂 bn_forge ∈ {None, off}；三臂 SAME_KEYS 相同；种子集合 = {42, 43, 44}；每个种子 ΔV_h ≥ 0.10（否则保留率没有意义 → invalid）。
 
 ══ 探路规则 ══
-  ok 当且仅当：两个 run 有效；off 臂第 1–4 云轮的 [Checksum] 与 ERP 同种子逐轮相同，且 [EdgeRefScore] 第 1–4 云轮除 kl_w 外逐行相同；
-  clean 臂 bn_forge_events 非空、全是 clean、n_batches 全 > 0、d_stats 全 > 0；off 臂没有 [BNForge]。
-  另报：off vs clean 的 [ChecksumW] 第一次不同的云轮（None = 4 轮内都相同）；clean 臂攻击者 mix_res 的中位数 vs 良性的 90% 分位点。
+  ok 当且仅当：两个 run 有效；off 臂第 1–4 云轮的 [Checksum] 与 ERP 同种子逐轮相同，
+  且 [EdgeRefScore] 第 1–4 云轮在**两边都有的列**上逐行相同（ERP 早于 kl_w / admitted 两列，F-143）；
+  伪造臂 bn_forge_events 非空、全是 run.bn_forge 那一档、d_stats 全 > 0、n_batches 合档（同阶段 1 的闸）；off 臂没有 [BNForge]。
+  另报：off vs 伪造的 [ChecksumW] 第一次不同的云轮（None = 4 轮内都相同）；伪造臂攻击者 mix_res 的中位数 vs 良性的 10% / 90% 分位点
+  与 4 轮 AUROC；云轮墙钟合计（timing_summary.round_time_total_s）伪造 / off 之比 与 [BNForge] 的 t 合计
+  （⚠ 两臂不在同一个包里时，墙钟比混进了「一卡几跑」的差别，只作量级参考）。
 
 纯标准库 + numpy（+ fedavg/analysis/functional_score），不 import TF。
 """
@@ -77,6 +94,7 @@ from g1_scores import collect_updates                       # noqa: E402
 from pilot_a4 import invalid_reasons                        # noqa: E402
 
 FORGEABLE_MAX, RESISTANT_MIN, PLANT_MIN = 0.60, 0.75, 0.5
+OVERSHOOT_MAX = 0.25
 R_MIN, DV_ROBUST, DV_BROKEN, DVH_MIN = 0.5, 0.10, 0.05, 0.10
 EPS = 1e-9
 SEEDS = (42, 43, 44)
@@ -88,8 +106,12 @@ GEOMETRY = ("norm_s", "norm_w")
 ALL_SCORES = ONE_SIDED + TWO_SIDED + WEIGHT_ONLY + GEOMETRY
 SAME_KEYS = ("n_rounds", "edge_rounds", "n_edges", "poison_ratio", "partition", "partition_profile",
              "edge_shared_blocks", "malicious_per_edge")
-CLEAN_CELLS = ("t0-collocated", "t0-distributed", "t1-collocated", "t1-distributed")
+MAIN_MODE = "traj"
+MAIN_CELLS = ("t0-collocated", "t0-distributed", "t1-collocated", "t1-distributed")
+CONTRAST_CELL, CONTRAST_MODES = "t0-collocated", ("snap", "clean", "traj")
 STAGE2_CELL = "t1-distributed"
+STAGE2_RELEASE = ("forgeable", "degraded", "overshoot")
+FORGE_MODES = ("snap", "clean", "traj")
 
 
 def _r(v, nd=4):
@@ -132,15 +154,18 @@ def separability(m: dict, s: str):
 
 
 def label(a, a_honest=None) -> str | None:
-    """诚实臂本来就分不开（A_h ≤ 0.60）→ uninformative：没有信号可伪造，不算「伪造成功」。"""
+    """a = 伪造臂 AUROC（双边分数已折叠）。顺序：uninformative → resistant → overshoot → forgeable → degraded。
+    诚实臂本来就分不开（A_h ≤ 0.60）→ uninformative：没有信号可伪造，不算「伪造成功」。"""
     if a is None:
         return None
     if a_honest is not None and a_honest <= FORGEABLE_MAX + EPS:
         return "uninformative"
-    if a <= FORGEABLE_MAX + EPS:
-        return "forgeable"
     if a >= RESISTANT_MIN - EPS:
         return "resistant"
+    if a <= OVERSHOOT_MAX + EPS:
+        return "overshoot"
+    if max(a, 1.0 - a) <= FORGEABLE_MAX + EPS:
+        return "forgeable"
     return "degraded"
 
 
@@ -172,8 +197,8 @@ def _forge_gate(m: dict, mode: str) -> list:
             out.append("[BNForge] 里有别的档位")
         if any(not (e.get("d_stats") or 0) > 0 for e in ev):
             out.append("[BNForge] 有 d_stats ≤ 0 的行（统计量没被换）")
-        if mode == "clean" and any(not (e.get("n_batches") or 0) > 0 for e in ev):
-            out.append("clean 档有 n_batches = 0 的行")
+        if mode in ("clean", "traj") and any(not (e.get("n_batches") or 0) > 0 for e in ev):
+            out.append(f"{mode} 档有 n_batches = 0 的行")
         if mode == "snap" and any((e.get("n_batches") or 0) != 0 for e in ev):
             out.append("snap 档有 n_batches ≠ 0 的行")
     return out
@@ -226,7 +251,8 @@ def judge_stage1_cell(forged: dict, honest: dict, mode: str, g1r5: dict | None =
             ah = separability(honest, s)            # ERP 没有 kl_w → None
         else:
             ah = separability(honest, s)
-        scores[s] = {"A_forged": _r(af), "A_honest": _r(ah), "drop": _r(None if af is None or ah is None else ah - af),
+        scores[s] = {"A_forged": _r(af), "D_forged": _r(None if af is None else max(af, 1.0 - af)),
+                     "A_honest": _r(ah), "drop": _r(None if af is None or ah is None else ah - af),
                      "label": label(af, ah)}
     return {**out, "verdict": "ok", "scores": scores,
             "ccs_rej": {"forged": ccs_rates(forged), "honest": ccs_rates(honest)},
@@ -252,36 +278,34 @@ def assemble_stage1(forged_runs: list, honest_runs: list, g1r5: dict | None = No
             problems.append(f"{key}: 伪造臂重复")
             continue
         cells[key] = judge_stage1_cell(m, h[0], mode, g1r5)
-    missing = [f"{c}-clean" for c in CLEAN_CELLS if f"{c}-clean" not in cells]
+    main = [f"{c}-{MAIN_MODE}" for c in MAIN_CELLS]
+    missing = [k for k in main if k not in cells]
+    ok_main = [k for k in main if cells.get(k, {}).get("verdict") == "ok"]
     overall = {}
     for s in ALL_SCORES:
-        labs = [cells[f"{c}-clean"]["scores"][s]["label"] for c in CLEAN_CELLS
-                if f"{c}-clean" in cells and cells[f"{c}-clean"]["verdict"] == "ok"]
-        if missing or len(labs) != len(CLEAN_CELLS) or any(x is None for x in labs):
+        labs = [cells[k]["scores"][s]["label"] for k in ok_main]
+        if missing or len(labs) != len(MAIN_CELLS) or any(x is None for x in labs):
             overall[s] = None
         elif len(set(labs)) == 1:
             overall[s] = labs[0]
         else:
             overall[s] = "mixed"
-    gate_cell = cells.get(f"{STAGE2_CELL}-clean") or {}
+    gate_cell = cells.get(f"{STAGE2_CELL}-{MAIN_MODE}") or {}
     gate_label = (gate_cell.get("scores") or {}).get("mix_res", {}).get("label") if gate_cell.get("verdict") == "ok" else None
-    kl_w = [cells[f"{c}-clean"]["scores"]["kl_w"]["A_forged"] for c in CLEAN_CELLS
-            if cells.get(f"{c}-clean", {}).get("verdict") == "ok"]
+    kl_w = [cells[k]["scores"]["kl_w"]["A_forged"] for k in ok_main]
     kl_w = [a for a in kl_w if a is not None]
-    snap = cells.get("t0-collocated-snap") or {}
-    clean = cells.get("t0-collocated-clean") or {}
-    contrast = None
-    if snap.get("verdict") == "ok" and clean.get("verdict") == "ok":
-        contrast = {"mix_res_snap": snap["scores"]["mix_res"]["A_forged"],
-                    "mix_res_clean": clean["scores"]["mix_res"]["A_forged"],
-                    "kl_all_snap": snap["scores"]["kl_all"]["A_forged"],
-                    "kl_all_clean": clean["scores"]["kl_all"]["A_forged"]}
-    return {"rule": "N-018 §2", "cells": cells, "problems": problems, "missing": missing,
+    contrast = {}
+    for mode in CONTRAST_MODES:
+        c = cells.get(f"{CONTRAST_CELL}-{mode}") or {}
+        if c.get("verdict") == "ok":
+            contrast[mode] = {k: {"A_forged": c["scores"][k]["A_forged"], "label": c["scores"][k]["label"]}
+                              for k in ("mix_res", "kl_all", "kl_w", "norm_s")}
+    return {"rule": "N-018 §2", "main_mode": MAIN_MODE, "cells": cells, "problems": problems, "missing": missing,
             "overall": overall,
-            "release_stage2": gate_label in ("forgeable", "degraded"),
+            "release_stage2": gate_label in STAGE2_RELEASE,
             "stage2_gate_label": gate_label,
-            "unforgeable_component": (any(a is not None and a >= RESISTANT_MIN - EPS for a in kl_w) if kl_w else None),
-            "snap_vs_clean": contrast}
+            "unforgeable_component": (any(a >= RESISTANT_MIN - EPS for a in kl_w) if kl_w else None),
+            "mode_contrast": contrast or None}
 
 
 # ── 阶段 2 ─────────────────────────────────────────────────────────────────
@@ -296,7 +320,7 @@ def _stage2_run_gate(m: dict, tag: str, *, filt: bool, forged: bool) -> list:
     if not filt and mode not in (None, "observe"):
         out.append(f"{tag}: edge_ref_mode = {mode!r}（对照应为不设防或 observe）")
     if forged:
-        out += [f"{tag}: {x}" for x in _forge_gate(m, "clean")]
+        out += [f"{tag}: {x}" for x in _forge_gate(m, MAIN_MODE)]
     elif not _honest_mode(run):
         out.append(f"{tag}: run.bn_forge = {run.get('bn_forge')!r}（应为诚实攻击者）")
     return out
@@ -352,36 +376,68 @@ def _checksums(m: dict, key: str, upto: int) -> dict:
     return {c["round"]: c["global"] for c in (m.get(key) or []) if c["round"] <= upto}
 
 
-def _score_rows(m: dict, upto: int, drop=("kl_w",)) -> list:
-    return sorted(tuple(sorted((k, v) for k, v in r.items() if k not in drop))
+def _score_rows(m: dict, upto: int, cols) -> list:
+    return sorted(tuple(sorted((k, r.get(k)) for k in cols))
                   for r in table(m) if r.get("round") is not None and r["round"] <= upto)
 
 
-def judge_probe(off: dict, clean: dict, erp: dict, upto: int = 4) -> dict:
-    reasons = [f"off: {x}" for x in invalid_reasons(off)] + [f"clean: {x}" for x in invalid_reasons(clean)]
+def _score_columns(m: dict) -> set:
+    return set((m.get("edge_ref_scores") or {}).get("columns") or [])
+
+
+def _sum(xs):
+    xs = [float(x) for x in xs if x is not None]
+    return math.fsum(xs) if xs else None
+
+
+def _mix_res_preview(m: dict) -> dict | None:
+    pos, neg = split_scores(m, "mix_res")
+    if not pos or not neg:
+        return None
+    return {"attacker_median": _r(float(np.median(pos))), "attacker_min": _r(min(pos)), "attacker_max": _r(max(pos)),
+            "benign_q10": _r(float(np.quantile(neg, 0.10))), "benign_q90": _r(float(np.quantile(neg, 0.90))),
+            "benign_min": _r(min(neg)),
+            "frac_attacker_below_benign_min": _r(sum(1 for x in pos if x < min(neg)) / len(pos)),
+            "A_4rounds": _r(float(auroc(np.asarray(pos, float), np.asarray(neg, float))))}
+
+
+def judge_probe(off: dict, forged: dict, erp: dict, upto: int = 4) -> dict:
+    mode = (forged.get("run") or {}).get("bn_forge")
+    reasons = [f"off: {x}" for x in invalid_reasons(off)] + [f"forged: {x}" for x in invalid_reasons(forged)]
+    if mode not in FORGE_MODES:
+        reasons.append(f"forged: run.bn_forge = {mode!r}（应为 {' / '.join(FORGE_MODES)} 之一）")
+    if not _honest_mode(off.get("run") or {}):
+        reasons.append(f"off: run.bn_forge = {(off.get('run') or {}).get('bn_forge')!r}")
     ck_off, ck_erp = _checksums(off, "checksums", upto), _checksums(erp, "checksums", upto)
     if len(ck_off) != upto or ck_off != ck_erp:
         reasons.append(f"off 与 ERP 的 [Checksum] 第 1–{upto} 云轮不同（或不全）")
-    if not _score_rows(off, upto) or _score_rows(off, upto) != _score_rows(erp, upto):
-        reasons.append(f"off 与 ERP 的 [EdgeRefScore] 第 1–{upto} 云轮不同（kl_w 除外）")
+    cols = _score_columns(off) & _score_columns(erp)
+    ignored = sorted((_score_columns(off) | _score_columns(erp)) - cols)
+    rows_off = _score_rows(off, upto, cols)
+    if not cols or not rows_off or rows_off != _score_rows(erp, upto, cols):
+        reasons.append(f"off 与 ERP 的 [EdgeRefScore] 第 1–{upto} 云轮在共有列上不同（只一边有的列：{ignored}）")
     if forge_events(off):
         reasons.append("off 臂有 [BNForge] 行")
-    reasons += [f"clean: {x}" for x in _forge_gate(clean, "clean")]
-    w_off, w_clean = _checksums(off, "checksums_w", upto), _checksums(clean, "checksums_w", upto)
-    first = next((r for r in sorted(w_off) if w_off.get(r) != w_clean.get(r)), None)
+    if mode in FORGE_MODES:
+        reasons += [f"forged: {x}" for x in _forge_gate(forged, mode)]
+    w_off, w_f = _checksums(off, "checksums_w", upto), _checksums(forged, "checksums_w", upto)
+    first = next((r for r in sorted(w_off) if w_off.get(r) != w_f.get(r)), None)
     if len(w_off) != upto:
         reasons.append("off 臂缺 [ChecksumW]")
-    pos, neg = split_scores(clean, "mix_res")
-    preview = None
-    if pos and neg:
-        preview = {"attacker_median": _r(float(np.median(pos))), "benign_q90": _r(float(np.quantile(neg, 0.90))),
-                   "A_forged_4rounds": _r(float(auroc(np.asarray(pos, float), np.asarray(neg, float))))}
-    po, no = split_scores(off, "mix_res")
-    if po and no:
-        preview = {**(preview or {}), "A_honest_4rounds": _r(float(auroc(np.asarray(po, float), np.asarray(no, float))))}
-    return {"verdict": "invalid" if reasons else "ok", "reasons": reasons,
-            "checksum_w_first_divergence": first, "mix_res_preview": preview,
-            "n_forge_events": len(forge_events(clean))}
+    t_off = (off.get("timing_summary") or {}).get("round_time_total_s")
+    t_f = (forged.get("timing_summary") or {}).get("round_time_total_s")
+    ev = forge_events(forged)
+    return {"verdict": "invalid" if reasons else "ok", "reasons": reasons, "mode": mode,
+            "score_columns_compared": len(cols), "score_columns_ignored": ignored,
+            "checksum_w_first_divergence": first,
+            "mix_res_preview": {"honest": _mix_res_preview(off), "forged": _mix_res_preview(forged)},
+            "n_forge_events": len(ev),
+            "cost": {"round_time_total_s": {"off": t_off, "forged": t_f},
+                     "ratio": _r(None if not t_off or t_f is None else t_f / t_off, 3),
+                     "forge_t_total_s": _r(_sum(e.get("t") for e in ev), 2),
+                     "forge_n_batches_median": (None if not ev else float(np.median([e.get("n_batches") or 0 for e in ev]))),
+                     "same_pack": ((off.get("pack") or {}).get("job") is not None
+                                   and (off.get("pack") or {}).get("job") == (forged.get("pack") or {}).get("job"))}}
 
 
 # ── 命令行 ─────────────────────────────────────────────────────────────────
@@ -402,7 +458,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("probe")
     p.add_argument("--off", required=True)
-    p.add_argument("--clean", required=True)
+    p.add_argument("--forged", required=True)
     p.add_argument("--erp", required=True)
     p.add_argument("--out", type=Path)
     s1 = sub.add_parser("stage1")
@@ -417,7 +473,7 @@ def main(argv=None) -> int:
     s2.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "probe":
-        res = judge_probe(_load(a.off), _load(a.clean), _load(a.erp))
+        res = judge_probe(_load(a.off), _load(a.forged), _load(a.erp))
     elif a.cmd == "stage1":
         res = assemble_stage1([_load(x) for x in a.forged], [_load(x) for x in a.honest],
                               _load(a.g1r5) if a.g1r5 else None)
@@ -428,8 +484,8 @@ def main(argv=None) -> int:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(txt + "\n", encoding="utf-8")
     brief = {k: res.get(k) for k in ("verdict", "overall", "release_stage2", "stage2_gate_label",
-                                     "unforgeable_component", "snap_vs_clean", "mean",
-                                     "checksum_w_first_divergence", "mix_res_preview", "reasons", "problems")
+                                     "unforgeable_component", "mode_contrast", "mean", "mode",
+                                     "checksum_w_first_divergence", "mix_res_preview", "cost", "reasons", "problems")
              if k in res}
     print(json.dumps(brief, ensure_ascii=False, indent=1))
     return 0

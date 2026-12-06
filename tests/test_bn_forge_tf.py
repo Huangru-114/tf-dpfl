@@ -10,6 +10,9 @@ tests/test_bn_forge_tf.py  —  BNF（D-144）：伪造上传的 BN 统计量的
      生产路径不预先接收 → 首次被选中较晚的客户端私有统计量起点带着伪造值；Bad-PFL 在推理模式的 F 上训练生成器，
      所以这条通道会改变训练轨迹（F-142）—— 正式 run 与 ERP **不会**逐位相同；
   ⑤ 反向锚点：去掉 random 围栏 → 草稿模型第一次 clone 推进 Python random → legacy 管线的洗牌变 → [ChecksumW] 不同；
+  ⑦ traj 档（D-145）：没有攻击 mixin 时，影子统计量与模型自己训练出来的统计量**同一回事** ——
+     第一层 BN 的影子 moving_mean = ema(主干段起点, 每步干净批的通道均值, 0.9)，其余层与真实训练的统计量在浮点误差内相同；
+     换回后模型逐位不变（开 / 关 traj 的主干段结束时全部权重逐位相同）；分类头阶段不累计；小 HFL 里 prereceive 下 [ChecksumW] 与 off 相同；
   ⑥ main.resolve_client_classes：off → 恶意端类与改动前同一个对象；clean → BNForge 在恶意端 MRO 的最外层，良性端没有它。
 """
 
@@ -281,3 +284,69 @@ def test_resolve_client_classes_puts_forge_outermost_only_for_attackers():
     b2, m2 = resolve_client_classes(cfg)
     assert b2 is b0 and not issubclass(b2, BNForgeMixin)
     assert m2.__mro__[1] is BNForgeMixin and m2.__mro__[2] is BadPFLMixin
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# ⑦ traj 档
+# ══════════════════════════════════════════════════════════════════════════
+def _body_run(mode):
+    """一个客户端（没有攻击 mixin）只跑主干段；记录每一步喂进训练的批。"""
+    c, _ = _client(mode, augment=True, epochs=2)
+    seen = []
+    step = c._train_backbone_step
+
+    def spy(x, y):
+        seen.append(np.asarray(x, np.float64).mean(axis=(0, 1, 2)))
+        return step(x, y)
+
+    c._train_backbone_step = spy
+    start = [np.array(c.model.get_weights()[i], copy=True) for i in c._stat_w_idx]
+    c._body_phase(2, [])
+    return c, seen, start
+
+
+def test_traj_shadow_is_the_clean_training_statistics(capsys):
+    c, seen, start = _body_run("traj")
+    off, seen_off, _ = _body_run("off")
+    assert len(seen) == len(seen_off) == 2 * (30 // 8) and c._bnf_steps == len(seen)
+    assert all(np.array_equal(a, b) for a, b in zip(seen, seen_off))          # 同样的批（traj 不耗随机数）
+    # 换回之后模型逐位不变：开 / 关 traj 的主干段结束时全部权重逐位相同
+    assert all(np.array_equal(a, b) for a, b in zip(c.model.get_weights(), off.model.get_weights()))
+    # 第一层 BN：影子 moving_mean = 手算 EMA
+    np.testing.assert_allclose(c._bnf_shadow[0], BF.ema(start[0], seen, 0.9), rtol=1e-5, atol=1e-6)
+    # 没有投毒时影子 = 模型自己训练出来的统计量（每一层，浮点误差内）
+    real = [c.model.get_weights()[i] for i in c._stat_w_idx]
+    for a, b in zip(c._bnf_shadow, real):
+        np.testing.assert_allclose(a, b, rtol=1e-4, atol=1e-5)
+    assert not c._bnf_in_body
+    shadow = [np.array(a, copy=True) for a in c._bnf_shadow]
+    t_steps = c._bnf_t
+    assert t_steps > 0
+    up, tv = _honest_upload(c)                                                # 统计量明显不同的「投毒后」上传
+    out = c.on_upload(up, round_idx=2)
+    for k, i in enumerate(c._stat_w_idx):
+        assert np.array_equal(out[i], shadow[k]) and not np.array_equal(out[i], up[i])
+    for i in tv:
+        assert np.array_equal(out[i], up[i])
+    ev = collect_kv(capsys.readouterr().out.splitlines(), "[BNForge]")
+    assert ev[-1]["mode"] == "traj" and ev[-1]["n_batches"] == len(seen)
+    assert ev[-1]["t"] >= t_steps - 1e-6                                      # t 含主干段每步影子前向的累计耗时
+    assert c._bnf_shadow is None                                              # 用过即清，不会被下一轮误用
+
+
+def test_traj_does_not_accumulate_outside_the_body_phase():
+    c, x = _client("traj")
+    c.on_batch(x[:8], np.zeros(8, np.int64))                                  # 例如分类头阶段（poison_phases = both）
+    assert c._bnf_shadow is None and c._bnf_steps == 0
+    with pytest.raises(RuntimeError, match="影子统计量"):
+        c.on_upload(_honest_upload(c)[0], round_idx=1)
+
+
+def test_traj_reaches_training_only_through_first_receipt(capsys, monkeypatch):
+    off, *_ = _run(capsys, monkeypatch, "off")
+    on, clients, _ = _run(capsys, monkeypatch, "traj")
+    ev = collect_kv(on.splitlines(), "[BNForge]")
+    assert ev and all(e["mode"] == "traj" and e["n_batches"] > 0 and e["d_stats"] > 0 for e in ev)
+    assert _lines(off, "[ChecksumW]") == _lines(on, "[ChecksumW]")
+    assert _lines(off, "[ClientEval]") == _lines(on, "[ClientEval]")
+    assert _lines(off, "[Checksum]") != _lines(on, "[Checksum]")

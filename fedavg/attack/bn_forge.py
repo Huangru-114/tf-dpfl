@@ -10,7 +10,11 @@ attack/bn_forge.py  —  伪造上传的 BN 统计量（阶段三 BNF，D-144 / 
   snap   上传私有快照（FedRep 分类头段末尾的统计量：只见过干净批次，但对应主干段**之前**的权重）。零计算；
   clean  用**最终上传的权重**、从私有快照起步，在自己的干净训练图上按训练时的批大小与同样的增强
          跑 `training.local_epochs` 个 epoch 的训练模式前向（只更新统计量、不求梯度）。
-         = 「拿这份数据的良性端」在主干段里会累积出的统计量（权重固定为终值；良性端最后约 10 批的权重已接近终值）。
+         = 「拿这份数据的良性端」在主干段里会累积出的统计量，但权重固定为终值 → 统计量与权重**完全自洽**；
+         BNFP 探路实测（F-143）它「洗过头」：攻击者的一致性分数全部低于最小的良性端，单边过滤全漏、加一条下限就全抓；
+  traj   模仿良性端统计量的来历：主干段**每一步**用当前权重对这一步的**干净**批（已增强、加触发器之前）做一次训练模式前向，
+         只累计一份影子统计量（从私有快照起步，动量与真实训练相同）；上传这份影子。= 「同一条权重轨迹、每步喂干净批」的良性端
+         上传的统计量（逐步相同），只差攻击者自己的权重轨迹。不 clone 模型、不用随机数（D-145）。
 
 只换 BN moving 统计量（`models.cnn.get_bn_stat_indices`），可训练权重逐位不变；投毒训练与生成器照旧。
 主线（training.fedrep_bn_stats = private）下客户端收到新模型时换回私有副本、fresh-PM 用私有统计量（F-123），
@@ -25,7 +29,7 @@ from __future__ import annotations
 
 import numpy as np
 
-MODES = ("off", "snap", "clean")
+MODES = ("off", "snap", "clean", "traj")
 FORGE_RNG_TAG = 0xB4F                 # 与其他专用 RNG 键（0x533 / 0xED6E / 0x9057 …）不同
 
 
@@ -65,7 +69,7 @@ def settings_row(config: dict) -> dict:
         return {"bn_forge": "off"}
     tr = config.get("training") or {}
     return {"bn_forge": mode,
-            "forge_epochs": int(tr.get("local_epochs", 1)) if mode == "clean" else None}
+            "forge_epochs": int(tr.get("local_epochs", 1)) if mode in ("clean", "traj") else None}
 
 
 def validate(config: dict) -> list:
@@ -85,7 +89,7 @@ def validate(config: dict) -> list:
     if method != "hier_fedrep":
         errs.append(f"backdoor.bn_forge 只对 hier_fedrep 实现（私有快照 / 统计量索引来自它），当前 {method!r}。")
     if get_switch(config, "data.batch_pipeline") != "per_epoch":
-        errs.append("backdoor.bn_forge = clean / snap 要求 data.batch_pipeline = per_epoch（clean 档按同一管线取干净批）。")
+        errs.append("backdoor.bn_forge = snap / clean / traj 要求 data.batch_pipeline = per_epoch（clean 档按同一管线取干净批）。")
     if get_switch(config, "training.fedrep_bn_stats") != "private":
         # 两档都从私有快照起步；统计量共享时伪造值每轮直接进入受害者的模型，那是阶段 3（BNF-C，本轮不做）
         errs.append("backdoor.bn_forge 要求 training.fedrep_bn_stats = private（两档都从私有快照起步；"
