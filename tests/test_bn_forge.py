@@ -5,8 +5,9 @@ BNF（伪造上传的 BN 统计量；D-144 / 预注册 N-018）的本地守卫 �
   · 配置校验 validate 与自描述 [设定16]；开关登记在 alignment.EXTRA_SWITCHES、缺省 off；
   · edge_ref_spec.kl_weights_only 的手算值（一层、两个通道的高斯 KL）；
   · collect_metrics 解析 [设定16] / [ChecksumW] / [BNForge] / kl_w，老日志给 None / []；
-  · 登记表：BNFP / BNFO 与 ERP 同格只差 bn_forge（+ 记录开关、探路的轮数），BNFF 与 ERF 同格只差 bn_forge；
-    BNFO / BNFF 等预注册放行（bnf-prereg 不在 available 里，直到用户确认 N-018）。
+  · 登记表（N-018 终稿，D-146）：BNFP 与 ERP 同格只差 bn_forge + 记录开关 + 探路的轮数；
+    BNFC（集中格）与 ERP / ERC main-t1-collocated 同种子只差 bn_forge + update_geometry；
+    BNFCF（分散格）与 ERF main-t1-distributed 同种子只差同样两个键，且等集中格过闸（bnfc-col-ok）才放行。
 
 TF 侧（伪造值 == 手算 EMA、可训练权重逐位不变、首次接收通道、围栏反向锚点）在 tests/test_bn_forge_tf.py。
 """
@@ -193,12 +194,11 @@ def reg():
 
 
 def test_bnf_run_ids(reg):
-    ids = sorted(r["run_id"] for r in reg.runs() if r["group"] in ("BNFP", "BNFO", "BNFF"))
-    assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42", "BNFP__traj__s42",
-                          "BNFO__main-t0-collocated-traj__s42", "BNFO__main-t0-distributed-traj__s42",
-                          "BNFO__main-t1-collocated-traj__s42", "BNFO__main-t1-distributed-traj__s42",
-                          "BNFO__main-t0-collocated-clean__s42", "BNFO__main-t0-collocated-snap__s42"]
-                         + [f"BNFF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)])
+    ids = sorted(r["run_id"] for r in reg.runs() if r["group"].startswith("BNF"))
+    assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42", "BNFP__traj__s42"]
+                         + [f"BNFC__main-t1-collocated-traj__s{s}" for s in (42, 43, 44)]
+                         + [f"BNFCF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)])
+    assert not any(r["group"] in ("BNFO", "BNFF") for r in reg.runs())      # 旧方案作废（D-146）
 
 
 def test_bnfp_differs_from_erp_only_in_length_recording_and_mode(reg):
@@ -213,38 +213,45 @@ def test_bnfp_differs_from_erp_only_in_length_recording_and_mode(reg):
     assert off["federation"]["n_rounds"] == 4
 
 
-@pytest.mark.parametrize("cell, erp_cell, mode", [
-    ("main-t0-collocated-traj", "main-t0-collocated", "traj"),
-    ("main-t0-distributed-traj", "main-t0-distributed", "traj"),
-    ("main-t1-collocated-traj", "main-t1-collocated", "traj"),
-    ("main-t1-distributed-traj", "main-t1-distributed", "traj"),
-    ("main-t0-collocated-clean", "main-t0-collocated", "clean"),
-    ("main-t0-collocated-snap", "main-t0-collocated", "snap"),
-])
-def test_bnfo_differs_from_its_erp_cell_only_in_mode_and_geometry(reg, cell, erp_cell, mode):
-    by = {r["run_id"]: r for r in reg.runs()}
-    a = reg.declared_config(by[f"BNFO__{cell}__s42"])
-    b = reg.declared_config(by[f"ERP__{erp_cell}__s42"])
-    assert _diff(a, b) == {"backdoor.bn_forge", "evaluation.update_geometry"} | META
-    assert a["backdoor"]["bn_forge"] == mode and a["evaluation"]["update_geometry"] is True
+def _control(by, group_by_seed, cell, seed):
+    g = group_by_seed[seed]
+    return by[f"{g}__{cell}__s{seed}"]
 
 
 @pytest.mark.parametrize("seed", [42, 43, 44])
-def test_bnff_differs_from_erf_only_in_mode(reg, seed):
+def test_bnfc_differs_from_its_no_defense_control_only_in_mode_and_geometry(reg, seed):
     by = {r["run_id"]: r for r in reg.runs()}
-    a = reg.declared_config(by[f"BNFF__main-t1-distributed-traj__s{seed}"])
+    a = reg.declared_config(by[f"BNFC__main-t1-collocated-traj__s{seed}"])
+    b = reg.declared_config(_control(by, {42: "ERP", 43: "ERC", 44: "ERC"}, "main-t1-collocated", seed))
+    assert _diff(a, b) == {"backdoor.bn_forge", "evaluation.update_geometry"} | META
+    assert a["backdoor"]["bn_forge"] == "traj" and a["evaluation"]["update_geometry"] is True
+    assert a["defense"]["edge_ref"]["mode"] == "observe" and a["federation"]["n_rounds"] == 60
+
+
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_bnfcf_differs_from_erf_only_in_mode_and_geometry(reg, seed):
+    by = {r["run_id"]: r for r in reg.runs()}
+    a = reg.declared_config(by[f"BNFCF__main-t1-distributed-traj__s{seed}"])
     b = reg.declared_config(by[f"ERF__main-t1-distributed__s{seed}"])
-    assert _diff(a, b) == {"backdoor.bn_forge"} | META and a["backdoor"]["bn_forge"] == "traj"
+    assert _diff(a, b) == {"backdoor.bn_forge", "evaluation.update_geometry"} | META
+    assert a["defense"]["edge_ref"] == {"mode": "filter", "score": "mix_res", "threshold": 0.120629}
 
 
 def test_bnf_configs_pass_validation(reg):
     from config_validate import validate_config
     for r in reg.runs():
-        if r["group"] in ("BNFP", "BNFO", "BNFF"):
+        if r["group"].startswith("BNF"):
             validate_config(reg.declared_config(r))
 
 
-def test_bnfo_and_bnff_wait_for_the_preregistration(reg):
+def test_bnfc_released_and_bnfcf_waits_for_the_collocated_gate(reg):
     assert set(reg.unmet_requires("BNFP")) <= {"audit"}
-    assert "bnf-prereg" in reg.unmet_requires("BNFO")
-    assert {"bnf-prereg", "bnf-o-ok"} <= set(reg.unmet_requires("BNFF"))
+    assert set(reg.unmet_requires("BNFC")) <= {"audit"}                     # N-018 终稿已确认（bnf-prereg）
+    assert "bnfc-col-ok" in reg.unmet_requires("BNFCF")
+
+
+def test_only_the_collocated_cell_is_materialized():
+    idx = (ROOT / "experiments/defense/edge-native/configs/INDEX.tsv").read_text()
+    for s in (42, 43, 44):
+        assert f"BNFC__main-t1-collocated-traj__s{s}" in idx
+        assert f"BNFCF__main-t1-distributed-traj__s{s}" not in idx

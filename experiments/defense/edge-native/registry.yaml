@@ -29,7 +29,7 @@ base: ../../attack/hfl-mechanism/base.yaml
 overlays:
   - ../../../fedavg/config/alignment_p2.yaml        # 「P2 对齐」模板（同 hfl-mechanism）
 audit: ../../attack/hfl-mechanism/AUDIT.md
-available: [bnf-code, medf-prereg, atk-static-code, supp-prereg, tier-0to4, d0-prereg, sa1-pre, SA-C, ccs-space, ccsb-attack-ok, bns-prereg, ccsd-prereg, ccsd5-prereg, ccsdp-prereg, edge-ref-code, n013-prereg, n014-prereg, edge-ref-filter-code]   # bnf-code：BNF 代码完成（2026-12-06，D-144）； medf-prereg：N-017 用户确认（2026-11-24，D-142）； atk-static-code：攻击基线第一档的接线完成（static 策略，2026-11-24，D-141）； supp-prereg：补充实验预注册 N-015 用户拍板（2026-11-22，D-135）； tier-0to4：三层个性化块数放宽到 0–4（2026-11-22，8607812）； edge-ref-filter-code：第二段过滤代码完成（2026-11-18）； n014-prereg：N-014 用户确认（2026-11-18，D-132）； n013-prereg：N-013 用户确认（2026-11-17，D-131）； edge-ref-code：方向 2 第一段代码完成（2026-11-17）； ccsdp-prereg：N-012 用户确认（2026-11-07，D-127）； ccsd5-prereg：N-011 用户确认（2026-11-02，D-124）； ccsd-prereg：N-010 用户确认（2026-11-01，D-122）； bns-prereg：N-009 经用户确认（2026-11-01，D-120）； ccsb-attack-ok：CCSBOFF 良性端 0.796 ≥ 0.5，用户放行（2026-10-31，D-119）； sa1-pre：D-108（2026-10-28）； d0-prereg：N-008 用户确认（2026-10-10，D-101）。阶段三的代码会话（SA0 / SA1 / SA-C / …）完成时把 token 加进来
+available: [bnf-prereg, bnf-code, medf-prereg, atk-static-code, supp-prereg, tier-0to4, d0-prereg, sa1-pre, SA-C, ccs-space, ccsb-attack-ok, bns-prereg, ccsd-prereg, ccsd5-prereg, ccsdp-prereg, edge-ref-code, n013-prereg, n014-prereg, edge-ref-filter-code]   # bnf-prereg：N-018 终稿用户确认（2026-12-06，D-146）； bnf-code：BNF 代码完成（2026-12-06，D-144）； medf-prereg：N-017 用户确认（2026-11-24，D-142）； atk-static-code：攻击基线第一档的接线完成（static 策略，2026-11-24，D-141）； supp-prereg：补充实验预注册 N-015 用户拍板（2026-11-22，D-135）； tier-0to4：三层个性化块数放宽到 0–4（2026-11-22，8607812）； edge-ref-filter-code：第二段过滤代码完成（2026-11-18）； n014-prereg：N-014 用户确认（2026-11-18，D-132）； n013-prereg：N-013 用户确认（2026-11-17，D-131）； edge-ref-code：方向 2 第一段代码完成（2026-11-17）； ccsdp-prereg：N-012 用户确认（2026-11-07，D-127）； ccsd5-prereg：N-011 用户确认（2026-11-02，D-124）； ccsd-prereg：N-010 用户确认（2026-11-01，D-122）； bns-prereg：N-009 经用户确认（2026-11-01，D-120）； ccsb-attack-ok：CCSBOFF 良性端 0.796 ≥ 0.5，用户放行（2026-10-31，D-119）； sa1-pre：D-108（2026-10-28）； d0-prereg：N-008 用户确认（2026-10-10，D-101）。阶段三的代码会话（SA0 / SA1 / SA-C / …）完成时把 token 加进来
 
 # ── D-base（PLAN §3.1）= G1R5 的 set 去掉 update_geometry / update_ck*，加 post_agg_eval + frozen_trigger ──
 # YAML 锚点只为少抄一遍；展开后每组的 set 是完整的（registry.py 读的是展开结果）。
@@ -529,37 +529,41 @@ groups:
       federation.n_rounds: 4                   # 4 云轮 × R5 = 20 有效轮
       defense.name: edge_ref
       defense.edge_ref.mode: observe
-      evaluation.update_geometry: true         # 与 BNFO 同（norm_s / norm_w 的记录也先在 GPU 上过一遍）
+      evaluation.update_geometry: true         # 与 BNFC 同（norm_s / norm_w 的记录也先在 GPU 上过一遍）
       backdoor.malicious_per_edge: [10, 0, 0, 0]
     cells:
       - {cell: "off", set: {backdoor.bn_forge: "off"}}      # 加引号：YAML 1.1 把裸的 off 读成 false
       - {cell: clean, set: {backdoor.bn_forge: clean}}
       - {cell: traj, set: {backdoor.bn_forge: traj}}       # D-145：clean 洗过头（F-143）之后加的第三档；off / clean 已回传
 
-  BNFO:
-    purpose: "N-018 阶段 1：伪造之后检测分数还分不分得开攻击者（observe）—— 主划分 × {t0, t1} × {集中, 分散} × traj（主判定）+ main-t0-集中 × {clean, snap}（对比）× s42；诚实对照 = ERP 同格 s42"
+  # ── N-018 终稿（D-146，2026-12-06）：闭环 BNFC。旧的 BNFO（只打分 6 run）/ BNFF（过滤 3 run）作废、没交过。
+  # 集中格（腿 ①）：B=1 集中 × 只打分（= 不设防）× traj × s42–44；与 ERP / ERC main-t1-collocated 同种子只差 bn_forge + update_geometry。
+  # 分散格（腿 ②）：B=1 分散 × 过滤（mix_res / 0.120629）× traj × s42–44；与 ERF main-t1-distributed 同种子只差同样两个键。
+  # 顺序（用户 12-06）：先交集中格；回传后 `bnf_verdict.py gate` pass → available 加 bnfc-col-ok → 再交分散格。
+  BNFC:
+    purpose: "N-018 腿 ①：伪造统计量（traj）削弱不了三层个性化 B=1、不改变攻击强度？B=1 集中 × observe × traj × s42–44；诚实对照 = ERP s42 + ERC s43 / s44 同格"
     requires: [audit, bnf-code, bnf-prereg]
-    seeds: [42]
+    seeds: [42, 43, 44]
     set:
       <<: *d_base
       defense.name: edge_ref
       defense.edge_ref.mode: observe
-      evaluation.update_geometry: true         # norm_s / norm_w（论文 5.2 的「统计量范数最可分」；诚实值见 G1R5）
+      evaluation.update_geometry: true         # 只记录（norm_s / norm_w）；BNFP off 开着它仍与 ERP 逐位相同（F-143）
+      backdoor.bn_forge: traj
     cells:
-      - {cell: main-t0-collocated-traj,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: traj}}
-      - {cell: main-t0-distributed-traj,  set: {backdoor.malicious_per_edge: [3, 3, 2, 2], backdoor.bn_forge: traj}}
-      - {cell: main-t1-collocated-traj,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1, backdoor.bn_forge: traj}}
-      - {cell: main-t1-distributed-traj,  set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, backdoor.bn_forge: traj}}
-      - {cell: main-t0-collocated-clean,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: clean}}
-      - {cell: main-t0-collocated-snap,   set: {backdoor.malicious_per_edge: [10, 0, 0, 0], backdoor.bn_forge: snap}}
+      - {cell: main-t1-collocated-traj, set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1}}
 
-  BNFF:
-    purpose: "N-018 阶段 2：在唯一判 protects 的过滤格子（ERF main-t1-distributed）上换成伪造统计量的攻击者 × s42–44；与 ERF 同格只差 backdoor.bn_forge"
-    requires: [audit, bnf-code, bnf-prereg, bnf-o-ok]     # bnf-o-ok：BNFO 回传、mix_res 在 main-t1-分散-traj 判 forgeable / degraded / overshoot 后加进 available
+  BNFCF:
+    purpose: "N-018 腿 ②：伪造统计量（traj）打穿边缘参照过滤？B=1 分散 × filter(mix_res, 0.120629) × traj × s42–44；诚实过滤 = ERF 同格，不设防 = ERP s42 + ERC s43 / s44"
+    requires: [audit, bnf-code, bnf-prereg, bnfc-col-ok]   # bnfc-col-ok：集中格 BNFC 回传、`bnf_verdict.py gate` pass 后加进 available（只看有效性，不看判定）
     seeds: [42, 43, 44]
     set:
       <<: *d_base
       defense.name: edge_ref
       defense.edge_ref.mode: filter
+      evaluation.update_geometry: true
+      backdoor.bn_forge: traj
     cells:
-      - {cell: main-t1-distributed-traj, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1, defense.edge_ref.score: mix_res, defense.edge_ref.threshold: 0.120629, backdoor.bn_forge: traj}}
+      - {cell: main-t1-distributed-traj, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1,
+                                               defense.edge_ref.score: mix_res, defense.edge_ref.threshold: 0.120629}}
+
