@@ -165,9 +165,15 @@ def resolve_client_classes(config: dict):
     strategy      = str((config.get("backdoor") or {}).get(
         "malicious_strategy", "vanilla")).lower()
     attack_mixin  = select_attack_mixin(strategy)
+    # BNF（D-144）：伪造上传的 BN 统计量 —— 只给恶意端、放在最外层（对上传做最后一次变换）。
+    # off（缺省）→ None → 恶意端的类与改动前同一个对象。
+    forge_mixin   = None
+    if get_switch(config, "backdoor.bn_forge") != "off":
+        from client.bn_forge_mixin import BNForgeMixin
+        forge_mixin = BNForgeMixin
 
     benign_cls    = compose_client_class(method_cls, defense_mixin)
-    malicious_cls = compose_client_class(method_cls, defense_mixin, attack_mixin)
+    malicious_cls = compose_client_class(method_cls, defense_mixin, attack_mixin, forge_mixin)
     return benign_cls, malicious_cls
 
 

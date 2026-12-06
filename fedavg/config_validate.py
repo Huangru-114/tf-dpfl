@@ -637,6 +637,11 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
         _fail("backdoor.malicious_strategy = 'static' 只配 data.batch_pipeline = 'per_epoch'（D-141）："
               "旧取数路径下请用 vanilla（开跑前一次性固定投毒集）—— 两种语义按取数路径互斥，"
               "同一个策略名不在两条路径下表示两件事。")
+    # 阶段三 BNF（D-144）：伪造上传的 BN 统计量。只对 hier_fedrep + 统计量私有 + Bad-PFL / static + per_epoch。
+    from attack.bn_forge import validate as _bnf_validate
+    _bnf_err = _bnf_validate(config)
+    if _bnf_err:
+        _fail("backdoor.bn_forge：\n  " + "\n  ".join(_bnf_err))
     if get_switch(config, "evaluation.pm_model") == "fresh" and method not in PM_FRESH_METHODS:
         _fail(f"evaluation.pm_model = 'fresh' 需要方法定义「私有部分」（client.private_state），"
               f"目前只有 {sorted(PM_FRESH_METHODS)}；{method!r} 没有定义 → "
@@ -923,6 +928,11 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     #   为什么要记触发器：run 块原来只有 attack=<策略>，三种静态攻击（badnet / blended / dba）在 run 块里
     #   长得一模一样 → runs_table 会把它们并成一格、status 也核对不出触发器写错。
     print(format_kv("[设定15]", static_settings_row(config)))
+
+    # ── 6n. 伪造上传的 BN 统计量（[设定16]，D-144）──────────────────────────────────
+    #   独立 kv 行。bn_forge=off = 没伪造（与 BNF 之前的 run 是同一种 run，其余列不打）。
+    from attack.bn_forge import settings_row as _bnf_row
+    print(format_kv("[设定16]", _bnf_row(config)))
     return warnings
 
 

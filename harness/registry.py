@@ -96,6 +96,8 @@ EXPECT_KEYS = (
     ("post_agg_eval",        "evaluation.post_agg_eval"),
     ("frozen_trigger",       "evaluation.frozen_trigger"),
     # S6b（G1 / G1R5）：在线 c_k 静默没开（[设定10] 缺行 / false）→ run 块与声明不符 → mismatch。
+    # BNF（D-144）：伪造统计量静默没生效（[设定16] 缺行 / off）→ mismatch。没声明的组 → None → 不核对。
+    ("bn_forge",             "backdoor.bn_forge"),
     ("update_ck",            "evaluation.update_ck"),
     ("update_ck_every",      "evaluation.update_ck_every"),
     ("update_ck_n",          "evaluation.update_ck_n"),

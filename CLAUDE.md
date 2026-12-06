@@ -602,6 +602,13 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
   - **不要统一缩短有效轮**（2026-12-05，edge-native F-141）：截断已有 60 云轮数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」（对照未饱和、精度还在涨、参照过滤第 40–60 云轮才被突破）。
     工具 `harness/truncation_check.py`（截断 = 短跑：训练不读 `n_rounds`、`stopping` 关、确定性开），守卫 `tests/test_truncation_check.py`。
     ⚠ `defense.edge_harden` + `edge_shared_blocks > 0` 现在**不被拒绝**，但加固洗过的边缘段会被 `aggregate_edges` 丢掉（只加固了上云段）—— 要做这个组合先改语义 / 校验。
+  - **BNF：攻击者伪造上传的 BN 统计量**（2026-12-06；D-144 / F-142 / 预注册 N-018 **草案，等用户确认**；交接 edge-native current-focus〇·BNF）。
+    开关 `backdoor.bn_forge ∈ {off, snap, clean}`（EXTRA_SWITCHES，缺省 off 逐字节不变）：`fedavg/attack/bn_forge.py`（不 import TF）+ `client/bn_forge_mixin.py`（只组合在恶意端**最外层**，`on_upload` 纯函数；
+    clean = 用最终权重在自己的干净图上按同样批大小 / 增强重算统计量，专用随机数 `0xB4F` + 草稿模型 + Python random 围栏）；只对 hier_fedrep + per_epoch + 统计量私有 + Bad-PFL / static（`config_validate`）。
+    新常开 `[ChecksumW]`（全局权重去掉 BN moving 统计量的哈希；`[Checksum]` 不变）、参照打分新列 `kl_w`（只看权重）、`[设定16]` / `[BNForge]` → collect_metrics **仍 schema 16**（只加字段）。
+    ⚠ **统计量私有下伪造并非与训练无关**（F-142）：客户端第一次收到模型时私有统计量取广播值 → 伪造值经边缘模型进后来者的私有统计量，Bad-PFL 的生成器 / ξ 在推理模式读它 → 与 ERP 不逐位相同。
+    登记 BNFP（4 云轮探路，可交）/ BNFO（5 run，挂 `bnf-prereg`）/ BNFF（3 run，再挂 `bnf-o-ok`）；判定 `harness/bnf_verdict.py probe|stage1|stage2`；
+    守卫 `tests/test_bn_forge.py` / `test_bnf_verdict.py`（本地）+ `test_bn_forge_tf.py`（TF，含首次接收通道与「去掉围栏就改变训练」的反向锚点）。
   - **论文写作线**（2026-11-30 起；**交接 `experiments/thesis/current-focus.md`，新会话先读它**）：作者的 Overleaf 源码已导入 `experiments/thesis/latex/`（KTH 模板，XeLaTeX）。
     7 章 = 课题组 6 章骨架 + Discussion；写作规范 `experiments/thesis/STYLE.md`（从作者给的 4 篇往届论文归纳；自称 "we" + "this thesis"）；
     事实核对表 `experiments/thesis/FACTCHECK.md`（正文每个数字 → 仓库出处）；段落级提纲在 `experiments/thesis/outlines/`（**先提纲、作者审过才写正文**）。

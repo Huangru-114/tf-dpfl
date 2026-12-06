@@ -140,6 +140,11 @@ EXTRA_SWITCHES = (
     #   只对 hier_fedrep + resnet10_torch_proj 有意义（config_validate 核对）。
     Switch("training.fedrep_proj_phase",   "head",       None,
            ("head", "both"),                        "A26", "D-116", "hier_fedrep"),
+    # 阶段三 BNF / D-144：伪造上传的 BN 统计量（自适应攻击者）。off = 不伪造（逐字节不变）；
+    #   snap = 上传私有快照；clean = 用最终权重在自己的干净图上重算（attack/bn_forge.py）。
+    #   前提（hier_fedrep + 统计量私有 + Bad-PFL / static + per_epoch）由 config_validate 核对。
+    Switch("backdoor.bn_forge",            "off",        None,
+           ("off", "snap", "clean"),                "A28", "D-144", "badpfl_or_static"),
 )
 
 ALL = {s.key: s for s in SWITCHES + EXTRA_SWITCHES}
