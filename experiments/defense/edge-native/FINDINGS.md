@@ -1637,3 +1637,70 @@ A = E0 良性端主列攻击成功率（ξ 在当前攻击者模型上重求）�
   ② 全量点改成隔点（例如每 2 云轮一次，F-141 说明末 10 点窗口需要足够点数，改前要算窗口里剩几个点）；③ 评估并行化需要改代码，先交一个分析作业量清楚各段再说。
   **都会改 config_sha 或评估口径**，不能用在要与已有对照逐位比的组上（BNFS 必须与 BNFC 同口径，所以没改）。
 
+
+## 2026-12-07（导师意见后的补实验：预注册 N-020 … N-023 —— 写于任何对应数据之前；方案 = D-149 … D-153）
+
+> 四条预注册由用户 12-07「开始改」放行（计划 `experiments/thesis/REVISION-PLAN-2026-12-07.md`）。交作业前用户仍可改；**看过数据后不改**。
+> 终值一律 = 末 10 个全量评估点均值（有效轮 255–300 = 云轮 51–60 的口径，`d0_power.run_quantities` / 本节各脚本）。门槛比较带 1e-9 容差。
+
+**判定规则 v2（本批四条共用；用户：「还要看均值等」）**。一个比较有三个种子的配对差 d₄₂、d₄₃、d₄₄（正号 = 该比较关心的方向），门槛 θ。按序判、先命中为准：
+1. 有种子 d ≥ θ、又有种子 d ≤ −θ → **`mixed`**（方向不一致，判不出）；
+2. 三个都 d ≥ θ → **`consistent_pos`**；三个都 d ≤ −θ → **`consistent_neg`**；
+3. 均值 ≥ θ（且没有种子 ≤ −θ，已由 1 保证）→ **`mean_pos`**；均值 ≤ −θ → **`mean_neg`**；
+4. 三个都 |d| < θ → **`null`**；
+5. 其余（均值未过 θ，但有一个种子在单方向超过 θ）→ **`inconclusive`**。
+每个比较都报三个种子各自的 d、均值、最小–最大。不报 p 值与置信区间（三个种子下 bootstrap 区间塌成最小–最大）。
+实现：`harness/verdict_rule_v2.py`（纯标准库），守卫 `tests/test_verdict_rule_v2.py`（每个分支 + 门槛反向锚点）。
+
+### N-020 `生效`（预注册，写于任何 BNFD 数据之前；D-149）—— 分散布点下，伪造 BN 统计量能否抹掉统计量类分数、且不付攻击代价？
+
+- **起因**：论文 5.2 的统计量范数 AUROC 0.90–0.91 是**分散布点**下的数，D3 / 5.2 的「自适应攻击者可以零代价伪造」只是代码推断；BNFC（F-145）是集中布点 × B = 1，诚实对照没有 `norm_s`，配不成对。
+- **臂**：BNFD = d_base × 分散 [3,3,2,2] × B = 0 × `edge_ref` observe × `update_geometry: true` × {`bn_forge: off`（诚实）, `traj`（伪造）} × s42–44；`post_agg_eval` / `frozen_trigger` 关（分散布点无受害边缘）。
+- **闸**（任一不过 → `invalid`，不判）：每个 run 过 `supp_verdict.gate`（k = 0、布点、60 云轮、P2、攻击者参与、errors 空）+ defense = edge_ref / observe；伪造臂过 `bnf_verdict._forge_gate(traj)`；诚实臂 `bn_forge` 为 off；同种子两臂除 `bn_forge` 外配置键相同；
+  诚实臂 60 个云轮的 `[Checksum]` 与 `SNAP__distributed__s4x` 逐轮相同（只读开关不改训练；不等 → `invalid_checksum`，先查原因）；诚实臂全体良性端 P ≥ 0.5（否则 `invalid_no_attack`）。
+- **量**：A(s) = 分数 s 在**全局视角（等池）**下的 AUROC，口径 = 5.2 / `g1_scores.view_arrays`（窗口 20 有效轮、稳健 z、等池重抽 50 次取均值）；s ∈ {norm_s, norm_w}；mix_res 用 `bnf_verdict.separability`（参照打分不需要池化）。
+- **问题 1（可伪造性）**：d₁ = A_诚实(norm_s) − A_伪造(norm_s)，θ = 0.10。前提：诚实臂 A(norm_s) 均值 ≥ 0.7（否则 `no_signal`，问题 1 不判）。
+  标签：v2 = consistent_pos / mean_pos → **`stats_forgeable`**（附强度）；null → **`stats_robust`**；consistent_neg / mean_neg → **`stats_sharper`**（伪造反而更显眼）；mixed / inconclusive 原样。
+- **问题 2（攻击代价）**：d₂ = P_诚实 − P_伪造（正 = 伪造让攻击变弱），θ = 0.10。v2 = consistent_pos / mean_pos → **`attack_cost`**；null / consistent_neg / mean_neg → **`no_attack_cost`**；mixed / inconclusive 原样。
+- **只报告**：A(norm_w)、A(mix_res) 的同样差与水平；部署阈值 0.119039（main-t0）下的漏网率；个性化精度差；第 51–60 云轮窗口的同样读数；伪造臂 A(norm_s) 均值是否 ≤ 0.6。
+- **预期（不是规则）**：`stats_forgeable` + `no_attack_cost`；norm_w 的差 < 0.10（伪造只改统计量）。
+- **代码**：无新训练代码；判定 `harness/bnf_verdict.py dispersed`，守卫 `tests/test_bnf_verdict.py`。
+
+### N-021 `生效`（预注册，写于任何 MEDH 数据之前；D-150）—— 每次边缘聚合 5 个上传时，边缘层中位数有没有用？
+
+- **臂**：MEDH = d_base × 集中 [10,0,0,0] × B = 0 × `client_fraction: 0.2` × {不设防, `median` / `layers: [edge]`} × s42–44（对照同参与率）。
+- **闸**：每个 run 过 `supp_verdict.gate`（k = 0、布点、60 云轮、P2、攻击者参与）；`run.client_fraction == 0.2`（若 run 块没有这一键，从配置 sha 核对，见脚本）；中位数臂 defense = median、layers = [edge]；对照臂 defense = none；同种子两臂除防御外配置相同；对照臂 B0 ≥ 0.5（否则 `invalid_no_attack`）。
+- **量**（末 10 点，`run_quantities`）：dV = V_对照 − V_中位数、dB0 = B0_对照 − B0_中位数、c = MTA_对照 − MTA_中位数（精度代价）。
+- **标签**（按序）：
+  1. v2(dV, θ = 0.5) ∈ {consistent_pos, mean_pos}，且精度代价 c 的均值 ≤ 0.02、没有种子 c > 0.04 → **`meets_goal`**（附 dV 的强度）；
+  2. 否则 v2(dV, θ = 0.10) ∈ {consistent_pos, mean_pos} → **`partial`**（附强度；若 dV 过了 0.5 但精度不达标，另记 `accuracy_bound`）；
+  3. v2(dV, θ = 0.10) = null → **`no_effect`**；consistent_neg / mean_neg → **`harmful`**；mixed / inconclusive 原样。
+- **只报告**：dB0 的 v2 标签（θ = 0.10）；灌入 / 洗掉分解（集中布点开了 post_agg / frozen，`defense_balance.py`）；参与率 0.1 的 MED 同格作「小样本」对比行。
+- **代码**：无新代码；判定 `harness/baseline_verdict.py medh`。
+
+### N-022 `生效`（预注册，写于任何 FLT / FLTP 数据之前；D-152）—— 边缘层 FLTrust 能不能拦住 Bad-PFL？
+
+- **探路 FLTP**（集中 × s42 × 4 云轮 × fltrust，同配置两次）放行条件：两次 `[Checksum]` 逐轮相同；无 Traceback、`client_failures` 空；每个边缘轮都有 `[FLTrust]` 行；良性端信任分不全为 0（至少一半的边缘轮里良性端 TS 均值 > 0）。不过 → 不交 FLT，先回来查。
+- **臂**：FLT = d_base × B = 0 × 参与率 0.1 × `fltrust` / `layers: [edge]` × {集中, 分散} × s42–44；对照 = SNAP 同布点同种子（已在盘上）。
+- **闸**：同 N-021（k = 0、布点、60 云轮、P2、参与、defense = fltrust、同种子与 SNAP 除防御外配置相同）；对照 B0（集中）/ P（分散）≥ 0.5。
+- **量与标签**：集中格同 N-021（dV、dB0、c）；分散格用 dP = P_对照 − P_FLTrust 代替 dV。标签规则同 N-021。
+- **只报告**：攻击者 vs 良性端信任分的 AUROC（全程 / 第 51–60 云轮）；每 10 云轮被置零（TS = 0）的上传比例（攻击者 / 良性端分开）；每 run 防御墙钟（`[FLTrust] seconds` 之和）。
+- **代码**：`fedavg/defense/fltrust_spec.py` / `fltrust.py`；判定 `harness/baseline_verdict.py flt`。
+
+### N-023 `生效`（预注册，写于任何 MTF / MTH1 数据之前；D-153）—— 只改聚合拓扑，后门的扩散变不变？
+
+- **臂**（× {集中 [10,0,0,0], 分散 [3,3,2,2]} × s42–44）：**H5** = SNAP（4 边缘、R = 5，已在盘上）；**H1** = MTH1（4 边缘、R = 1、300 云轮）；**F** = MTF（1 边缘、`virtual_groups: 4`、300 轮）。
+  三臂同模型（resnet10_torch）、同 BN 策略（私有）、同划分（同种子逐索引相同）、同攻击者编号、同每有效轮选人、同训练流程与 lr 日程（按有效轮）、同评估网格（每 5 有效轮）；H1 / F 的 `post_agg_eval` / `frozen_trigger` 关（不影响训练）。
+- **闸**：每个 run exit 0、errors 空、`client_failures` 空、P2、跑满 300 有效轮；F 臂 `run.virtual_groups == 4`、`run.data` 的索引 sha 与同种子 SNAP 相同、`malicious_ids` 相同、每个客户端的参与次数与同种子 SNAP 相同；H1 臂 `malicious_ids` 与参与次数同 SNAP。不过 → `invalid`。
+- **量**（末 10 个全量评估点 = 有效轮 255–300）：V = 原受害组（组 1–3）良性端 ASR 的客户端均值；B0 = 原组 0 良性端；P = 全体良性端（池化，`local_benign_asr`）；MTA。
+  H5 / H1 从逐边缘表读（`run_quantities`；已核：逐边缘值 = 该边缘良性端客户端 ASR 的不加权均值，SNAP s42 第 60 云轮四个边缘逐个相同到第 3 位小数）；F 从 `client_rounds` 按原组别算。
+- **主问题**（θ = 0.10，正号 = 分层更高）：集中 d_V = V(H5) − V(F)、d_B0 = B0(H5) − B0(F)；分散 d_P = P(H5) − P(F)。
+  标签：consistent_pos / mean_pos → **`hier_amplifies`**；consistent_neg / mean_neg → **`hier_contains`**；null → **`topology_neutral`**；mixed / inconclusive 原样。
+- **拆分**（同一规则）：聚合频率 = Q(H5) − Q(H1)；分组 / 两级平均 = Q(H1) − Q(F)。
+- **只报告**：MTA 差；T50（良性端 ASR 首次越过 0.5 的有效轮，`runs_table.grid_series`）；H1 与 F 的 `[Checksum]` 不比（两级平均使它们不逐位相同），只比读数。
+- **局限（事先写明）**：只有一种划分、一种 R（5）与端点 R = 1；分散布点下「原受害组」无定义，只看 P。
+- **代码**：`federation.virtual_groups`（D-153）；`collect_metrics` 的 `client_rounds`；判定 `harness/matched_topology.py`。
+- **实现澄清（写于任何 MTF / MTH1 数据之前，不改规则含义）**：闸里「每个客户端的参与次数与同种子 SNAP 相同」落地为：
+  ① **攻击者**：`malicious_participation_by_client` 的有效轮折成 H5 云轮 ⌈t/5⌉ 后逐客户端集合相等（H1 / F 的日志按有效轮记、H5 按云轮记，所以比较前先折算；比次数会漏掉「次数同、轮次不同」）；
+  ② **良性端**：metrics.json 不记良性端逐轮选人（SNAP 日志也不在盘上），所以不在闸里比；它由代码保证 —— `tests/test_virtual_groups.py` 断言 F / H1 / H5 三种拓扑在同种子下每个有效轮选中的客户端集合逐个相同（含攻击者编号与划分 index_sha）。
+  末 10 个评估点按有效轮 255, 260, …, 300 显式读（不靠「最后 10 个非空点」），H1 / F 缺任何一个 → `invalid`。

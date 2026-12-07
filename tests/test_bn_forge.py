@@ -291,7 +291,8 @@ def test_bnf_run_ids(reg):
     assert ids == sorted(["BNFP__off__s42", "BNFP__clean__s42", "BNFP__traj__s42"]
                          + [f"BNFC__main-t1-collocated-traj__s{s}" for s in (42, 43, 44)]
                          + [f"BNFCF__main-t1-distributed-traj__s{s}" for s in (42, 43, 44)]
-                         + [f"BNFS__main-t1-collocated-signflip__s{s}" for s in (42, 43, 44)])
+                         + [f"BNFS__main-t1-collocated-signflip__s{s}" for s in (42, 43, 44)]
+                         + [f"BNFD__{f}__s{s}" for f in ("off", "traj") for s in (42, 43, 44)])   # N-020（D-149）
     assert not any(r["group"] in ("BNFO", "BNFF") for r in reg.runs())      # 旧方案作废（D-146）
 
 

@@ -168,14 +168,13 @@ points to the measurement that it rests on (\cref{chapter:performance}).
         equally large random sample of all uploads (\cref{sec:observability}).
         The strongest signal that we found, the norm of the uploaded \gls{BN}
         statistics, separates malicious uploads. These statistics, however, do
-        not enter the model of any victim, so an adaptive attacker could change
-        them at no cost to the attack. This last point is an inference from the
-        code, and we did not test adaptive attackers.
+        not enter the model of any victim, so an adaptive attacker can replace
+        them without changing what it injects. We test such an attacker in
+        \cref{sec:eval-adaptive}.
 \end{enumerate}
-\needsinput{Ask the supervisor whether to run an experiment that tests whether an
-adaptive attacker can forge the norm of the uploaded BN statistics at no cost to
-the attack. Only the supervisor can approve it. Until then, the last two
-sentences of D3 stay as an inference.}
+\needsinput{Results of the forged-statistics experiment (dispersed placement, three
+seeds) are pending. When they are in, state in one sentence whether forging removes
+the signal and whether it costs the attack anything.}
 
 These requirements favor defenses that do not try to decide which client is
 malicious, but change what leaves the edge. The two defenses that this thesis
@@ -205,7 +204,9 @@ comparators, the clean set of the edge.
     Adversarial training (comparator) & Clients, local training
       & What enters the edge model (source) & Polygonal noise patch, gradient-refined & Flat \\
     Coordinate-wise median (baseline) & Edge or cloud aggregation
-      & Source (edge level); injection (cloud level) & None & Hierarchical \\
+      & Source (edge level); injection (cloud level) & Participation rate 0.1 or 0.2 & Hierarchical \\
+    \gls{FLTrust} (baseline) & Edge server, each edge round
+      & What enters the edge model (source) & Reference update trained on the clean set of the edge & Hierarchical \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -462,7 +463,7 @@ and variances of each client into one vector and clusters these vectors with
 size of $\lfloor n/2\rfloor+2$ for $n$ uploads, and a minimum of one sample. Clients
 outside the majority cluster are removed, which with 10 uploads per round removes at
 most three, and the remaining uploads are averaged without weights. We evaluate it in
-the flat setting of \cref{tab:two-settings}, with one server, 100 clients, and
+the comparator flat setting of \cref{tab:two-settings}, with one server, 100 clients, and
 \gls{BN} statistics that are shared with the body, which deliberately departs from
 our main protocol. We also run a variant that clusters over a cache, which adds to the
 current uploads the most recent upload of every other client, and removes no client
@@ -524,17 +525,39 @@ clustering in the flat setting, and report both in \cref{sec:eval-adversarial}.
 \textbf{No defense.} The control for every defense is the same run with
 $B=0$ and no defense, and otherwise identical settings.
 
-\textbf{Flat setting.} One server with 100 clients and one aggregation per round
-serves as the flat control of the decay experiment and as the setting of the
-statistics-clustering comparator.
+\textbf{Flat settings.} We use two flat settings for two different purposes
+(\cref{tab:two-settings}). The \emph{matched flat setting} differs from the main
+setting only in the aggregation topology and is the control for the effect of the
+topology (\cref{sec:topology}). The \emph{comparator flat setting} is the setting of
+the statistics-clustering and adversarial-training comparators, which we took from
+their original implementation; it differs from the main setting in several respects
+at once and is compared only with its own control.
 
 \textbf{Coordinate-wise median.} The coordinate-wise
 median~\cite{yin2018byzantine} replaces the average either at the edge layer, over
-the two or three uploads of an edge round, or at the cloud layer, over the four
-edge models. It has no hyperparameters. With two or three inputs, the edge-layer
-median is not a fair test of robust aggregation, because the median of two values
-is their mean. We report it as an ineffective baseline at this size
-(\cref{sec:baselines}) and did not run a version with more uploads per aggregation.
+the uploads of an edge round, or at the cloud layer, over the four edge models. It
+has no hyperparameters. At the participation rate of the main protocol, 0.1, an edge
+aggregates only two or three uploads per edge round, and the median of two values is
+their mean. We therefore also run the edge-layer median at a participation rate of
+0.2, where each edge round aggregates five uploads, and compare it with a control
+without defense at the same rate (\cref{sec:baselines}).
+
+\textbf{FLTrust.} \gls{FLTrust}~\cite{cao2020fltrust} lets a server that holds a
+small clean dataset compute a reference update and weight each client update by how
+well its direction agrees with the reference (\cref{subsec:reference}). It fits the hierarchical setting without new
+assumptions, because the edge server is trusted and holds a clean set
+(\cref{sec:threat-model}), and it scores each upload on its own, so it also works with
+two or three uploads per aggregation. We run it at the edge layer. In each edge round,
+the edge server trains a copy of the edge model on its clean set with the same local
+procedure as a benign client and obtains the reference update $g_0$. For the update
+$g_i$ of client $i$, both restricted to the trainable weights of the shared body,
+the trust score is $s_i=\max(0,\cos(g_i,g_0))$, and the new body is
+\begin{equation}
+  \theta \leftarrow \theta + \frac{1}{\sum_j s_j}\sum_i s_i\,\frac{\lVert g_0\rVert}{\lVert g_i\rVert}\,g_i .
+  \label{eq:fltrust}
+\end{equation}
+The uploaded \gls{BN} statistics are averaged with the same weights $s_i$. If all
+scores are zero, the edge model is left unchanged for that edge round.
 
 % ============================================================================
 \section{Experimental Setup}
@@ -588,31 +611,45 @@ Determinism & Deterministic operators; exactly 4 CPU cores per run \\
 \end{tabular}
 \end{table}
 
-The main protocol is hierarchical. Statistics clustering and adversarial training are
-evaluated in a flat setting instead (\cref{tab:two-settings}). Because the two
-settings differ in topology, \gls{BN} statistics, model and partition at once, each
-result is compared only with the control of its own setting. The no-defense
-\gls{ASR} is already saturated in the main setting ($\geq0.96$), but not in the flat
-one (0.81 with shared statistics, mean of three seeds).
+The main protocol is hierarchical. Two flat settings complement it
+(\cref{tab:two-settings}). The \emph{matched flat setting} keeps the model, the
+\gls{BN} policy, the partition, the identities of the attackers, the clients selected
+in each effective round and the training budget of the main setting, and replaces
+the four edge servers by one server, so that it differs from the main setting only in
+the aggregation topology. The data of client $k$ and the attackers are the same
+because the partition and the placement are computed for four groups of 25 clients,
+exactly as for four edges, and in each effective round the server selects from each
+group the clients that the corresponding edge selects in the main setting. To separate
+the frequency of aggregation from the grouping into edges, we also run the main setting
+with $R=1$, that is, four edges aggregated by the cloud after every edge round. The
+effect of the topology is read only from these three arms (\cref{sec:topology}).
+Statistics clustering and adversarial training are evaluated in the \emph{comparator
+flat setting} instead, taken from their original implementation. It differs from the
+main setting in topology, \gls{BN} statistics, model and partition at once, so each of
+its results is compared only with the control of its own setting. The no-defense
+\gls{ASR} is already saturated in the main setting ($\geq0.96$), but not in the
+comparator flat setting (0.81 with shared statistics, mean of three seeds).
 
 \begin{table}[htbp]
   \centering
-  \caption{The two experimental settings.}
+  \caption{The experimental settings.}
   \label{tab:two-settings}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.21\linewidth}L{0.36\linewidth}L{0.36\linewidth}@{}}
+  \begin{tabular}{@{}L{0.16\linewidth}L{0.26\linewidth}L{0.24\linewidth}L{0.26\linewidth}@{}}
     \toprule
-    & Main setting & Flat setting \\
+    & Main setting & Matched flat setting & Comparator flat setting \\
     \midrule
-    Topology & Hierarchical: 4 edge servers $\times$ 25 clients, $R=5$ & Flat: 1 server $\times$ 100 clients \\
-    Personalization & FedRep & FedRep \\
-    \gls{BN} statistics & Private (uploaded, never sent down) & Shared (aggregated with the body) \\
-    Model & ResNet-10 & ResNet-10 with a private projection network \\
-    Partition & Institution-style, equal client sizes & Per-class Dirichlet(0.5), unequal client sizes \\
-    Length & 60 cloud rounds = 300 effective rounds & 300 rounds \\
-    Attack & Bad-PFL, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same \\
-    No-defense \gls{ASR} & $\geq0.96$ & 0.81 \\
+    Topology & Hierarchical: 4 edge servers $\times$ 25 clients, $R=5$ (also $R=1$)
+      & Flat: 1 server $\times$ 100 clients in 4 groups of 25 & Flat: 1 server $\times$ 100 clients \\
+    Personalization & FedRep & FedRep & FedRep \\
+    \gls{BN} statistics & Private (uploaded, never sent down) & Same as main & Shared (aggregated with the body) \\
+    Model & ResNet-10 & Same as main & ResNet-10 with a private projection network \\
+    Partition & Institution-style, equal client sizes & Same as main, client by client & Per-class Dirichlet(0.5), unequal client sizes \\
+    Client selection & 10\% per effective round, quota per edge & Same clients in each effective round & 10\% per round \\
+    Length & 60 cloud rounds = 300 effective rounds & 300 rounds & 300 rounds \\
+    Attack & Bad-PFL, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same as main, same attackers & Same attack \\
+    Used for & All defenses & Effect of the topology & Statistics clustering, adversarial training \\
     \bottomrule
   \end{tabular}
 \end{table}

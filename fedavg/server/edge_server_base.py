@@ -23,7 +23,7 @@ from models.model_utils import get_model_bytes
 from models.cnn import get_bn_stat_indices
 from aggregation.client_update import as_client_update
 from .robust_aggregation import RobustAggregationMixin
-from .participation import edge_quota, round_index
+from .participation import edge_quota, round_index, virtual_group_rngs, virtual_group_select
 from alignment import get_switch
 
 
@@ -53,6 +53,11 @@ class EdgeServerBase(RobustAggregationMixin, ABC):
         # ── 独立播种的 RNG：客户端选取必须可复现，否则矩阵里同一格重跑对不上。
         # 每个 edge 一条独立流（seed, edge_id），互不干扰全局 np.random。
         self.rng = np.random.default_rng([int(config.get("seed", 42)), int(edge_id)])
+        # D-153 虚拟组（配对拓扑实验的平坦臂）：单个边缘按 G 个虚拟组各自选人，与 G 个真实边缘逐个相同。
+        # 不写（None）→ 不建、select_clients 走原路径，逐字节不变。
+        _vg = config["federation"].get("virtual_groups")
+        self._vg_rngs = (virtual_group_rngs(int(config.get("seed", 42)), int(_vg))
+                         if _vg is not None else None)
 
         # ── 轮号轴（A08 lr / D02 配额；不写 = 云轮号，旧行为）──────────────
         self._edge_rounds = int(config["federation"].get("edge_rounds", 1) or 1)
@@ -116,6 +121,13 @@ class EdgeServerBase(RobustAggregationMixin, ABC):
         cloud（旧）= 云轮号；effective = 有效轮（需要 edge_round_idx）。
         """
         self.current_round = (int(round_idx), None if edge_round_idx is None else int(edge_round_idx))
+        if self._vg_rngs is not None:              # D-153：虚拟组选人（server/participation.virtual_group_select）
+            idx = virtual_group_select(
+                self._vg_rngs,
+                round_index(round_idx, edge_round_idx, self._edge_rounds, self._quota_axis),
+                n_clients=len(self.clients),
+                client_fraction=float(self.config["federation"]["client_fraction"]))
+            return [self.clients[int(i)] for i in idx]
         n_select = self._n_select(
             round_index(round_idx, edge_round_idx, self._edge_rounds, self._quota_axis))
         idx      = self.rng.choice(len(self.clients), n_select, replace=False)

@@ -257,7 +257,10 @@ in the flat setting and 0.26 (0.22--0.31) in the hierarchical setting, both meas
 on all benign clients and without subtracting a floor. In the last window, rounds
 305--350, the \gls{ASR} of all benign clients in the flat setting is at most 0.20 in
 all three seeds. The decay is therefore not specific to the hierarchical structure,
-which retains slightly more in each seed, by 0.01 to 0.05. We also measured the
+which retains slightly more in each seed, by 0.01 to 0.05. This flat control is not
+fully matched to the hierarchical runs; in particular, its malicious clients are
+different clients. \Cref{sec:topology} reports an experiment in which only the
+aggregation topology changes. We also measured the
 durability defined in \cref{subsec:metrics}, the time for which the \gls{ASR} of
 benign clients stays above 0.5 after the stop. It is 32 effective rounds on average
 in the hierarchical setting (10--60 across the seeds) and 40 in the flat one
@@ -265,6 +268,27 @@ in the hierarchical setting (10--60 across the seeds) and 40 in the flat one
 the hierarchical setting the \gls{ASR} oscillates within a cycle. In seed 43 it was
 already 0.42 at the last cloud round of poisoning and rose to 0.61 at the next one,
 so the durability of this seed depends on the phase of the cycle.
+
+\subsection{Effect of the Aggregation Topology}
+\label{sec:topology}
+
+The comparisons with a flat control so far change more than the topology. This
+subsection isolates it with the three arms of \cref{sec:experimental-setup}: the main
+setting ($R=5$), the main setting with $R=1$, and the matched flat setting, under both
+placements and with three seeds. The three arms train the same clients in every
+effective round, on the same data and with the same attackers, and are evaluated at
+the same effective rounds. We read the \gls{ASR} over effective rounds 255--300. For
+the flat arm, the victim groups and the attacker group are the clients that form the
+victim edges and the attacker edge in the main setting. The difference between $R=5$
+and $R=1$ isolates the frequency of cloud aggregation, and the difference between
+$R=1$ and the flat arm isolates the grouping into edges, that is, the two-level
+average.
+
+\needsinput{Results of the matched-topology experiment are pending (12 runs). Add a
+table: the three arms $\times$ \{victim groups, attacker group, all benign clients\}
+\gls{ASR}, accuracy and the time until the \gls{ASR} first exceeds 0.5, with one
+paragraph on the frequency and grouping parts. Keep the threshold of 0.10 and report
+the three seeds.}
 
 Three observations summarize this section. The attacker edge is implanted as soon as
 poisoning starts, at every stage of training that we tried, and the peak that reaches
@@ -339,8 +363,8 @@ part is 0.90--0.91, against 0.77--0.82 for the weight part (the open diamond in 
 last row of \cref{fig:observability}(a) is the statistics part), so the norm separates
 attackers mainly through the change in the \gls{BN} statistics. These statistics are
 private to each client in our setting and do not enter the model of any victim, so an
-adaptive attacker could possibly change them at no cost to the attack. This is an
-inference from the code, and we did not test adaptive attackers.
+adaptive attacker can replace them without changing what it injects. We test such an
+attacker in \cref{sec:eval-adaptive}.
 
 \begin{table}[htbp]
   \centering
@@ -376,7 +400,7 @@ views.
 Taken together, in these experiments, with edges that are only mildly homogeneous and
 attackers that do not adapt, the edge has no advantage in recognizing which of its
 clients poison. The best separation comes from the change in the \gls{BN} statistics,
-which an adaptive attacker could forge. The defenses of the next section therefore do
+which an adaptive attacker can forge (\cref{sec:eval-adaptive}). The defenses of the next section therefore do
 not rely on telling attackers apart, and detection is tested there only in the form of
 comparators.
 
@@ -578,8 +602,8 @@ whole, and the clean set of the edge allow the edge to recognize attackers after
 report the clustering on statistics first, in the flat setting in which it was designed,
 and then the filtering by reference in the hierarchical setting.
 
-\textbf{Clustering on batch-normalization statistics.} The experiments use the flat
-setting of \cref{tab:two-settings}, with one server and 100 clients, the per-class
+\textbf{Clustering on batch-normalization statistics.} The experiments use the comparator
+flat setting of \cref{tab:two-settings}, with one server and 100 clients, the per-class
 Dirichlet partition, and shared \gls{BN} statistics. They are not comparable with the
 main setting. They reproduce the server-side clustering step of CCS, which already used
 \gls{BN} statistics in flat federated learning, so we do not claim it as our
@@ -713,6 +737,29 @@ only the institution-style partition.
     \label{fig:benign-misjudgement}
 \end{figure}
 
+\subsection{An Adaptive Attacker That Forges the Statistics}
+\label{sec:eval-adaptive}
+
+The strongest detection signal of \cref{sec:observability} is the norm of the uploaded
+\gls{BN} statistics, and requirement D3 rests on the claim that an attacker can remove
+it (\cref{sec:design-requirements}). We test this claim with an adaptive attacker that
+poisons and trains its generator as before but replaces the \gls{BN} statistics in its
+upload. During the local update it accumulates, at every step and before poisoning,
+the statistics of the current weights on the clean part of the batch, and it uploads
+these instead of the statistics of the poisoned training. The weights that it uploads
+are unchanged. We compare it with the honest attacker under dispersed placement, the
+setting in which \cref{sec:observability} measured the signal, with $B=0$ and three
+seeds. Two questions are asked, each with a threshold of 0.10: whether the global-view
+\gls{AUROC} of the statistics norm drops, and whether the \gls{ASR} of all benign
+clients drops, which would be a cost to the attack.
+
+\needsinput{Results of the forged-statistics experiment (dispersed placement, three
+seeds) are pending. Add a table: \{honest, forged\} $\times$ \{AUROC of the statistics
+norm, of the weight norm and of the reference score; ASR of all benign clients;
+accuracy\}. Add the concentrated-placement run with $B=1$ as a supplement (reference
+score AUROC and the share of attacker uploads that pass the deployed threshold), with
+the numbers taken from FACTCHECK.}
+
 \subsection{Client-Side Adversarial Training}
 \label{sec:eval-adversarial}
 
@@ -730,6 +777,14 @@ clustering.
 \section{Baselines}
 \label{sec:baselines}
 
+This section compares the proposed defenses with two established ones in the
+hierarchical setting: the coordinate-wise median at two participation rates
+(\cref{sec:baselines-median}) and \gls{FLTrust} at the edge layer
+(\cref{sec:baselines-fltrust}). Both are described in \cref{sec:defense-baselines}.
+
+\subsection{Coordinate-Wise Median}
+\label{sec:baselines-median}
+
 The coordinate-wise median replaces the average either at the edge layer, over the uploads of
 an edge round, or at the cloud layer, over the four edge models (\cref{sec:defense-baselines}).
 With concentrated attackers, the edge-layer median lowers the \gls{ASR} of the victim
@@ -739,14 +794,36 @@ and 0.001. With dispersed attackers, the \gls{ASR} of all benign clients goes fr
 without defense. Both are far weaker than edge-shared blocks, which reach 0.281 on the victim
 edges.
 
-These runs are not a fair test of robust aggregation inside the edge. At a participation
-rate of 10\%, an edge aggregates only two or three uploads per edge round, and the median
-of two values is their mean. A fairer test would need more uploads per aggregation, which we
-did not run, so the result shows only that the median is ineffective at this size.
+At a participation rate of 0.1, however, an edge aggregates only two or three uploads per
+edge round, and the median of two values is their mean. We therefore repeat the edge-layer
+median at a participation rate of 0.2, where each edge round aggregates five uploads, with
+concentrated attackers, $B=0$ and three seeds, and compare it with a control without
+defense at the same rate.
 
-\needsinput{Ask the supervisor whether to add baselines to this section. Two are missing: the
-edge-layer median with more uploads per aggregation, a participation rate of 0.2, and weaker
-attacks such as BadNets, Blended and DBA. Neither has been run.}
+\needsinput{Results of the edge-layer median at a participation rate of 0.2 are pending
+(6 runs). Report the drop in the ASR of the victim edges and of the attacker edge and
+the accuracy cost, per seed and as a mean, against the goal of a drop of at least 0.5 at
+an accuracy cost of at most 0.02.}
+
+\subsection{FLTrust}
+\label{sec:baselines-fltrust}
+
+\gls{FLTrust} runs at the edge layer with the clean set of each edge as its root
+dataset, at the participation rate of the main protocol, with $B=0$, under both
+placements and with three seeds. Its control is the run without defense of the same
+placement and seed. The quantities and the goal are those of the median.
+
+\needsinput{Results of edge-layer FLTrust are pending (a short pilot, then 6 runs).
+Report the drop in the ASR (victim edges for concentrated placement, all benign clients
+for dispersed placement), the accuracy cost, and how often attacker and benign uploads
+receive a trust score of zero.}
+
+We do not evaluate weaker attacks with a fixed trigger, such as BadNets, Blended and
+DBA. Bad-PFL is designed against the protection that personalization gives
+(\cref{sec:def-pfl}), whereas fixed triggers are already weak against it: against
+FedRep, which keeps the classification head private, they stayed below an \gls{ASR} of
+20\% in the study of Qin et al.~\cite{qin2023revisiting}. We did not verify this in our
+system.
 
 % ============================================================================
 \section{Comparison of the Defenses}
@@ -765,6 +842,11 @@ an accuracy cost of 0.002, and filtering together with edge-shared blocks gives 
 effect, and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
 above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
 placement rests on one seed.
+
+\needsinput{When the baseline results of \cref{sec:baselines} are in, add rows for the
+edge-layer median at a participation rate of 0.2 (with its own no-defense row or a note)
+and for edge-layer \gls{FLTrust} to \cref{tab:defense-summary} and \cref{fig:comparison},
+and revise the sentence on the medians.}
 
 \begin{table}[htbp]
   \centering

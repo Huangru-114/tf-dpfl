@@ -509,3 +509,99 @@ def test_real_honest_and_forged_runs_pass_the_placebo_gates_except_mode():
     for s in B.SEEDS:
         g = B.first_divergence(B.full_series(pl[s], B.VICTIMS), B.full_series(hn[s], B.VICTIMS))
         assert g is not None and g <= B.CHANNEL_ROUND, (s, g)
+
+
+# ══ N-020 分散布点 dispersed（D-149）═════════════════════════════════════════
+def _dsp(seed, forged, P=0.7, mta=0.65, cks=None):
+    return {"run": {"seed": seed, "bn_forge": "traj" if forged else "off", "edge_ref_mode": "observe",
+                    "n_rounds": 60, "edge_rounds": 5, "n_edges": 4, "poison_ratio": 0.2, "partition": "designed",
+                    "partition_profile": None, "edge_shared_blocks": 0, "malicious_per_edge": [3, 3, 2, 2]},
+            "client_failures": [], "_P": P, "_mta": mta,
+            "checksums": [{"round": r, "global": f"{seed}-{r}" if cks is None else cks} for r in range(1, 61)]}
+
+
+@pytest.fixture
+def stub_dispersed(monkeypatch):
+    """闸 / 量 / AUROC 打桩：A 由 run 里的 _A[分数] 给。"""
+    monkeypatch.setattr(B, "supp_gate", lambda m, **kw: [])
+    monkeypatch.setattr(B, "_forge_gate", lambda m, mode: [] if m["run"]["bn_forge"] == mode else ["没伪造"])
+    monkeypatch.setattr(B, "run_quantities", lambda m: {"P": m["_P"], "MTA": m["_mta"], "V": None, "B0": None})
+    monkeypatch.setattr(B, "global_auroc", lambda m, key, rounds=None: m["_A"][key])
+    monkeypatch.setattr(B, "separability", lambda m, s, rounds=None: m["_A"][s])
+    monkeypatch.setattr(B, "leak_rate", lambda m, tau=0.0, rounds=None: 0.5)
+
+
+def _arms(a_h, a_f, p_h=(0.7, 0.7, 0.7), p_f=(0.7, 0.7, 0.7)):
+    hon, frg, snap = {}, {}, {}
+    for i, s in enumerate(B.SEEDS):
+        hon[s] = {**_dsp(s, False, P=p_h[i]), "_A": {"norm_s": a_h[i], "norm_w": 0.6, "mix_res": 0.8}}
+        frg[s] = {**_dsp(s, True, P=p_f[i]), "_A": {"norm_s": a_f[i], "norm_w": 0.58, "mix_res": 0.75}}
+        snap[s] = _dsp(s, False)
+    return hon, frg, snap
+
+
+@pytest.mark.parametrize("a_h,a_f,want", [
+    ((0.90, 0.91, 0.90), (0.55, 0.50, 0.60), "stats_forgeable"),
+    ((0.90, 0.91, 0.90), (0.88, 0.85, 0.95), "stats_robust"),
+    ((0.75, 0.76, 0.74), (0.90, 0.92, 0.88), "stats_sharper"),
+    ((0.90, 0.80, 0.90), (0.50, 0.95, 0.85), "mixed"),
+    ((0.90, 0.91, 0.90), (0.75, 0.88, 0.89), "inconclusive"),
+    ((0.65, 0.66, 0.70), (0.30, 0.30, 0.30), "no_signal"),
+])
+def test_dispersed_q1_labels(stub_dispersed, a_h, a_f, want):
+    r = B.judge_dispersed(*_arms(a_h, a_f))
+    assert r["verdict"] == "judged" and r["q1"]["verdict"] == want
+
+
+@pytest.mark.parametrize("p_f,want", [((0.4, 0.45, 0.5), "attack_cost"), ((0.68, 0.72, 0.7), "no_attack_cost"),
+                                      ((0.9, 0.9, 0.9), "no_attack_cost"), ((0.5, 0.9, 0.7), "mixed")])
+def test_dispersed_q2_labels(stub_dispersed, p_f, want):
+    r = B.judge_dispersed(*_arms((0.9,) * 3, (0.5,) * 3, p_f=p_f))
+    assert r["q2"]["verdict"] == want
+
+
+def test_dispersed_gates(stub_dispersed):
+    hon, frg, snap = _arms((0.9,) * 3, (0.5,) * 3)
+    bad = copy.deepcopy(snap)
+    bad[43]["checksums"][30]["global"] = "x"
+    assert B.judge_dispersed(hon, frg, bad)["verdict"] == "invalid_checksum"
+    h2 = copy.deepcopy(hon)
+    h2[44]["_P"] = 0.3
+    assert B.judge_dispersed(h2, frg, snap)["verdict"] == "invalid_no_attack"
+    f2 = copy.deepcopy(frg)
+    f2[42]["run"]["bn_forge"] = "off"
+    assert B.judge_dispersed(hon, f2, snap)["verdict"] == "invalid"
+    h3 = copy.deepcopy(hon)
+    h3[42]["run"]["edge_ref_mode"] = "filter"
+    assert B.judge_dispersed(h3, frg, snap)["verdict"] == "invalid"
+    f3 = copy.deepcopy(frg)
+    f3[43]["run"]["edge_shared_blocks"] = 1
+    assert B.judge_dispersed(hon, f3, snap)["verdict"] == "invalid"
+    assert B.judge_dispersed({42: hon[42]}, frg, snap)["verdict"] == "invalid"
+
+
+def test_dispersed_report_fields(stub_dispersed):
+    r = B.judge_dispersed(*_arms((0.9,) * 3, (0.5,) * 3))
+    rep = r["report"]
+    assert rep["d_norm_w"]["per_seed"] == [0.02, 0.02, 0.02] and rep["d_norm_w"]["label"] == "null"
+    assert rep["d_mix_res"]["mean"] == 0.05
+    assert rep["forged_norm_s_mean"] == 0.5 and rep["forged_norm_s_le_0.6"] is True
+    assert r["q1"]["d1"]["per_seed"] == [0.4, 0.4, 0.4] and r["q1"]["strength"] == "consistent"
+
+
+SNAPD = ROOT / "experiments/defense/edge-native/results/P2/SNAP"
+
+
+@pytest.mark.skipif(not SNAPD.exists(), reason="SNAP 结果不在盘上")
+def test_dispersed_real_snap_is_rejected_by_the_gate():
+    """真实数据锚点：SNAP 分散没有开 edge_ref → 冒充 BNFD 两臂时被闸拦下（闸真的读 run 块）。"""
+    runs = {s: json.loads((SNAPD / f"SNAP__distributed__s{s}.metrics.json").read_text()) for s in B.SEEDS}
+    r = B.judge_dispersed(runs, runs, runs)
+    assert r["verdict"] == "invalid" and any("edge_ref" in x for x in r["reasons"])
+
+
+@pytest.mark.skipif(not SNAPD.exists(), reason="SNAP 结果不在盘上")
+def test_global_auroc_on_real_snap_has_no_geometry_record():
+    """SNAP 没开 update_geometry → 没有 norm_s 可算（None），BNFD 必须开它（登记表守着）。"""
+    m = json.loads((SNAPD / "SNAP__distributed__s42.metrics.json").read_text())
+    assert B.global_auroc(m, "norm_s") is None

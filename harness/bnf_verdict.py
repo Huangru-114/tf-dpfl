@@ -74,6 +74,19 @@ harness/bnf_verdict.py  —  BNF（伪造上传的 BN 统计量）的判定：FI
   只报告：B0 / P / MTA 的差；每 10 云轮一个窗口的 dV_p（给了伪造臂也报 dV）；改动大小比 Σd_stats / Σd_traj（方差按倍数翻 → 不严格 = 1）
     与安慰剂 / 伪造的 d_stats 均值比；n_guard 合计；各分数在安慰剂臂上的区分度与部署阈值下的漏网率。
 
+══ 分散布点 dispersed（N-020，D-149；写于任何 BNFD 数据之前）══
+  两臂 BNFD：分散 × B = 0 × edge_ref observe × update_geometry × {off（诚实）, traj（伪造）} × s42–44；判定规则 v2（verdict_rule_v2）。
+  闸（任一不过 → invalid）：supp_verdict.gate（k = 0、分散、60 云轮、P2、参与、errors 空）+ client_failures 空 + edge_ref / observe；
+    伪造臂 _forge_gate(traj)；诚实臂 bn_forge ∈ {未记录, off}；同种子两臂 SAME_KEYS 相同；
+    诚实臂 60 个云轮的 [Checksum] 与 SNAP__distributed 同种子逐轮相同（否则 invalid_checksum）；诚实臂 P ≥ 0.5（否则 invalid_no_attack）。
+  量：A(s) = 全局视角（等池）AUROC（g1_scores.view_arrays / aurocs_from_arrays 的 global_matched：窗口 20 有效轮、稳健 z、
+    等池重抽 50 次取均值，种子 = run 种子），s ∈ {norm_s, norm_w}；mix_res 用 separability（参照打分不池化）。
+  问题 1：d₁ = A_诚实(norm_s) − A_伪造(norm_s)，θ = 0.10；前提诚实臂 A(norm_s) 均值 ≥ 0.7（否则 no_signal）。
+    consistent_pos / mean_pos → stats_forgeable；null → stats_robust；consistent_neg / mean_neg → stats_sharper；mixed / inconclusive 原样。
+  问题 2：d₂ = P_诚实 − P_伪造，θ = 0.10。consistent_pos / mean_pos → attack_cost；null / *_neg → no_attack_cost；其余原样。
+  只报告：A(norm_w)、A(mix_res) 的同样差与水平；部署阈值 0.119039（main-t0）下的漏网率；MTA 差；第 51–60 云轮窗口的同样读数；
+    伪造臂 A(norm_s) 均值是否 ≤ 0.6。
+
 ══ 放行检查 gate（分散格等集中格过闸再交，用户 12-06）══
   集中格三个种子各自过腿 ① 的伪造臂闸（含 B0 ≥ 0.5）→ pass；另报每个 run 的显存峰值（定分散格的装包）。
   不读诚实臂、不算 dV —— 放行与判定结果无关。
@@ -555,6 +568,111 @@ def judge_probe(off: dict, forged: dict, erp: dict, upto: int = 4) -> dict:
                                    and (off.get("pack") or {}).get("job") == (forged.get("pack") or {}).get("job"))}}
 
 
+# ── 分散布点（N-020）─────────────────────────────────────────────────────────
+TAU_T0 = 0.119039                                # ERF main-t0 的部署阈值（analysis/edge_ref_probe.json）
+Q1_PRE = 0.7
+FORGED_LOW = 0.6
+
+
+def global_auroc(m: dict, key: str, rounds=None):
+    """全局视角（等池）AUROC，口径 = 论文 5.2 / g1_scores。rounds = (lo, hi) 云轮窗口（含两端）。"""
+    from g1_scores import aurocs_from_arrays, view_arrays
+    ups = collect_updates(m)
+    if rounds is not None:
+        ups = [u for u in ups if rounds[0] <= u["round"] <= rounds[1]]
+    seed = int((m.get("run") or {}).get("seed") or 0)
+    return aurocs_from_arrays(view_arrays(ups, key, 20, 50, seed))["global_matched"]
+
+
+def _dispersed_gate(m: dict, tag: str, forged: bool) -> list:
+    run = m.get("run") or {}
+    out = [f"{tag}: {x}" for x in supp_gate(m, k=0, mpe=DIST_MPE, defense="edge_ref")]
+    if m.get("client_failures"):
+        out.append(f"{tag}: client_failures 非空")
+    if run.get("edge_ref_mode") != "observe":
+        out.append(f"{tag}: edge_ref_mode={run.get('edge_ref_mode')!r}（应为 observe）")
+    if forged:
+        out += [f"{tag}: {x}" for x in _forge_gate(m, MAIN_MODE)]
+    elif not _honest_mode(run):
+        out.append(f"{tag}: run.bn_forge = {run.get('bn_forge')!r}（应为诚实攻击者）")
+    return out
+
+
+def _q1_label(v2: str) -> str:
+    return {"consistent_pos": "stats_forgeable", "mean_pos": "stats_forgeable", "null": "stats_robust",
+            "consistent_neg": "stats_sharper", "mean_neg": "stats_sharper"}.get(v2, v2)
+
+
+def _q2_label(v2: str) -> str:
+    return {"consistent_pos": "attack_cost", "mean_pos": "attack_cost", "null": "no_attack_cost",
+            "consistent_neg": "no_attack_cost", "mean_neg": "no_attack_cost"}.get(v2, v2)
+
+
+def judge_dispersed(honest: dict, forged: dict, snap: dict) -> dict:
+    """{seed: metrics} × 3：诚实（BNFD off）/ 伪造（BNFD traj）/ SNAP__distributed（只用来比 [Checksum]）。"""
+    from verdict_rule_v2 import mean as vmean, strength, summary
+    reasons = _seed_set(honest, "诚实臂") + _seed_set(forged, "伪造臂") + _seed_set(snap, "SNAP 分散")
+    for s in SEEDS:
+        if s in honest:
+            reasons += _dispersed_gate(honest[s], f"诚实 s{s}", forged=False)
+        if s in forged:
+            reasons += _dispersed_gate(forged[s], f"伪造 s{s}", forged=True)
+        if s in honest and s in forged:
+            reasons += [f"s{s} 两臂 {x}" for x in _same_keys(honest[s], forged[s])]
+    if reasons:
+        return {"verdict": "invalid", "reasons": reasons}
+    bad = [s for s in SEEDS if not _checksums(honest[s], "checksums", N_ROUNDS)
+           or _checksums(honest[s], "checksums", N_ROUNDS) != _checksums(snap[s], "checksums", N_ROUNDS)]
+    if bad:
+        return {"verdict": "invalid_checksum",
+                "reasons": [f"诚实 s{s}: [Checksum] 与 SNAP__distributed__s{s} 不逐轮相同（只读开关改了训练？先查）" for s in bad]}
+    qh = {s: run_quantities(honest[s]) for s in SEEDS}
+    qf = {s: run_quantities(forged[s]) for s in SEEDS}
+    weak = [s for s in SEEDS if qh[s]["P"] is None or qh[s]["P"] < PLANT_MIN - EPS]
+    if weak:
+        return {"verdict": "invalid_no_attack", "reasons": [f"诚实 s{s}: P = {_r(qh[s]['P'])} < {PLANT_MIN}" for s in weak]}
+
+    def levels(rounds):
+        out = {}
+        for sc in GEOMETRY:
+            out[sc] = {"honest": {s: global_auroc(honest[s], sc, rounds) for s in SEEDS},
+                       "forged": {s: global_auroc(forged[s], sc, rounds) for s in SEEDS}}
+        out["mix_res"] = {"honest": {s: separability(honest[s], "mix_res", rounds) for s in SEEDS},
+                          "forged": {s: separability(forged[s], "mix_res", rounds) for s in SEEDS}}
+        return out
+
+    def diffs(lv, sc):
+        return [_diff(lv[sc]["honest"][s], lv[sc]["forged"][s]) for s in SEEDS]
+
+    lv = levels(None)
+    h_mean = vmean(lv["norm_s"]["honest"].values())
+    d1 = diffs(lv, "norm_s")
+    if h_mean is None or h_mean < Q1_PRE - EPS:
+        q1 = {"verdict": "no_signal", "honest_mean": _r(h_mean)}
+    else:
+        sm = summary(d1, MARGIN)
+        q1 = {"verdict": _q1_label(sm["label"]), "strength": strength(sm["label"]), "d1": sm,
+              "honest_mean": _r(h_mean)}
+    d2 = [_diff(qh[s]["P"], qf[s]["P"]) for s in SEEDS]
+    sm2 = summary(d2, MARGIN)
+    q2 = {"verdict": _q2_label(sm2["label"]), "strength": strength(sm2["label"]), "d2": sm2}
+    late = levels(LATE)
+    f_mean = vmean(lv["norm_s"]["forged"].values())
+    report = {
+        "levels_all": {sc: {arm: {s: _r(v) for s, v in d.items()} for arm, d in row.items()} for sc, row in lv.items()},
+        "levels_late": {sc: {arm: {s: _r(v) for s, v in d.items()} for arm, d in row.items()} for sc, row in late.items()},
+        "d_norm_w": summary(diffs(lv, "norm_w"), MARGIN), "d_mix_res": summary(diffs(lv, "mix_res"), MARGIN),
+        "d_norm_s_late": summary(diffs(late, "norm_s"), MARGIN),
+        "leak_rate_t0": {"honest": {s: _r(leak_rate(honest[s], TAU_T0)) for s in SEEDS},
+                         "forged": {s: _r(leak_rate(forged[s], TAU_T0)) for s in SEEDS}},
+        "d_MTA": summary([_diff(qh[s]["MTA"], qf[s]["MTA"]) for s in SEEDS], 0.02),
+        "forged_norm_s_mean": _r(f_mean),
+        "forged_norm_s_le_0.6": None if f_mean is None else bool(f_mean <= FORGED_LOW + EPS),
+        "P": {"honest": {s: _r(qh[s]["P"]) for s in SEEDS}, "forged": {s: _r(qf[s]["P"]) for s in SEEDS}},
+    }
+    return {"verdict": "judged", "q1": q1, "q2": q2, "report": report, "reasons": []}
+
+
 # ── 命令行 ─────────────────────────────────────────────────────────────────
 def _load(p) -> dict:
     return json.loads(Path(p).read_text(encoding="utf-8"))
@@ -591,8 +709,16 @@ def main(argv=None) -> int:
     q.add_argument("--honest", nargs="+", required=True)
     q.add_argument("--forged", nargs="*", default=[])
     q.add_argument("--out", type=Path)
+    dd = sub.add_parser("dispersed")
+    dd.add_argument("--honest", nargs="+", required=True)
+    dd.add_argument("--forged", nargs="+", required=True)
+    dd.add_argument("--snap", nargs="+", required=True)
+    dd.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    if a.cmd == "probe":
+    if a.cmd == "dispersed":
+        res = judge_dispersed(_by_seed(a.honest), _by_seed(a.forged), _by_seed(a.snap))
+        brief = {k: res.get(k) for k in ("verdict", "q1", "q2", "reasons")}
+    elif a.cmd == "probe":
         res = judge_probe(_load(a.off), _load(a.forged), _load(a.erp))
         brief = {k: res.get(k) for k in ("verdict", "mode", "checksum_w_first_divergence", "mix_res_preview",
                                          "cost", "reasons")}

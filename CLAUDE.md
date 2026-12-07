@@ -618,6 +618,12 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
     事实核对表 `experiments/thesis/FACTCHECK.md`（正文每个数字 → 仓库出处）；段落级提纲在 `experiments/thesis/outlines/`（**先提纲、作者审过才写正文**）。
     工具：`harness/thesis_pdf.py build|diff`（全文 / 修订对照 PDF，发给作者看）、`harness/thesis_export.py`（Overleaf 导入包）。作者的 Overleaf 没有 Git 同步 → 每轮发改过的文件让作者覆盖上传。
     上云比例更正（F-140）：隔离 B = 1 / 2 / 4 块时上云段占主干 **25.0% / 6.3% / 0.04%**（旧稿 25.1% / 6.4% / 0.14% 把私有分类头算成了上云；`harness/supp_verdict.py` 已改）。
+  - **导师意见后的补实验**（2026-12-07；D-149 … D-153、预注册 N-020 … N-023 + 判定规则 v2 `harness/verdict_rule_v2.py`；交接 edge-native current-focus 最上一节）。
+    **边缘层 FLTrust**（`defense.name: fltrust`，`layers: [edge]`；纯算术 `fedavg/defense/fltrust_spec.py`，TF 在 `fltrust.py`）：根客户端 = 边缘干净集上的普通良性 HierFedRep 客户端（每个边缘轮从下发的 edge 模型训一次），
+    信任分只算主干可训练权重，BN 统计量按信任分加权平均，全部 TS = 0 → 边缘模型不变；`[FLTrust]` 每上传一行 → `fltrust_scores`；草稿模型包 random 围栏（F-078）；`config_validate` §4l′（`TRUST_DEFENSES`）。
+    **`federation.virtual_groups: G`**（只配 `n_edges: 1`）：单边缘按 G 个虚拟组划分 / 布攻击者 / 每有效轮选人，与 G 个边缘逐个相同 → 只改聚合拓扑的匹配平铺（MTF；MTH1 = 4 边缘 R = 1）。`[设定17]` → `run.virtual_groups`；`collect_metrics` 新表 `client_rounds`（每个评估点的逐客户端 ASR；**只在开了 virtual_groups 时收**，否则 [] —— 每 run 约 +540 KB，超 S9 体积预算）。
+    判定 `harness/bnf_verdict.py dispersed`（BNFD）/ `baseline_verdict.py medh|fltp|flt`（MEDH / FLTP / FLT）/ `matched_topology.py`（MTH1 / MTF）；ATKP / ATK 挂 `atk-dropped`、MEDF 挂 `medf-superseded`（不再交）。
+    论文有效数字检查 `harness/thesis_numfmt.py`（只报告）。守卫 `test_virtual_groups` / `test_fltrust_spec` / `test_fltrust_tf`（TF）/ `test_baseline_verdict` / `test_matched_topology` / `test_verdict_rule_v2` / `test_thesis_numfmt` / `test_bnf_verdict` / `test_edge_native_registry`。
 
 **留了接口但没有实现的**（不要以为它们能用）：
 - 主动防御（需要客户端配合的防御）：接口齐了（`BaseDefense.layers` /

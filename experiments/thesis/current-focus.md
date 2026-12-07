@@ -1,3 +1,15 @@
+# 交接 —— 论文写作（2026-12-07 晚）：**按导师意见改了 03 / 04 / 05 / 06 四章；结果位置是 `\needsinput`，等补实验回传**
+
+> - 计划：`REVISION-PLAN-2026-12-07.md`（导师意见逐条 → 实验 / 代码 / 论文改法）。实验侧交接：`experiments/defense/edge-native/current-focus.md` 最上一节。
+> - 改了什么（发作者覆盖上传：`Sections/03_adversary.tex`、`04_methodology.tex`、`05_evaluation.tex`、`06_conclusion.tex`）：
+>   ① 自适应攻击者：3.x 与 4.3.1 D3 指向新节 5.x「An Adaptive Attacker That Forges the Statistics」（`sec:eval-adaptive`，数据 = BNFD，N-020）；
+>   ② 基线：表 4.x 中位数参与率 0.1 / 0.2、新增 FLTrust 一行与 4.x 一段（式 `eq:fltrust`）；5.4 拆成中位数（MEDH）与 FLTrust（FLT）两小节，并写明 BadNets / Blended / DBA 不跑的理由；
+>   ③ 拓扑：「两种平铺设置」表（匹配平铺 vs 对照平铺）+ 新节「Effect of the Aggregation Topology」（`sec:topology`，数据 = MTH1 / MTF / SNAP，N-023）；
+>   ④ 结论局限一句改成与上面一致。
+> - 编译：`python3 harness/thesis_pdf.py build --out …` 通过（本地缺 STIX Two Text 字体的 3 条报错是模板字体，与正文无关；未定义引用只剩第 2 章原有的 `TODO-RoHFL2023`）。
+> - 有效数字：规则见 `STYLE.md` §四（12-07 改：[0,1] 比率一律 3 位）。`python3 harness/thesis_numfmt.py` 列出 162 处待改（`analysis/numfmt_issues.json`），**回判定 JSON / FACTCHECK 取数，不能补 0** —— 下一轮做，改完 FACTCHECK 同步。
+> - 图的格式意见（导师 Overleaf 批注）：用户说之后再处理。
+
 # 交接 —— 论文写作（2026-12-07）：**下个会话按导师意见调整论文与补实验；先读实验侧现状**
 
 > - 下个会话开场：先问用户导师的具体意见，再对照实验侧现状定改法。实验侧现状（哪些组已回传 / 没交 / 暂停、每组交之前要确认什么）在

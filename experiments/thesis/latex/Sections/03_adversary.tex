@@ -313,9 +313,11 @@ the length $R$ of the cloud cycle. In the main experiments it is
 tailor its trigger or updates to one. Kerckhoffs's
 principle~\cite{kerckhoffs1883cryptographie} asks that a defense be evaluated against an
 adversary who knows it; our main results are therefore an \emph{optimistic}
-estimate for every defense. \Cref{sec:adaptive} discusses an adaptive
-counter-strategy for each defense, and a minimal adaptive adversary is run as a
-supplementary experiment.
+estimate for every defense. We test one adaptive adversary: an attacker that
+replaces the \gls{BN} statistics in its upload with values computed from clean data,
+to hide from detection that uses these statistics (\cref{sec:eval-adaptive}). Other
+adaptive strategies, for example an attacker that keeps its changes out of the
+edge-shared blocks, are not tested.
 
 \textbf{Placement.}
 The ten malicious clients are placed in one of three ways, chosen at random

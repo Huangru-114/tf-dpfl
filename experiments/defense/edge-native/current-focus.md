@@ -1,3 +1,30 @@
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-07 晚：**导师意见后的补实验，代码 + 登记 + 判定脚本都已完成，等集群交作业**
+
+> 计划全文 `experiments/thesis/REVISION-PLAN-2026-12-07.md`；预注册 N-020 … N-023 + 判定规则 v2（FINDINGS 2026-12-07 节，含 N-023 的实现澄清）；决定 D-149 … D-153。
+> 用户 12-07 拍板：FLTrust 作代表性分层防御；MEDH 先只做集中布点；加 H1 臂；**BadNets / Blended / DBA 不跑**（ATKP / ATK 挂 `atk-dropped`，MEDF 被 MEDH 取代挂 `medf-superseded`，两个 token 永不放行）；BNFS 用户已在集群上交了。
+
+| 组 | 是什么 | run | 判定 |
+|---|---|---|---|
+| **BNFD** | 分散布点 × 只打分 × {诚实, 伪造 traj}：伪造 BN 统计量能否抹掉统计量范数分数（论文 4.3.1 D3 / 5.2） | 6 | `python3 harness/bnf_verdict.py dispersed --honest … --forged … --snap …`（N-020） |
+| **MEDH** | 集中 × 参与率 0.2（每次边缘聚合 5 个上传）× {不设防, 边缘层中位数} | 6 | `python3 harness/baseline_verdict.py medh …`（N-021） |
+| **FLTP** | 边缘层 FLTrust 探路：集中 × s42 × 4 云轮，同配置两次 | 2 | `python3 harness/baseline_verdict.py fltp …`（四条放行条件） |
+| **FLT** | 边缘层 FLTrust × {集中, 分散} × s42–44，对照 = SNAP | 6 | `python3 harness/baseline_verdict.py flt …`（N-022）；挂 `fltp-ok` |
+| **MTH1** | 4 边缘、R = 1、300 云轮（只改聚合频率） | 6 | `python3 harness/matched_topology.py …`（N-023，H5 = SNAP） |
+| **MTF** | 1 边缘 × `virtual_groups: 4`、300 轮（划分 / 攻击者 / 每有效轮选人与 4 边缘逐个相同的平铺） | 6 | 同上 |
+
+**集群命令**（先 `git pull`；新配置类型 —— FLTrust 多一个根客户端模型、MTF 单边缘 100 端 —— 显存没测过，探路包用 2）：
+```bash
+PACK=3 PROBE_K=2 RUN_GROUPS="BNFD MEDH MTH1 MTF" bash experiments/defense/edge-native/submit.sh
+RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
+```
+提交后显示 held 而显存已知 → 回传后再跑同一命令。FLTP 回传后：判定 `pass` → `registry.yaml` 的 `available` 加 `fltp-ok` → **不带 `--group`** 全量 materialize（只多 6 行 FLT）→ 提交 → `PACK=3 RUN_GROUPS=FLT bash …/submit.sh`。
+机时估计（没有实测，按一卡三跑约 1.5 GPU 小时 / run）：26 run 约 39 GPU 小时 + FLT 约 9。
+
+**论文侧**（`experiments/thesis/latex/`，未改 Overleaf，发给作者覆盖）：03 / 04 / 05 / 06 四章已按新实验改写（自适应攻击者一节 `sec:eval-adaptive`、拓扑一节 `sec:topology`、基线两小节、两种平铺设置的表）；结果位置都是 `\needsinput`，数据回来再填。
+有效数字规则已写进 `experiments/thesis/STYLE.md` §四；`harness/thesis_numfmt.py` 列出 162 处旧的 2 位比率（清单 `experiments/thesis/analysis/numfmt_issues.json`）—— **要回判定 JSON / FACTCHECK 取 3 位数，不能补 0**，下一轮做。
+
+---
+
 # 交接 —— 阶段三（edge 原生防御）· 2026-12-07：**会话收尾。集群暂时登不上，安慰剂臂 BNFS 代码已完成但没交；下个会话先听导师意见，再调论文与补实验**
 
 > **下个会话第一件事**：问用户导师的具体意见（论文哪里要改、要补哪些实验、机时上限），再对照下面「当前状态」与 `experiments/thesis/EXPERIMENT-REQUESTS.md` 定先后。

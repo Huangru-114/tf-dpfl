@@ -66,7 +66,8 @@ FACTOR_KEYS = ("method", "attack", "defense", "n_clients", "n_edges", "edge_roun
                "edge_shared_blocks",
                "partition", "partition_condition", "partition_alpha_edge",
                "partition_profile", "partition_lambda",
-               "eval_grid", "trigger", "bn_forge")
+               "eval_grid", "trigger", "bn_forge", "virtual_groups")
+# virtual_groups（MTF / D-153，[设定17]）：扁平匹配臂（n_edges=1）按 G 组复现分层臂；none 是缺省 → 记 None，与老文件同格。
 # bn_forge（BNF / D-144，[设定16]）：伪造上传的 BN 统计量的档位；off 是缺省 → 记 None，与老文件同格（FACTOR_DEFAULTS）。
 # trigger（D-141，[设定15]）：只有 static 策略打 → 三种静态攻击靠它分格；其余策略 / 老文件为 None，同格不变。
 # partition_profile / partition_lambda（阶段三 D-130，[Partition] 行）：Dirichlet 客户端层不打 → None，与之前的文件同格。
@@ -78,7 +79,8 @@ FACTOR_KEYS = ("method", "attack", "defense", "n_clients", "n_edges", "edge_roun
 #   是同一种 run。不做这一步，老文件与新的 k=0 文件会被拆成两格；而**不加**这个因素键，
 #   G6 的 (a)/(b)/(c) 又会被当成同一格的重复（三臂塌成一格，比较无从谈起）。
 #   generator_schedule（S4）：window 是缺省语义，与 S4 之前的文件（没有 [设定7] → None）是同一种 run。
-FACTOR_DEFAULTS = {"edge_shared_blocks": 0, "generator_schedule": "window", "bn_forge": "off"}
+FACTOR_DEFAULTS = {"edge_shared_blocks": 0, "generator_schedule": "window", "bn_forge": "off",
+                   "virtual_groups": "none"}
 PROV_KEYS = ("protocol", "git", "config_sha", "study", "group", "run_id")
 
 UNKNOWN_PROTOCOL = "unknown"
