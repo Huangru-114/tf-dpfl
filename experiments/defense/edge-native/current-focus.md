@@ -1,7 +1,7 @@
 # 交接 —— 阶段三（edge 原生防御）· 2026-12-07 晚：**导师意见后的补实验，代码 + 登记 + 判定脚本都已完成，等集群交作业**
 
 > 计划全文 `experiments/thesis/REVISION-PLAN-2026-12-07.md`；预注册 N-020 … N-023 + 判定规则 v2（FINDINGS 2026-12-07 节，含 N-023 的实现澄清）；决定 D-149 … D-153。
-> 用户 12-07 拍板：FLTrust 作代表性分层防御；MEDH 先只做集中布点；加 H1 臂；**BadNets / Blended / DBA 不跑**（ATKP / ATK 挂 `atk-dropped`，MEDF 被 MEDH 取代挂 `medf-superseded`，两个 token 永不放行）；BNFS 用户已在集群上交了。
+> 用户 12-07 拍板：FLTrust 作代表性分层防御；MEDH 先只做集中布点；加 H1 臂；**BadNets / Blended / DBA 不跑**（ATKP / ATK 挂 `atk-dropped`，MEDF 被 MEDH 取代挂 `medf-superseded`，两个 token 永不放行）；BNFS 已回传（12-09）：**`forged_effect_supported`**（安慰剂 dV_p = +0.025 / +0.082 / +0.056，都 < 0.10；伪造臂 +0.16–0.27），见 FINDINGS F-147、`analysis/bnfs_verdict.json`。
 
 | 组 | 是什么 | run | 判定 |
 |---|---|---|---|
