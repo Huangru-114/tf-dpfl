@@ -676,8 +676,12 @@ def test_bnfd_honest_differs_from_snap_distributed_only_in_read_only_switches(re
     """N-020 的闸：诚实臂的 [Checksum] 要与 SNAP__distributed 同种子逐轮相同 → 配置只许差只读开关。"""
     a, b = _cfg_of(reg, f"BNFD__off__s{seed}"), _cfg_of(reg, f"SNAP__distributed__s{seed}")
     assert _diff(a, b) - META == {"defense.name", "defense.edge_ref.mode", "evaluation.update_geometry",
-                                  "evaluation.snapshot_rounds", "backdoor.bn_forge"}
+                                  "evaluation.snapshot_rounds", "backdoor.bn_forge",
+                                  "evaluation.post_agg_eval", "evaluation.frozen_trigger"}
     assert a["backdoor"]["bn_forge"] == "off" and a["backdoor"]["malicious_per_edge"] == [3, 3, 2, 2]
+    # N-020：两个只读评估关（分散布点无受害边缘；用户 12-09）—— 只读，不改训练，[Checksum] 闸照旧
+    assert a["evaluation"]["post_agg_eval"] is False and a["evaluation"]["frozen_trigger"] is False
+    assert b["evaluation"]["post_agg_eval"] is True and b["evaluation"]["frozen_trigger"] is True
     t = _cfg_of(reg, f"BNFD__traj__s{seed}")
     assert _diff(a, t) == {"backdoor.bn_forge", "meta.run_id"} and t["backdoor"]["bn_forge"] == "traj"
     assert a["federation"].get("edge_shared_blocks", 0) == 0

@@ -169,8 +169,8 @@ evaluation:
   asr_columns: four_way
   pm_model: fresh
   eval_grid: 5
-  post_agg_eval: true
-  frozen_trigger: true
+  post_agg_eval: false
+  frozen_trigger: false
   update_geometry: true
 stopping: null
 meta:

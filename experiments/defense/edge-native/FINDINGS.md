@@ -1665,6 +1665,7 @@ A = E0 良性端主列攻击成功率（ξ 在当前攻击者模型上重求）�
 - **只报告**：A(norm_w)、A(mix_res) 的同样差与水平；部署阈值 0.119039（main-t0）下的漏网率；个性化精度差；第 51–60 云轮窗口的同样读数；伪造臂 A(norm_s) 均值是否 ≤ 0.6。
 - **预期（不是规则）**：`stats_forgeable` + `no_attack_cost`；norm_w 的差 < 0.10（伪造只改统计量）。
 - **代码**：无新训练代码；判定 `harness/bnf_verdict.py dispersed`，守卫 `tests/test_bnf_verdict.py`。
+- **登记表核对（2026-12-09，交作业前）**：BNFD 原先继承了 `d_base` 的 `post_agg_eval` / `frozen_trigger` = 开，与本条「关」不一致 → 用户 12-09 定为关，已改登记表并重新生成（6 个 config_sha 变了，都没交过）。只读开关，不影响判定与 `[Checksum]` 闸。
 
 ### N-021 `生效`（预注册，写于任何 MEDH 数据之前；D-150）—— 每次边缘聚合 5 个上传时，边缘层中位数有没有用？
 

@@ -595,6 +595,8 @@ groups:
       defense.name: edge_ref
       defense.edge_ref.mode: observe
       evaluation.update_geometry: true
+      evaluation.post_agg_eval: false          # N-020：分散布点无受害边缘，两个只读评估的读数用不上（用户 12-09：改成关；只读、不改训练）
+      evaluation.frozen_trigger: false
       backdoor.malicious_per_edge: [3, 3, 2, 2]
     cells:
       - {cell: "off", set: {backdoor.bn_forge: "off"}}      # 加引号：YAML 1.1 把裸的 off 读成 false
