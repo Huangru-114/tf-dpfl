@@ -12,9 +12,9 @@
 | **MTH1** | 4 边缘、R = 1、300 云轮（只改聚合频率） | 6 | `python3 harness/matched_topology.py …`（N-023，H5 = SNAP） |
 | **MTF** | 1 边缘 × `virtual_groups: 4`、300 轮（划分 / 攻击者 / 每有效轮选人与 4 边缘逐个相同的平铺） | 6 | 同上 |
 
-**集群命令**（先 `git pull`；新配置类型 —— FLTrust 多一个根客户端模型、MTF 单边缘 100 端 —— 显存没测过，探路包用 2）：
+**集群命令**（先 `git pull`；用户 12-09 定：直接一卡三跑。每 run 实测显存约 17 GiB × 3 ≈ 51 GiB，远低于 96 GiB；新配置类型的显存没测过，万一 OOM 会记 exit 86 / 137，再跑同一命令自动降档重交）：
 ```bash
-PACK=3 PROBE_K=2 RUN_GROUPS="BNFD MEDH MTH1 MTF" bash experiments/defense/edge-native/submit.sh
+PACK=3 RUN_GROUPS="BNFD MEDH MTH1 MTF" bash experiments/defense/edge-native/submit.sh
 RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
 ```
 提交后显示 held 而显存已知 → 回传后再跑同一命令。FLTP 回传后：判定 `pass` → `registry.yaml` 的 `available` 加 `fltp-ok` → **不带 `--group`** 全量 materialize（只多 6 行 FLT）→ 提交 → `PACK=3 RUN_GROUPS=FLT bash …/submit.sh`。
