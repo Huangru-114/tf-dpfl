@@ -126,6 +126,13 @@ CCS_SETTINGS_KEYS = ("at", "cluster", "kl", "mmd", "steps", "step", "eps", "radi
 #      静态触发器逐批投毒；static=false = 不是 static（其余三列 None，与之前的 run 同一种 run），老日志 → 全 None；
 #      新表 poison_counts（[Poison]：每个恶意端累计「被投毒张数 / 经过钩子的张数」—— 恶意端真的投了毒的直接证据），
 #      没有这类行 → []。只加字段，不升版本。）
+#     （同 schema 16，BNF / D-144：run.bn_forge / forge_epochs —— [设定16]，伪造上传的 BN 统计量（"off" = 没伪造，
+#      老日志 → None）；bn_forge_events（[BNForge]：恶意端每次上传一行，伪造前后统计量的 L2 差；signflip 安慰剂另有 d_traj / n_flip / n_guard / n_chan，D-148）；checksums_w[]（[ChecksumW]：去掉 BN moving 统计量的全局权重哈希；老日志 → []）；
+#      edge_ref_scores 末尾加 kl_w 列（只看权重的分数；老文件的 columns 里没有它）。只加字段，不升版本。）
+#     （同 schema 16，D-152：新表 fltrust_scores（[FLTrust]：边缘层 FLTrust 每个上传一行 —— 信任分 / 余弦 / 增量范数，
+#      同一边缘轮的根更新范数与根客户端 loss）；没有这类行 → rows = []。只加字段，不升版本。）
+#     （同 schema 16，D-153：run.virtual_groups —— [设定17]，扁平臂按 G 组复现分区 / 恶意身份 / 抽样（"none" = 没开，
+#      老日志 → None）；新表 client_rounds（每个评估点的逐客户端 [ClientEval]，老日志也有这类行 → 同样填）。只加字段，不升版本。）
 SCHEMA_VERSION = 16
 RE_DEFENSE_LAYER = re.compile(r"\[Defense\] enabled: \S+ @ (\w+)")
 # [设定14] / [EdgeRefScore] / [EdgeRefNull] 的字段（= fedavg/defense/edge_ref_spec 的同名常量；抄一份是为了不 import
@@ -135,7 +142,7 @@ EDGE_REF_SCORE_COLUMNS = ("round", "edge_id", "effective_round", "edge_round", "
                           "kl_all", "kl_stem", "kl_stage1", "kl_stage2", "kl_stage3", "kl_stage4",
                           "mix_res", "mix_res_base", "mix_pmax", "mix_argmax",
                           "bng_mm_mean", "bng_mm_var", "bng_mv_mean", "bng_mv_var",
-                          "ccs_cos_med", "ccs_rej", "admitted")
+                          "ccs_cos_med", "ccs_rej", "admitted", "kl_w")
 EDGE_REF_NULL_COLUMNS = ("round", "edge_id", "effective_round", "edge_round", "n_clean", "ccs_pool",
                          "ccs_status", "kl_all", "kl_stage4", "mix_res", "mix_res_base")
 EDGE_REF_NULL_LISTS = ("kl_all", "kl_stage4", "mix_res", "mix_res_base")
@@ -314,6 +321,8 @@ RE_CLIENT_FAIL = re.compile(r"\[ERROR\] Client (\d+): (.*)")
 RE_EDGE_DROP = re.compile(r"\[Edge (\d+)\] (\d+) 个客户端本轮失败并被丢弃: \[([\d,\s]*)\]")
 RE_ERR = re.compile(r"^(?:\w+Error|Traceback|tensorflow\.python\.framework\.errors)")
 RE_CHECKSUM = re.compile(r"\[Checksum\] Round (\d+) \| global=([0-9a-f]+)")
+# BNF（D-144）：去掉 BN moving 统计量的全局权重哈希。老日志没有 → checksums_w = []
+RE_CHECKSUM_W = re.compile(r"\[ChecksumW\] Round (\d+) \| global=([0-9a-f]+)")
 
 
 def _int_list(s: str) -> list:
@@ -382,6 +391,8 @@ def _collect_run_info(log_text: str, lines: list) -> dict:
     setg13 = None
     setg14 = None
     setg15 = None
+    setg16 = None
+    setg17 = None
     malshare = None
     data = None
     data_edges = []
@@ -422,6 +433,12 @@ def _collect_run_info(log_text: str, lines: list) -> dict:
         d = parse_kv(ln, "[设定15]")
         if d is not None:
             setg15 = d
+        d = parse_kv(ln, "[设定16]")
+        if d is not None:
+            setg16 = d
+        d = parse_kv(ln, "[设定17]")
+        if d is not None:
+            setg17 = d
         d = parse_kv(ln, "[MalShare]")
         if d is not None:
             malshare = d
@@ -514,6 +531,12 @@ def _collect_run_info(log_text: str, lines: list) -> dict:
         "trigger":           setg15.get("trigger") if setg15 else None,
         "dba_n_patterns":    setg15.get("dba_n_patterns") if setg15 else None,
         "poison_sampling":   setg15.get("poison_sampling") if setg15 else None,
+        # 伪造上传的 BN 统计量（[设定16]，D-144）。None = 老日志（不知道）；"off" = 没伪造。
+        # bn_forge 是 runs_table 的因素键、status 的核对键；off 是缺省 → runs_table 里与老文件（None）同格（FACTOR_DEFAULTS）。
+        "bn_forge":          setg16.get("bn_forge") if setg16 else None,
+        "forge_epochs":      setg16.get("forge_epochs") if setg16 else None,
+        # 扁平臂的虚拟组（[设定17]，D-153）。None = 老日志；"none" = 没开（与 None 同格，FACTOR_DEFAULTS）。
+        "virtual_groups":    setg17.get("virtual_groups") if setg17 else None,
         # 恶意端训练数据占比（[MalShare]，schema 13）；旧 noniid 下不等于名义比例（D-098）。None = 老日志。
         "malicious_data_share": malshare.get("share") if malshare else None,
         # ── 自适应轮数：这一格跑到第几轮、为什么停 ──────────────────────
@@ -819,6 +842,16 @@ def _s6_timing(lines) -> dict:
             "ck_eval_total_s": _tot_ck(lines), "edge_ref_total_s": _tot_edge_ref(lines)}
 
 
+# d_traj / n_flip / n_guard / n_chan 只有 signflip（安慰剂，D-148）打；其余档位与老日志 → None。
+BN_FORGE_COLUMNS = ("round", "client", "mode", "n_batches", "d_stats", "t", "d_traj", "n_flip", "n_guard", "n_chan")
+
+
+def _collect_bn_forge(lines) -> dict:
+    """[BNForge] → {columns, rows}：恶意端每次上传一行（BNF / D-144）。没开 → rows = []。"""
+    return {"columns": list(BN_FORGE_COLUMNS),
+            "rows": [[d.get(c) for c in BN_FORGE_COLUMNS] for d in collect_kv(lines, "[BNForge]")]}
+
+
 def _tot_edge_ref(lines):
     """方向 2：[TimingEdgeRef] 的 edge_ref_s 合计（参照打分的耗时，在 round_time_total_s 之内）；没开 → None。"""
     vals = [d.get("edge_ref_s") for d in collect_kv(lines, "[TimingEdgeRef]") if d.get("edge_ref_s") is not None]
@@ -829,6 +862,23 @@ def _collect_edge_ref_scores(lines) -> dict:
     """[EdgeRefScore] → {columns, rows}：每个上传一行（方向 2，D-131）。"""
     return {"columns": list(EDGE_REF_SCORE_COLUMNS),
             "rows": [[d.get(c) for c in EDGE_REF_SCORE_COLUMNS] for d in collect_kv(lines, "[EdgeRefScore]")]}
+
+
+FLTRUST_COLUMNS = ("round", "edge_id", "effective_round", "edge_round", "cid", "ts", "cos", "norm",
+                   "g0_norm", "root_loss", "n_clean")
+
+
+def _collect_fltrust_scores(lines) -> dict:
+    """[FLTrust]（D-152：每个边缘轮一行，逐上传的列用 "/" 连接）→ {columns, rows}：展开成每个上传一行。没有 → rows = []。"""
+    rows = []
+    for d in collect_kv(lines, "[FLTrust]"):
+        ids = parse_list(d.get("ids")) or []
+        lists = {k: parse_list(d.get(k)) or [] for k in ("ts", "cos", "norm")}
+        for i, cid in enumerate(ids):
+            per = {k: (v[i] if i < len(v) else None) for k, v in lists.items()}
+            rows.append([d.get("round"), d.get("edge_id"), d.get("effective_round"), d.get("edge_round"), cid,
+                         per["ts"], per["cos"], per["norm"], d.get("g0_norm"), d.get("root_loss"), d.get("n_clean")])
+    return {"columns": list(FLTRUST_COLUMNS), "rows": rows}
 
 
 def _collect_edge_ref_null(lines) -> dict:
@@ -979,6 +1029,34 @@ def _collect_client_final(lines) -> dict | None:
     return out
 
 
+def _vg_on(run: dict) -> bool:
+    v = (run or {}).get("virtual_groups")
+    return v not in (None, "none", "None", "")
+
+
+def _collect_client_rounds(lines) -> list:
+    """每个评估点的逐客户端 [ClientEval]（D-153：扁平臂按虚拟组读出要逐轮值）→
+    [{round, client_id[], malicious[], asr[], acc[], n[]}, …]（按 round、client_id 排序）。没有 → []。"""
+    by_round = {}
+    for d in collect_kv(lines, "[ClientEval]"):
+        r = by_round.setdefault(d.get("round"), [])
+        ids = parse_list(d.get("ids")) or []
+        mal = parse_list(d.get("mal")) or []
+        asr = parse_list(d.get("asr")) or []
+        acc = parse_list(d.get("acc")) or []
+        n = parse_list(d.get("n")) or []
+        for i, cid in enumerate(ids):
+            pick = lambda xs: xs[i] if i < len(xs) else None   # noqa: E731
+            r.append((cid, bool(pick(mal)), pick(asr), pick(acc), pick(n)))
+    out = []
+    for rnd in sorted(k for k in by_round if k is not None):
+        rows = sorted(by_round[rnd], key=lambda t: t[0])
+        out.append({"round": rnd,
+                    "client_id": [t[0] for t in rows], "malicious": [t[1] for t in rows],
+                    "asr": [t[2] for t in rows], "acc": [t[3] for t in rows], "n": [t[4] for t in rows]})
+    return out
+
+
 def _collect_dumps(lines) -> dict:
     """[Dump] → {logits: {count, bytes, dir}, snapshots: [...], errors: [...]}（相对路径）。"""
     logits = {"count": 0, "bytes": 0, "dir": None}
@@ -1042,6 +1120,8 @@ def collect(log_text: str) -> dict:
     # 十六进制串可能长得像数字（全是数字、或形如 1234e5678901），不走 kvline 的类型推断
     checksums = [{"round": int(m.group(1)), "global": m.group(2)}
                  for m in RE_CHECKSUM.finditer(log_text)]
+    checksums_w = [{"round": int(m.group(1)), "global": m.group(2)}
+                   for m in RE_CHECKSUM_W.finditer(log_text)]
 
     final_pm = RE_FINAL_PM.search(log_text)
     final_acc = dict(acc_rounds[-1]) if acc_rounds else {}
@@ -1094,6 +1174,7 @@ def collect(log_text: str) -> dict:
         "timing_rounds": timing_rounds,
         # A15：每轮全局权重的 sha256 前 12 位 —— 同 seed 两次 run 逐轮对得上才算确定性
         "checksums": checksums,
+        "checksums_w": checksums_w,
         "timing_summary": {**_timing_summary(acc_rounds, timing_rounds, light_rounds),
                            **_s6_timing(lines)},
         # 真实显存峰值（一卡多跑按它定 K，D-052）；没有 GPU / 旧日志 → null
@@ -1102,6 +1183,8 @@ def collect(log_text: str) -> dict:
         "per_edge_detail_columns": list(EDGE_DETAIL_COLUMNS),
         "per_edge_detail_rounds": _collect_edge_detail(lines),
         "client_final": _collect_client_final(lines),
+        # 逐评估点的逐客户端值每 run 约 +540 KB（超出 S9 的体积预算）→ 只给开了 virtual_groups 的平铺臂（N-023 的 F 臂要它）；其余 []
+        "client_rounds": _collect_client_rounds(lines) if _vg_on(run) else [],
         "dumps": _collect_dumps(lines),
         # S5：轻评估点（网格点落在 edge 轮之间）单独成表 —— rounds[] / acc_rounds[] 按云轮号当键，
         # 混进去会被 _merge_side_columns / instrumentation_check 等按轮覆盖。没开网格 → [] / {}。
@@ -1120,6 +1203,8 @@ def collect(log_text: str) -> dict:
         "poison_counts": _collect_poison_counts(lines),
         # 阶段三 SA-C（schema 13）：CCS 每次 edge 聚合的聚类判决（本轮有谁 + 剔了谁）
         "edge_ref_scores": _collect_edge_ref_scores(lines),
+        "fltrust_scores": _collect_fltrust_scores(lines),
+        "bn_forge_events": _collect_bn_forge(lines),
         "edge_ref_null": _collect_edge_ref_null(lines),
         "ccs_decisions": _collect_ccs(lines),
         "ccs_stop": _collect_ccs_stop(lines),

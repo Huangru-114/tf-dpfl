@@ -96,13 +96,13 @@ def test_three_checks_for_every_declared_set(reg):
     for run in reg.runs():
         cfg = reg.declared_config(run)
         fed, ev = cfg["federation"], cfg["evaluation"]
-        assert len(cfg["backdoor"]["malicious_per_edge"]) == fed["n_edges"], run["run_id"]
+        # MTF（D-153）：单个边缘按 virtual_groups 组布点 → 长度 = 组数
+        assert len(cfg["backdoor"]["malicious_per_edge"]) == fed.get("virtual_groups", fed["n_edges"]), run["run_id"]
         # CCSA（D-113 的消融）刻意只跑 30 轮：第 10 轮主任务就已分开（F-109），对照是 CCSF / 旧 FedRep 版的前 30 轮
         want = 30 if run["group"] in ("CCSA", "CCSR30", "CCSB30") else 300   # 30 轮的诊断组：只看前 30 轮主任务
-        if run["group"] == "ATKP":                    # D-141 的 GPU 探路：4 云轮（只看能不能跑、确定性、投没投毒）
+        if run["group"] in ("ATKP", "BNFP", "FLTP"):  # D-141 / D-144 / D-152 的 GPU 探路：4 云轮（能不能跑、逐位相同、伪造没发生）
             want = 20
-        if run["group"] == "MEDF":                    # D-142：公平的边缘内中位数，30 云轮（分散布点第 25–30 云轮后门已近饱和）
-            want = 150
+        # MEDF：D-142 原为 30 云轮（150）；D-143 改回 60 云轮 = 300，与其余组同长、不再特判
         assert fed["n_rounds"] * fed["edge_rounds"] == want, run["run_id"]
         assert cfg.get("stopping") is None, run["run_id"]
         grids.add(ev["eval_grid"])
@@ -617,8 +617,8 @@ def test_supplement_configs_pass_startup_validation():
 
 
 # ── 公平的边缘内中位数（N-017 / D-142）：MEDF ─────────────────────────────────
-MEDF_SETTING = {"federation.client_fraction", "federation.n_rounds",
-                "evaluation.post_agg_eval", "evaluation.frozen_trigger"}
+MEDF_SETTING = {"federation.client_fraction",
+                "evaluation.post_agg_eval", "evaluation.frozen_trigger"}    # D-143：n_rounds 回到 d_base 的 60，不再是差异
 
 
 def test_medf_has_two_runs_and_waits_for_the_user_confirmed_prereg(reg):
@@ -628,12 +628,12 @@ def test_medf_has_two_runs_and_waits_for_the_user_confirmed_prereg(reg):
 
 
 def test_medf_ctrl_differs_from_the_b1_distributed_run_only_in_participation_length_and_recording(reg):
-    """不设防对照 = ERP main-t1-distributed（B=1、分散、observe）换成 defense none，再改参与率 / 轮数 / 两个记录开关。"""
+    """不设防对照 = ERP main-t1-distributed（B=1、分散、observe）换成 defense none，再改参与率 / 两个记录开关（轮数同为 60，D-143）。"""
     a = _cfg(reg, "MEDF__ctrl-t1-distributed__s42")
     b = _cfg(reg, "ERP__main-t1-distributed__s42")
     assert _diff(a, b) == {"defense.name", "defense.edge_ref.mode"} | MEDF_SETTING | META
     f = a["federation"]
-    assert (f["client_fraction"], f["n_rounds"], f["edge_shared_blocks"]) == (0.2, 30, 1)
+    assert (f["client_fraction"], f["n_rounds"], f["edge_shared_blocks"]) == (0.2, 60, 1)
     assert a["backdoor"]["malicious_per_edge"] == [3, 3, 2, 2] and a["defense"]["name"] == "none"
     assert a["evaluation"]["post_agg_eval"] is False and a["evaluation"]["frozen_trigger"] is False
     # 每台边缘每个边缘轮 5 个上传（0.2 × 25 端），与判定脚本的闸同一个数
@@ -648,12 +648,92 @@ def test_medf_median_arm_differs_from_its_control_only_in_the_defense(reg):
 
 
 def test_medf_configs_pass_startup_validation(reg):
-    """B=1 + 边缘层中位数（§4e 只拒绝云层防御）、参与率 0.2、30 云轮都不被拒绝。"""
+    """B=1 + 边缘层中位数（§4e 只拒绝云层防御）、参与率 0.2、60 云轮都不被拒绝。"""
     from config_validate import validate_config
     for r in reg.runs():
         if r["group"] == "MEDF":
             validate_config(reg.declared_config(r))
 
 
-def test_medf_is_released_after_the_n017_confirmation(reg):
-    assert reg.unmet_requires("MEDF") == []
+def test_medf_and_static_attacks_are_parked(reg):
+    """D-150：MEDF 被 MEDH 取代；D-151：静态弱攻击不跑。两个 token 永不进 available。"""
+    assert reg.unmet_requires("MEDF") == ["medf-superseded"]
+    assert reg.unmet_requires("ATKP") == ["atk-dropped"]
+    assert "atk-dropped" in reg.unmet_requires("ATK")
+    assert not {"medf-superseded", "atk-dropped"} & set(reg.raw["available"])
+
+
+# ══ 导师意见后的补实验（D-149 … D-153，N-020 … N-023）════════════════════════════
+def _cfg_of(reg, run_id):
+    return reg.declared_config(next(r for r in reg.runs() if r["run_id"] == run_id))
+
+
+META = {"meta.group", "meta.run_id"}
+
+
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_bnfd_honest_differs_from_snap_distributed_only_in_read_only_switches(reg, seed):
+    """N-020 的闸：诚实臂的 [Checksum] 要与 SNAP__distributed 同种子逐轮相同 → 配置只许差只读开关。"""
+    a, b = _cfg_of(reg, f"BNFD__off__s{seed}"), _cfg_of(reg, f"SNAP__distributed__s{seed}")
+    assert _diff(a, b) - META == {"defense.name", "defense.edge_ref.mode", "evaluation.update_geometry",
+                                  "evaluation.snapshot_rounds", "backdoor.bn_forge",
+                                  "evaluation.post_agg_eval", "evaluation.frozen_trigger"}
+    assert a["backdoor"]["bn_forge"] == "off" and a["backdoor"]["malicious_per_edge"] == [3, 3, 2, 2]
+    # N-020：两个只读评估关（分散布点无受害边缘；用户 12-09）—— 只读，不改训练，[Checksum] 闸照旧
+    assert a["evaluation"]["post_agg_eval"] is False and a["evaluation"]["frozen_trigger"] is False
+    assert b["evaluation"]["post_agg_eval"] is True and b["evaluation"]["frozen_trigger"] is True
+    t = _cfg_of(reg, f"BNFD__traj__s{seed}")
+    assert _diff(a, t) == {"backdoor.bn_forge", "meta.run_id"} and t["backdoor"]["bn_forge"] == "traj"
+    assert a["federation"].get("edge_shared_blocks", 0) == 0
+
+
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_medh_arms(reg, seed):
+    c, m = _cfg_of(reg, f"MEDH__ctrl__s{seed}"), _cfg_of(reg, f"MEDH__median__s{seed}")
+    assert _diff(c, m) == {"defense.name", "defense.layers", "meta.run_id"}
+    assert m["defense"]["name"] == "median" and m["defense"]["layers"] == ["edge"]
+    snap = _cfg_of(reg, f"SNAP__collocated__s{seed}")
+    assert _diff(c, snap) - META == {"federation.client_fraction", "evaluation.snapshot_rounds"}
+    assert c["federation"]["client_fraction"] == 0.2
+
+
+def test_fltp_two_runs_are_the_same_config(reg):
+    a, b = _cfg_of(reg, "FLTP__run1__s42"), _cfg_of(reg, "FLTP__run2__s42")
+    assert _diff(a, b) == {"meta.run_id"}
+    assert a["defense"]["name"] == "fltrust" and a["federation"]["n_rounds"] == 4
+
+
+@pytest.mark.parametrize("placement", ["collocated", "distributed"])
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_flt_differs_from_snap_only_in_the_defense(reg, placement, seed):
+    f, s = _cfg_of(reg, f"FLT__{placement}__s{seed}"), _cfg_of(reg, f"SNAP__{placement}__s{seed}")
+    assert _diff(f, s) - META == {"defense.name", "defense.layers", "evaluation.snapshot_rounds"}
+    assert reg.unmet_requires("FLT") == ["fltp-ok"]
+
+
+@pytest.mark.parametrize("placement", ["collocated", "distributed"])
+@pytest.mark.parametrize("seed", [42, 43, 44])
+def test_matched_topology_arms_differ_only_in_topology(reg, placement, seed):
+    """N-023：H1 与 H5（SNAP）只差聚合频率 + 评估间隔（落在同一批有效轮）+ 只读开关；F 与 H1 只差边缘数 / 虚拟组。"""
+    h5 = _cfg_of(reg, f"SNAP__{placement}__s{seed}")
+    h1 = _cfg_of(reg, f"MTH1__{placement}__s{seed}")
+    f = _cfg_of(reg, f"MTF__{placement}__s{seed}")
+    assert _diff(h1, h5) - META == {"federation.edge_rounds", "federation.n_rounds", "evaluation.eval_interval",
+                                    "backdoor.eval_interval", "evaluation.post_agg_eval",
+                                    "evaluation.frozen_trigger", "evaluation.snapshot_rounds"}
+    assert _diff(f, h1) - META == {"federation.n_edges", "federation.virtual_groups"}
+    for c, R_, n in ((h1, 1, 300), (f, 1, 300), (h5, 5, 60)):
+        assert c["federation"]["edge_rounds"] == R_ and c["federation"]["n_rounds"] == n
+    # 全量评估点落在同一批有效轮：每 eval_interval 个云轮 × R 个有效轮 = 5
+    assert h5["evaluation"]["eval_interval"] * 5 == h1["evaluation"]["eval_interval"] * 1 == 5
+    assert f["federation"]["virtual_groups"] == 4 and f["federation"]["n_edges"] == 1
+
+
+def test_new_groups_pass_startup_validation(reg):
+    from config_validate import validate_config
+    import contextlib
+    import io
+    for r in reg.runs():
+        if r["group"] in ("BNFD", "MEDH", "FLTP", "FLT", "MTH1", "MTF"):
+            with contextlib.redirect_stdout(io.StringIO()):
+                validate_config(reg.declared_config(r))

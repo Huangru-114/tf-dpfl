@@ -1,4 +1,80 @@
-# 交接 —— 阶段三（edge 原生防御）· 2026-11-24 深夜（二）：**边缘内中位数的公平检验 MEDF 已登记、预注册 N-017 已确认、已放行，等集群交作业**，见〇·MEDF；攻击基线（ATKP）的集群步骤不变，见〇·攻击基线·接线完成
+# 交接 —— 阶段三 · 2026-12-10：**第一批补实验回传（`6e17e5d`）：BNFD / MEDH 已判定，MTH1 / MTF 各缺 s44，FLTP 没回**
+
+| 组 | 状态 | 判定 / 读数 |
+|---|---|---|
+| **BNFD** 6/6 | done（但 `status` 记 `mismatch`，见下） | 问题 1 `inconclusive`（norm_s AUROC 降 0.098 / 0.163 / 0.034，均值 0.0985）；问题 2 `no_attack_cost`；参照分数 0.907 → 0.540 `consistent_pos`（F-148，`analysis/bnfd_verdict.json`） |
+| **MEDH** 6/6 | done | `inconclusive`：dV 0.037 / 0.013 / 0.135，精度代价 ≈ 0（F-149，`analysis/medh_verdict.json`） |
+| **MTH1 / MTF** 各 4/6 | s44 × 4 run todo | 两种子预读 `topology_neutral`，干净精度分层低约 0.04（F-150，**不是判定**） |
+| **FLTP** 0/2 | todo | 没回 → FLT 仍挂 `fltp-ok` |
+
+- 这批 run 起跑于 `66953b1`（12-09 03:57Z），**早于** 12-09 的「BNFD 关只读评估」与「一卡三跑」两个提交 → 包是 K=2 + K=1、BNFD 跑的是只读评估开的旧配置。训练不受影响（[Checksum] 闸过）。
+  **待用户定**：BNFD 登记表改回「开」（对上实际跑的配置、status 变 done），或保留 `mismatch` 加注。
+- **集群（先 `git pull`）**：查 MTH1 / MTF s44 与 FLTP 是否还在队列；不在就补交：
+```bash
+PACK=3 RUN_GROUPS="MTH1 MTF" bash experiments/defense/edge-native/submit.sh
+RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
+```
+  （`submit.sh` 查 `squeue` 防重交；已 done 的 run 不会重交。）FLTP 回传后照下一节的流程交 FLT。
+- MEDH 分散布点默认不补（N-021 计划：集中判不出可以不补，约 11 GPU 小时）。
+
+---
+
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-07 晚：**导师意见后的补实验，代码 + 登记 + 判定脚本都已完成，等集群交作业**
+
+> 计划全文 `experiments/thesis/REVISION-PLAN-2026-12-07.md`；预注册 N-020 … N-023 + 判定规则 v2（FINDINGS 2026-12-07 节，含 N-023 的实现澄清）；决定 D-149 … D-153。
+> 用户 12-07 拍板：FLTrust 作代表性分层防御；MEDH 先只做集中布点；加 H1 臂；**BadNets / Blended / DBA 不跑**（ATKP / ATK 挂 `atk-dropped`，MEDF 被 MEDH 取代挂 `medf-superseded`，两个 token 永不放行）；BNFS 已回传（12-09）：**`forged_effect_supported`**（安慰剂 dV_p = +0.025 / +0.082 / +0.056，都 < 0.10；伪造臂 +0.16–0.27），见 FINDINGS F-147、`analysis/bnfs_verdict.json`。
+
+| 组 | 是什么 | run | 判定 |
+|---|---|---|---|
+| **BNFD** | 分散布点 × 只打分 × {诚实, 伪造 traj}：伪造 BN 统计量能否抹掉统计量范数分数（论文 4.3.1 D3 / 5.2） | 6 | `python3 harness/bnf_verdict.py dispersed --honest … --forged … --snap …`（N-020） |
+| **MEDH** | 集中 × 参与率 0.2（每次边缘聚合 5 个上传）× {不设防, 边缘层中位数} | 6 | `python3 harness/baseline_verdict.py medh …`（N-021） |
+| **FLTP** | 边缘层 FLTrust 探路：集中 × s42 × 4 云轮，同配置两次 | 2 | `python3 harness/baseline_verdict.py fltp …`（四条放行条件） |
+| **FLT** | 边缘层 FLTrust × {集中, 分散} × s42–44，对照 = SNAP | 6 | `python3 harness/baseline_verdict.py flt …`（N-022）；挂 `fltp-ok` |
+| **MTH1** | 4 边缘、R = 1、300 云轮（只改聚合频率） | 6 | `python3 harness/matched_topology.py …`（N-023，H5 = SNAP） |
+| **MTF** | 1 边缘 × `virtual_groups: 4`、300 轮（划分 / 攻击者 / 每有效轮选人与 4 边缘逐个相同的平铺） | 6 | 同上 |
+
+**集群命令**（先 `git pull`；用户 12-09 定：直接一卡三跑。每 run 实测显存约 17 GiB × 3 ≈ 51 GiB，远低于 96 GiB；新配置类型的显存没测过，万一 OOM 会记 exit 86 / 137，再跑同一命令自动降档重交）：
+```bash
+PACK=3 RUN_GROUPS="BNFD MEDH MTH1 MTF" bash experiments/defense/edge-native/submit.sh
+RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
+```
+提交后显示 held 而显存已知 → 回传后再跑同一命令。FLTP 回传后：判定 `pass` → `registry.yaml` 的 `available` 加 `fltp-ok` → **不带 `--group`** 全量 materialize（只多 6 行 FLT）→ 提交 → `PACK=3 RUN_GROUPS=FLT bash …/submit.sh`。
+机时估计（没有实测，按一卡三跑约 1.5 GPU 小时 / run）：26 run 约 39 GPU 小时 + FLT 约 9。
+
+**论文侧**（`experiments/thesis/latex/`，未改 Overleaf，发给作者覆盖）：03 / 04 / 05 / 06 四章已按新实验改写（自适应攻击者一节 `sec:eval-adaptive`、拓扑一节 `sec:topology`、基线两小节、两种平铺设置的表）；结果位置都是 `\needsinput`，数据回来再填。
+有效数字规则已写进 `experiments/thesis/STYLE.md` §四；`harness/thesis_numfmt.py` 列出 162 处旧的 2 位比率（清单 `experiments/thesis/analysis/numfmt_issues.json`）—— **要回判定 JSON / FACTCHECK 取 3 位数，不能补 0**，下一轮做。
+
+---
+
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-07：**会话收尾。集群暂时登不上，安慰剂臂 BNFS 代码已完成但没交；下个会话先听导师意见，再调论文与补实验**
+
+> **下个会话第一件事**：问用户导师的具体意见（论文哪里要改、要补哪些实验、机时上限），再对照下面「当前状态」与 `experiments/thesis/EXPERIMENT-REQUESTS.md` 定先后。
+> 不要凭本文件直接交作业 —— 下面每一组都写了「交之前要确认什么」。分支 `claude/gallant-feynman-tu090c`（未合 main，阶段三没做完前不合）。
+
+**当前状态（2026-12-07，`harness/status.py` 对账：done 118 / todo 9 / blocked 16 / failed 0）**
+
+| 组 | 是什么 | 状态 | 交之前要确认 |
+|---|---|---|---|
+| **BNFS**（3 run） | 安慰剂：伪造统计量的改动逐通道随机翻方向，量轨迹分叉噪声（D-148 / N-019） | 代码 + 测试 + 配置都在（`a98c9848`），**没交** | 导师是否还要伪造统计量这条线；要的话直接交（命令见下面〇·BNF 的「12-06 深夜之二」），约 4.4 GPU 小时 |
+| **BNFC**（3 run） | 攻击者伪造上传的 BN 统计量（traj）× B=1 集中 × 只打分 | 已回传，腿 ① `b_weakened`（受害边缘 +0.16–0.27），**解释 provisional**（F-145） | 论文里不能写「伪造削弱三层个性化」，等 BNFS |
+| **BNFCF**（3 run） | 伪造 × 分散 × 参照过滤（腿 ②） | 暂停（`bnfcf-design`，D-147） | 设计要改：缺「分散 × 伪造 × 不设防」一臂（伪造本身就让攻击成功率高 0.14–0.22） |
+| **ATKP → ATK**（4 + 3 run） | 静态基线攻击 BadNets / Blended / DBA（论文 5.4 红框、EXPERIMENT-REQUESTS A1） | 代码完成（D-141），**一次都没交过** | 时间盒 2026-12-06 已过：导师要不要基线攻击；要的话先交 ATKP（4 云轮探路） |
+| **MEDF**（2 run） | 公平的边缘内中位数（A3，N-017） | 已放行，**没交** | 直接可交，60 云轮 |
+| CAL / SNAP5 | 早期计划里的标定 / 补种子 | blocked（`SA1` / `h-main`） | 多半不再需要，问用户后可从登记表删 |
+
+- 论文侧还空着的实验位置见 `experiments/thesis/EXPERIMENT-REQUESTS.md`：A2「自适应攻击者最小版」（把最后一块的梯度置零）**登记表里没有、代码没写**；
+  BNF 是**另一种**自适应攻击者（伪造统计量），对应 4.3.1 的 D3 红框，不是 A2。A4 阶段一复现数字不在本仓库。B / C / D 组都没动。
+- 机时：一卡三跑一个包约 4.4 GPU 小时（= 每 run 约 1.5）；墙钟里训练 + 聚合约 35%，其余是评估与只读记录（F-146）—— 导师问机时时用这条。
+- 本会话（12-06 → 12-07）新增：F-145（BNFC 判定与机制读数）、D-147（叫停 BNFCF）、D-148 / N-019（安慰剂）、F-146（机时拆解）；
+  说明图 `analysis/bnfc_comparison.png`（四个配置的受害边缘 / 边缘 0 攻击成功率与精度随轮次，脚本 `analysis/bnfc_comparison_fig.py`；**不是论文图**）。
+- L1 基线（本地 Python 3.11 venv，有 TF）：`2890 passed / 32 skipped / 3 xfailed / 3 failed`（Neurotoxin ×2 + 论文草稿图 1 条，均为已知）。
+
+---
+
+# 交接 —— 阶段三（edge 原生防御）· 2026-12-06 深夜：**BNFC（集中格）已回传、判 `b_weakened`（与预期相反，F-145）；分散格 BNFCF 配置已生成但暂不交（D-147），先离线查机制**，见〇·BNF
+
+> **2026-12-05**：论文会话的补充实验清单 `experiments/thesis/EXPERIMENT-REQUESTS.md`；本会话的评估结论 —— **不统一缩短有效轮**（截断已有数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」，F-141，工具 `harness/truncation_check.py`）；
+> ATKP / MEDF 截至今天都**没交过**（所有分支都没有结果）。
 
 > **2026-11-30：论文写作另有交接 `experiments/thesis/current-focus.md`**（作者的 LaTeX 已入库、写作规范、提纲、事实核对表）；本文件只管阶段三的实验。
 
@@ -12,7 +88,100 @@
 
 ---
 
-## 〇·MEDF：公平的边缘内中位数（11-24 深夜二；**新会话先读这一节**）
+## 〇·BNF：伪造 BN 统计量 —— 削弱不了三层个性化？打穿边缘参照过滤？（12-06；D-144 / D-145 / **D-146** / F-142 / F-143 / **F-144** / **N-018 终稿已生效**）
+
+**一句话**：自适应攻击者照常投毒，只把上传的 BN 统计量换成 `traj`（主干段每步、投毒前对干净批前向一次累计的影子统计量 —— 良性端统计量的来历）。
+两件事：① 三层个性化 B=1（最后一块只在边缘内平均）会不会因此变弱、攻击强度变不变；② 读 BN 统计量的边缘参照过滤（`mix_res` > 0.120629 就丢）会不会被打穿。
+出处：论文 4.3.1 的「攻击者可以改统计量」现在只是代码推断（F-085 / F-142）。
+
+**12-06 深夜进度（D-147 / F-145）**：BNFC 一个三跑包回传（墙钟 15961 s ≈ 4.4 h；每 run 显存约 17.03 GiB，无溢出），`gate` → `pass` → `available` 加了 `bnfc-col-ok`、BNFCF 3 个配置已生成（`84fff962`）。
+用户要求先看结果：`bnfc`（只给集中格）→ 腿 ① **`b_weakened`**：受害边缘良性端 V 伪造 / 诚实 0.510 / 0.331、0.465 / 0.197、0.478 / 0.315（dV +0.18 / +0.27 / +0.16），B0 与精度不变；
+只打分下伪造让 mix_res 区分度 0.996 → 0.59、部署阈值漏网 0–3% → 68–95%；只看权重的 kl_w 末 10 云轮仍 0.86（无诚实基线）。
+离线机制读数（`analysis/bnfc_mechanism.py` → `.json`）：伪造唯一的训练通道（首次接收）第 9–11 云轮关闭、第 ~25 云轮影响 < 0.3%，dV 前 20 云轮 ≈ 0、第 30 云轮后才出现且时有时无；
+灌入量、边缘 0 的 margin 两臂差不同号 → **分不清**「早期印记有方向」与「轨迹分叉碰巧同号（1/8）」。详见 FINDINGS F-145。
+**12-06 深夜之二：安慰剂臂 BNFS（D-148 / N-019 已生效，代码完成，等交）** —— 量「同样大小、方向随机的统计量扰动」让受害边缘差多少，用来判断 BNFC 的 +0.16–0.27 是伪造的方向起作用还是训练轨迹分叉。
+新档 `backdoor.bn_forge: signflip`：与 traj 同一份影子统计量，每个通道抛硬币，正面照 traj 改、反面反方向改同样大小（均值 2h − t、方差 h² / t）。BNFS = BNFC 只差这个开关 × s42–44。
+集群上（仓库根目录，先 `git pull` 本分支）：
+
+```bash
+PACK=3 RUN_GROUPS=BNFS bash experiments/defense/edge-native/submit.sh
+```
+
+约 4.4 GPU 小时（参照 BNFC 包墙钟 15961 s；显存应与 BNFC 相同约 17 GiB / run —— 没实测）。开跑十几分钟后 `grep -m3 -E "\[BNForge\]|Traceback" ../tfdpfl-logs/exp3v2_BNFS__main-t1-collocated-signflip__s42.*.log`：有 `mode=signflip`、`n_flip` 约为 `n_chan` 的一半、没有 Traceback。回传后：
+
+```bash
+D=experiments/defense/edge-native/results/P2
+python3 harness/bnf_verdict.py placebo \
+  --placebo $D/BNFS/BNFS__main-t1-collocated-signflip__s4{2,3,4}.metrics.json \
+  --honest $D/ERP/ERP__main-t1-collocated__s42.metrics.json $D/ERC/ERC__main-t1-collocated__s4{3,4}.metrics.json \
+  --forged $D/BNFC/BNFC__main-t1-collocated-traj__s4{2,3,4}.metrics.json \
+  --out experiments/defense/edge-native/analysis/bnfs_verdict.json
+```
+
+标签：`perturbation_effect`（三个种子 dV_p 都 ≥ 0.10）/ `forged_effect_supported`（都 |dV_p| < 0.10）/ `divergence_sufficient`（最大 |dV_p| ≥ 0.1632）/ `inconclusive`。结果写 FINDINGS 新条目。
+
+**集群上不要交 BNFCF**（用户 12-06：「分散格暂时不交」；登记表另挂 `bnfcf-design`，INDEX 里已没有它，不带 `RUN_GROUPS` 跑提交脚本也交不出去）。待用户定的下一步：① 安慰剂臂（同样扰动首次接收、不带干净统计量信号）或同一诚实配置换中性扰动的重复 → 判别分叉噪声；
+② 腿 ② 加「分散 × 伪造 × 不设防」一臂（伪造本身就让 P 高 0.14–0.22，原读数分不开「躲过过滤」与「攻击变强」）。任何新臂先改 N-018（新 DECISIONS）再登记。
+
+**12-06 晚定稿（用户：「按你建议的 6 个 run，判定用 0.10，打开 update_geometry，先跑集中」「开始改，分散格等集中格过闸再交」）**：
+- 旧的 BNFO（只打分 6 run）/ BNFF（过滤 3 run）**作废、删掉**（没交过）。理由 F-144：闭环过滤里诚实攻击者本来就常漏网，第 1–10 云轮放行 0.68–0.98，之后随后门变强才被拦住（恒温器，F-129）→ 只打分的区分度高估在线效果；
+  B=1 集中上诚实过滤本来就 `no_effect`（F-128），在那里测「打穿」没有余地。
+- 登记（两组都与对照同种子只差 `backdoor.bn_forge: traj` + 只记录的 `evaluation.update_geometry: true`；守卫 `tests/test_bn_forge.py`）：
+
+  | 组 | 格子 | 对照（已在盘上，不重跑） | 判定（门槛 0.10，三个种子都满足才贴） | 状态 |
+  |---|---|---|---|---|
+  | **BNFC** | B=1 集中 × 只打分（= 不设防）× traj × s42–44 | ERP s42 + ERC s43、s44（V = 0.331 / 0.197 / 0.315） | dV = V 伪造 − V 诚实：都 \|dV\| < 0.10 `b_unaffected`；都 ≥ 0.10 `b_weakened` | **可交**（配置已生成） |
+  | **BNFCF** | B=1 分散 × 过滤（mix_res / 0.120629）× traj × s42–44 | 诚实过滤 ERF（P 0.726 / 0.520 / 0.622）；不设防 ERP s42 + ERC s43、s44（0.939 / 0.995 / 0.935） | d = P 伪造 − P 诚实过滤：都 ≥ 0.10 `filter_defeated`；都 \|d\| < 0.10 `filter_holds` | 挂 `bnfc-col-ok` |
+
+- 判定脚本 `harness/bnf_verdict.py`：`probe`（探路，不变）/ **`gate`**（BNFC 回传后的放行检查：每个 run 的闸 + E0 良性端 ≥ 0.5，**不读诚实臂、不看判定**）/ **`bnfc`**（N-018 两条腿；没给分散格 → 那条腿 `insufficient`）。
+  只报告的读数：各分数 AUROC（全程 + 第 51–60 云轮）、阈值处漏网率、每 10 云轮的放行率 / 误剔率、恢复比、精度差。
+- 预期（不是规则）：① `b_unaffected`；② `filter_defeated`，且伪造攻击者的放行率不随云轮下降。**都只是推断。**
+- 小更正：traj 探路在部署阈值下漏网是 **16 / 20**（旧交接写 15 / 20，数错了）；「B=0 集中缺不设防对照」也不对 —— 有 SNAP s43 / s44（F-144）。
+
+**集群上（仓库根目录；先 `git fetch origin claude/gallant-feynman-tu090c && git checkout claude/gallant-feynman-tu090c && git pull`）**：
+
+1. 交 BNFC（同一格三个种子，`submit.sh` 正常合成一个三跑包；显存参照 ERC 同格约 17 GiB / run，traj 与 update_geometry 不改显存 —— 没实测，看回传的 gpu.json）：
+
+   ```bash
+   PACK=3 RUN_GROUPS=BNFC bash experiments/defense/edge-native/submit.sh
+   ```
+
+   约 4.2 GPU 小时（没实测；参照 ERC 包墙钟）。开跑十几分钟后：`grep -m3 -E "\[BNForge\]|Traceback" ../tfdpfl-logs/exp3v2_BNFC__main-t1-collocated-traj__s42.*.log` —— 有 `mode=traj` 的 `[BNForge]`、没有 Traceback。
+2. 回传后：
+
+   ```bash
+   python3 harness/bnf_verdict.py gate --col-forged experiments/defense/edge-native/results/P2/BNFC/BNFC__main-t1-collocated-traj__s4{2,3,4}.metrics.json
+   ```
+
+   `pass` → `registry.yaml` 的 `available` 加 `bnfc-col-ok` → **不带 `--group`** 全量 materialize（只多 3 行 BNFCF）→ 提交 → 集群上 `PACK=3 RUN_GROUPS=BNFCF bash experiments/defense/edge-native/submit.sh`。
+   > ⚠ **已作废（D-147）**：`bnfc-col-ok` 加了，但 BNFC 判 `b_weakened` 后用户叫停分散格 → BNFCF 另挂 `bnfcf-design`，INDEX 里没有它、配置文件已删；设计定下来、改完 N-018 才加 token 并重新 materialize。
+   `invalid` → 先回来看原因，不改闸硬交。
+3. 两组都回传后：
+
+   ```bash
+   D=experiments/defense/edge-native/results/P2
+   python3 harness/bnf_verdict.py bnfc \
+     --col-forged $D/BNFC/BNFC__main-t1-collocated-traj__s4{2,3,4}.metrics.json \
+     --col-honest $D/ERP/ERP__main-t1-collocated__s42.metrics.json $D/ERC/ERC__main-t1-collocated__s4{3,4}.metrics.json \
+     --dist-forged $D/BNFCF/BNFCF__main-t1-distributed-traj__s4{2,3,4}.metrics.json \
+     --dist-filter $D/ERF/ERF__main-t1-distributed__s4{2,3,4}.metrics.json \
+     --dist-nodef $D/ERP/ERP__main-t1-distributed__s42.metrics.json $D/ERC/ERC__main-t1-distributed__s4{3,4}.metrics.json \
+     --out experiments/defense/edge-native/analysis/bnfc_verdict.json
+   ```
+
+   结果写 FINDINGS 新条目（两条腿的标签 + 只报告的读数）；BNFC 单独回来时也可以先跑（分散格判 `insufficient`）。
+
+**之前做完的（代码与探路，D-144 / D-145）**：开关 `backdoor.bn_forge ∈ {off, snap, clean, traj}`（缺省 off 逐字节不变），`fedavg/attack/bn_forge.py` + `fedavg/client/bn_forge_mixin.py`；
+`[ChecksumW]` / `kl_w` / `[设定16]` / `[BNForge]`；三个 4 云轮探路 BNFP off / clean / traj 已回传（F-142 首次接收通道、F-143 clean 洗过头、F-144 traj 读数）。
+
+---
+
+## 〇·MEDF：公平的边缘内中位数（11-24 深夜二登记；**12-05 改 60 云轮，D-143**；**新会话先读这一节**）
+
+**12-05 的改动（D-143，N-017 末尾的「补充」）**：`federation.n_rounds` 30 → 60（两个 MEDF 配置重新生成，INDEX 两行 sha 变了；别的配置字节不变）。
+判定脚本 `harness/medf_verdict.py` 现在出两个标签：`verdict_prereg`（第 21–30 云轮，N-017 原规则）与 `verdict_late`（第 51–60 云轮，同一套阈值）；
+顶层 `verdict` = `verdict_late`（论文用它），`agree` 说两者是否一致，`add_seeds` = `verdict_late == useful` 才补种子 43 / 44。
+起因 F-141：截断已有数据，30 云轮会把边缘层中位数的效果放大 3–5 倍。下面 11-24 的文字里凡写「30 云轮 / 150 有效轮」的，以本段为准。
 
 **来龙去脉**（用户 11-24 的讨论链，D-142）：
 1. 问「SAU + 三层个性化做过没有、对分散攻击者有没有用」→ **没做过**（PLAN H2 的 `k1-A` 从没登记）；而且**现有实现直接一起打开会静默只加固前三段**：
@@ -38,10 +207,10 @@
 sub MEDF__mix-ctrl+edge__pack-k2-s42 MEDF__ctrl-t1-distributed__s42 MEDF__edge-t1-distributed__s42
 ```
 
-- 机时估计约 3.3–3.5 GPU 小时（往期 60 云轮的包墙钟 3.9–4.35 小时；参与率 ×2、轮数 ×0.5），**没实测**；显存每 run 约 17 GiB 主要来自 100 个客户端各存一份模型，参与率变化不应改变它（推断）。
+- 机时估计约 **6.5–7 GPU 小时**（D-143 改 60 云轮后；往期 60 云轮的包墙钟 3.9–4.35 小时、参与率 ×2 让训练量翻倍、MEDF 关了云聚合后评估点和冻结触发器），**没实测**；单作业墙钟约 7 小时，离 24 小时上限远；显存每 run 约 17 GiB 主要来自 100 个客户端各存一份模型，参与率变化不应改变它（推断）。
 - 开跑十几分钟后看日志：`grep -m3 -E "\[Decision\]|Traceback" ../tfdpfl-logs/exp3v2_MEDF__edge-t1-distributed__s42.*.log` —— `[Decision]` 行应是 `coordinate-wise | n=5`。
-- 回传后：`python3 harness/status.py experiments/defense/edge-native/registry.yaml`（MEDF 两格 done）→ `python3 harness/medf_verdict.py`（→ `analysis/medf_verdict.json`）→ 结果写 FINDINGS 新条目；
-  `useful` 才登记种子 43 / 44。
+- 回传后：`python3 harness/status.py experiments/defense/edge-native/registry.yaml`（MEDF 两格 done；12-05 之前若有人按 30 云轮交过，那份会是 stale）→ `python3 harness/medf_verdict.py`（→ `analysis/medf_verdict.json`）→ 结果写 FINDINGS 新条目，**两个窗口的标签都写**；
+  `add_seeds: true`（= 第 51–60 云轮 `useful`）才登记种子 43 / 44。
 
 **本地测试**（Python 3.11、不装 TF）：开工前 2379 passed / 63 skipped / 3 xfailed → 改完 **2406 passed / 63 skipped / 3 xfailed**（多出的 27 条全是新测试，无新红）。本会话没改训练代码，没跑含 TF 的全量。
 

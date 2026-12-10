@@ -193,7 +193,7 @@ def test_groups_sizes_and_gates(reg):
                                    "ATKP__dba__s42", "ATK__badnet__s42", "ATK__blended__s42",
                                    "ATK__dba__s42"])
     assert "atk-static-code" in reg.available
-    assert reg.unmet_requires("ATKP") == [] or all(t.startswith("audit") for t in reg.unmet_requires("ATKP"))
+    assert reg.unmet_requires("ATKP") == ["atk-dropped"]   # D-151：导师 / 用户 12-07 决定不跑（token 永不放行）
     assert "atkp-ok" in reg.unmet_requires("ATK")          # 正式组等探路过闸
 
 

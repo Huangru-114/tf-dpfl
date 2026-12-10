@@ -52,7 +52,9 @@ SCORE_FIELDS = ("effective_round", "edge_round", "cid", "n",
                 "kl_all", "kl_stem", "kl_stage1", "kl_stage2", "kl_stage3", "kl_stage4",
                 "mix_res", "mix_res_base", "mix_pmax", "mix_argmax",
                 "bng_mm_mean", "bng_mm_var", "bng_mv_mean", "bng_mv_var",
-                "ccs_cos_med", "ccs_rej", "admitted")
+                "ccs_cos_med", "ccs_rej", "admitted", "kl_w")
+# kl_w（BNF / D-144，追加在末尾，老文件没有这一列 → None）：**只看权重**的分数 —— 上传权重与下发权重各自在边缘干净图上
+#   训练模式前向得到的 BN 层输入矩之间的 KL（同 kl_all 的层平均）。不读上传的统计量 → 伪造统计量改不了它。
 # 每个边缘轮一行 [EdgeRefNull]：假客户端的分数（"/" 连接的 n_fake 个值）
 NULL_FIELDS = ("effective_round", "edge_round", "n_clean", "ccs_pool", "ccs_status",
                "kl_all", "kl_stage4", "mix_res", "mix_res_base")
@@ -168,6 +170,14 @@ def kl_scores(up, ref, layers):
         v = [x for x, L in zip(per, layers) if L["stage"] == st]
         out[f"kl_{st}"] = float(np.mean(v)) if v else None
     return out
+
+
+def kl_weights_only(mom, mom0, layers):
+    """kl_w：mom / mom0 = 上传权重 / 下发权重在同一批干净图上的逐样本矩（每层 (m1, m2)）。
+    两边各自取总体矩 (μ, σ²) 后算高斯 KL，层间平均方式同 kl_all。不读上传的统计量。"""
+    up = [subset_moments(m1, m2, None) for m1, m2 in mom]
+    ref = [subset_moments(m1, m2, None) for m1, m2 in mom0]
+    return kl_scores(up, ref, layers)["kl_all"]
 
 
 # ── 分数 2：单纯形上的类混合拟合 ──────────────────────────────────────────────

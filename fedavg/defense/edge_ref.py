@@ -137,6 +137,9 @@ class EdgeRefDefense(BaseDefense):
         try:
             if self._model is None:                                   # clone_model 推进 Python random（F-078）
                 self._build()
+            # θ_before 的逐样本矩 → 假客户端（零分布）与只看权重的 kl_w（BNF / D-144）。
+            #   先算它再算上传：草稿模型每次 set_weights 都整个覆盖、只有前向，先后顺序不改任何读数。
+            mom0 = self._moments([np.asarray(a) for a in ref_weights], xs)
             rows = []
             vecs = {}
             for cid, u in zip(ids, client_updates):
@@ -145,10 +148,9 @@ class EdgeRefDefense(BaseDefense):
                 up = self._uploaded(w)
                 sc = S.score_one(mom, ys, K, up, self._layers, props)
                 sc.update(S.bnguard4(*up[0]))
+                sc["kl_w"] = S.kl_weights_only(mom, mom0, self._layers)
                 rows.append({"cid": cid, "n": int(u[1]), **sc})
                 vecs[cid] = stat_vector([w[i] for i in self.stat_idx])
-            # θ_before 的逐样本矩 → 假客户端（零分布）
-            mom0 = self._moments([np.asarray(a) for a in ref_weights], xs)
             rng = np.random.default_rng([self.seed, S.EDGE_REF_RNG_TAG, int(eff or 0), int(edge.edge_id)])
             P = S.fake_props(rng, props, self.p["n_fake"], self.rule)
             fakes = []

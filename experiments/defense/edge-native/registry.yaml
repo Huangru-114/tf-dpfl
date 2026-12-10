@@ -29,7 +29,7 @@ base: ../../attack/hfl-mechanism/base.yaml
 overlays:
   - ../../../fedavg/config/alignment_p2.yaml        # 「P2 对齐」模板（同 hfl-mechanism）
 audit: ../../attack/hfl-mechanism/AUDIT.md
-available: [medf-prereg, atk-static-code, supp-prereg, tier-0to4, d0-prereg, sa1-pre, SA-C, ccs-space, ccsb-attack-ok, bns-prereg, ccsd-prereg, ccsd5-prereg, ccsdp-prereg, edge-ref-code, n013-prereg, n014-prereg, edge-ref-filter-code]   # medf-prereg：N-017 用户确认（2026-11-24，D-142）； atk-static-code：攻击基线第一档的接线完成（static 策略，2026-11-24，D-141）； supp-prereg：补充实验预注册 N-015 用户拍板（2026-11-22，D-135）； tier-0to4：三层个性化块数放宽到 0–4（2026-11-22，8607812）； edge-ref-filter-code：第二段过滤代码完成（2026-11-18）； n014-prereg：N-014 用户确认（2026-11-18，D-132）； n013-prereg：N-013 用户确认（2026-11-17，D-131）； edge-ref-code：方向 2 第一段代码完成（2026-11-17）； ccsdp-prereg：N-012 用户确认（2026-11-07，D-127）； ccsd5-prereg：N-011 用户确认（2026-11-02，D-124）； ccsd-prereg：N-010 用户确认（2026-11-01，D-122）； bns-prereg：N-009 经用户确认（2026-11-01，D-120）； ccsb-attack-ok：CCSBOFF 良性端 0.796 ≥ 0.5，用户放行（2026-10-31，D-119）； sa1-pre：D-108（2026-10-28）； d0-prereg：N-008 用户确认（2026-10-10，D-101）。阶段三的代码会话（SA0 / SA1 / SA-C / …）完成时把 token 加进来
+available: [n020-prereg, n021-prereg, n022-prereg, n023-prereg, fltrust-code, vgroups-code, bnfs-prereg, bnfs-code, bnfc-col-ok, bnf-prereg, bnf-code, medf-prereg, atk-static-code, supp-prereg, tier-0to4, d0-prereg, sa1-pre, SA-C, ccs-space, ccsb-attack-ok, bns-prereg, ccsd-prereg, ccsd5-prereg, ccsdp-prereg, edge-ref-code, n013-prereg, n014-prereg, edge-ref-filter-code]   # n020…n023-prereg：导师意见后的四条预注册，用户 12-07「开始改」放行（D-149）； fltrust-code：边缘层 FLTrust 代码完成（2026-12-07，D-152）； vgroups-code：virtual_groups 代码完成（2026-12-07，D-153）； bnfs-prereg：N-019（安慰剂判读规则）用户确认（2026-12-06，D-148）； bnfs-code：signflip 安慰剂档代码完成（2026-12-06，D-148）； bnfc-col-ok：BNFC 集中格 3 个种子回传、`bnf_verdict.py gate` 判 pass（2026-12-06；只看有效性，没读诚实臂、没看判定）； bnf-prereg：N-018 终稿用户确认（2026-12-06，D-146）； bnf-code：BNF 代码完成（2026-12-06，D-144）； medf-prereg：N-017 用户确认（2026-11-24，D-142）； atk-static-code：攻击基线第一档的接线完成（static 策略，2026-11-24，D-141）； supp-prereg：补充实验预注册 N-015 用户拍板（2026-11-22，D-135）； tier-0to4：三层个性化块数放宽到 0–4（2026-11-22，8607812）； edge-ref-filter-code：第二段过滤代码完成（2026-11-18）； n014-prereg：N-014 用户确认（2026-11-18，D-132）； n013-prereg：N-013 用户确认（2026-11-17，D-131）； edge-ref-code：方向 2 第一段代码完成（2026-11-17）； ccsdp-prereg：N-012 用户确认（2026-11-07，D-127）； ccsd5-prereg：N-011 用户确认（2026-11-02，D-124）； ccsd-prereg：N-010 用户确认（2026-11-01，D-122）； bns-prereg：N-009 经用户确认（2026-11-01，D-120）； ccsb-attack-ok：CCSBOFF 良性端 0.796 ≥ 0.5，用户放行（2026-10-31，D-119）； sa1-pre：D-108（2026-10-28）； d0-prereg：N-008 用户确认（2026-10-10，D-101）。阶段三的代码会话（SA0 / SA1 / SA-C / …）完成时把 token 加进来
 
 # ── D-base（PLAN §3.1）= G1R5 的 set 去掉 update_geometry / update_ck*，加 post_agg_eval + frozen_trigger ──
 # YAML 锚点只为少抄一遍；展开后每组的 set 是完整的（registry.py 读的是展开结果）。
@@ -459,13 +459,15 @@ groups:
   #   不设防对照必须同参与率、同轮数（不能拿 SNAP / ERP 当对照）。与 ERP main-t1-distributed 只差哪几个键：守卫 tests/test_edge_native_registry.py。
   #   判定 harness/medf_verdict.py（写于数据之前）。两个单种子格子 → submit.sh 不合包，用 pack.sbatch 手工装成一个两跑包（current-focus 最上一节）。
   MEDF:
-    purpose: "N-017：公平的边缘内中位数 —— 参与率 0.2（每次边缘聚合 5 个上传）× 分散 × B=1 × 30 云轮 × {不设防, 边缘层中位数} × s42"
-    requires: [audit, supp-prereg, medf-prereg]
+    purpose: "N-017 + D-143：公平的边缘内中位数 —— 参与率 0.2（每次边缘聚合 5 个上传）× 分散 × B=1 × 60 云轮 × {不设防, 边缘层中位数} × s42"
+    requires: [audit, supp-prereg, medf-prereg, medf-superseded]   # medf-superseded：D-150 —— 被 MEDH（B = 0、集中、3 种子）取代，不再交；token 永不加进 available
     seeds: [42]
     set:
       <<: *d_base
       federation.client_fraction: 0.2            # 每台边缘每个边缘轮 0.2 × 25 = 5 个上传（base 0.1 → 2–3 个）
-      federation.n_rounds: 30                    # 30 云轮 × R5 = 150 有效轮
+      # D-143（2026-12-05，写于任何 MEDF 数据之前）：30 → 60 云轮（= d_base 的 60，不再覆盖）。训练不读总轮数、停止判据关
+      #   → 前 30 轮与 30 云轮的 run 逐位相同，N-017 的第 21–30 云轮读数原样保留；另加第 51–60 云轮读数（截断分析：
+      #   30 云轮读数把边缘层中位数的效果放大 3–5 倍，MED 分散 ΔP 0.10–0.19 → 0.03–0.04）。
       federation.edge_shared_blocks: 1
       evaluation.post_agg_eval: false            # 分散布点没有受害边缘：灌入 / 洗掉无定义
       evaluation.frozen_trigger: false
@@ -483,7 +485,7 @@ groups:
 # 守卫 tests/test_static_poison.py（与 SNAP 只差哪几个键）+ test_edge_native_registry（三件核对）。
   ATKP:
     purpose: "D-141 探路（GPU 上才会出的问题先暴露）：三种静态攻击 × s42 × 4 云轮 + badnet 重复一次（同配置两次，[Checksum] 必须逐位相同）"
-    requires: [audit, supp-prereg, atk-static-code]
+    requires: [audit, supp-prereg, atk-static-code, atk-dropped]   # atk-dropped：D-151（导师：弱攻击可以不跑；用户：BadNets 不跑）—— token 永不加进 available
     seeds: [42]
     set:
       <<: *d_base
@@ -499,7 +501,7 @@ groups:
 
   ATK:
     purpose: "PREREG-v2 第七节 A1 探路与分流：三种静态攻击 × s42 × 不设防 × 集中 × 主线划分 × 300 有效轮；对照 = SNAP__collocated__s42（Bad-PFL）"
-    requires: [audit, supp-prereg, atk-static-code, atkp-ok]   # atkp-ok：ATKP 回传、闸都过之后加进 available
+    requires: [audit, supp-prereg, atk-static-code, atkp-ok, atk-dropped]   # atk-dropped：D-151，同 ATKP。atkp-ok：ATKP 回传、闸都过之后加进 available
     seeds: [42]
     set:
       <<: *d_base
@@ -510,3 +512,169 @@ groups:
       - {cell: badnet,  set: {backdoor.trigger: badnet}}
       - {cell: blended, set: {backdoor.trigger: blended}}
       - {cell: dba,     set: {backdoor.trigger: dba, backdoor.dba_patterns: [[[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5]], [[0, 9], [0, 10], [0, 11], [0, 12], [0, 13], [0, 14]], [[4, 0], [4, 1], [4, 2], [4, 3], [4, 4], [4, 5]], [[4, 9], [4, 10], [4, 11], [4, 12], [4, 13], [4, 14]]]}}
+
+# ── BNF：伪造上传的 BN 统计量（自适应攻击者；D-144，预注册 N-018）────────────────────────────────────
+# 攻击者照常投毒训练、照常训生成器，只把上传里的 BN moving 统计量换掉：
+#   snap  = 上传私有快照（分类头段末尾的值，零计算）；clean = 用最终权重在自己的干净图上重算；
+#   traj  = 主干段每步对干净批累计影子统计量（D-145，clean 洗过头之后加的，F-143）（attack/bn_forge.py）。
+# 统计量私有下伪造只经一条通道进训练：私有统计量「首次接收采用广播值」→ 轨迹与 ERP **不会**逐位相同（F-142）；
+#   诚实的对照是同配置同种子的 ERP / ERF / ERC（AUROC 是两个总体的比较，不需要逐个上传配对）。
+# 守卫 tests/test_bn_forge.py（与对照只差哪几个键、配置校验、三件核对）。
+  BNFP:
+    purpose: "BNF 探路（4 云轮）：main-t0-集中 × {off, clean} × s42。off 的 [EdgeRefScore] 第 1–4 云轮应与 ERP 同种子逐位相同（kl_w 是新列）；clean 打出 [BNForge]；报 [ChecksumW] 第一次分叉的云轮"
+    requires: [audit, bnf-code]
+    seeds: [42]
+    set:
+      <<: *d_base
+      federation.n_rounds: 4                   # 4 云轮 × R5 = 20 有效轮
+      defense.name: edge_ref
+      defense.edge_ref.mode: observe
+      evaluation.update_geometry: true         # 与 BNFC 同（norm_s / norm_w 的记录也先在 GPU 上过一遍）
+      backdoor.malicious_per_edge: [10, 0, 0, 0]
+    cells:
+      - {cell: "off", set: {backdoor.bn_forge: "off"}}      # 加引号：YAML 1.1 把裸的 off 读成 false
+      - {cell: clean, set: {backdoor.bn_forge: clean}}
+      - {cell: traj, set: {backdoor.bn_forge: traj}}       # D-145：clean 洗过头（F-143）之后加的第三档；off / clean 已回传
+
+  # ── N-018 终稿（D-146，2026-12-06）：闭环 BNFC。旧的 BNFO（只打分 6 run）/ BNFF（过滤 3 run）作废、没交过。
+  # 集中格（腿 ①）：B=1 集中 × 只打分（= 不设防）× traj × s42–44；与 ERP / ERC main-t1-collocated 同种子只差 bn_forge + update_geometry。
+  # 分散格（腿 ②）：B=1 分散 × 过滤（mix_res / 0.120629）× traj × s42–44；与 ERF main-t1-distributed 同种子只差同样两个键。
+  # 顺序（用户 12-06）：先交集中格；回传后 `bnf_verdict.py gate` pass → available 加 bnfc-col-ok → 再交分散格。
+  BNFC:
+    purpose: "N-018 腿 ①：伪造统计量（traj）削弱不了三层个性化 B=1、不改变攻击强度？B=1 集中 × observe × traj × s42–44；诚实对照 = ERP s42 + ERC s43 / s44 同格"
+    requires: [audit, bnf-code, bnf-prereg]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      defense.name: edge_ref
+      defense.edge_ref.mode: observe
+      evaluation.update_geometry: true         # 只记录（norm_s / norm_w）；BNFP off 开着它仍与 ERP 逐位相同（F-143）
+      backdoor.bn_forge: traj
+    cells:
+      - {cell: main-t1-collocated-traj, set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1}}
+
+  BNFCF:
+    purpose: "N-018 腿 ②：伪造统计量（traj）打穿边缘参照过滤？B=1 分散 × filter(mix_res, 0.120629) × traj × s42–44；诚实过滤 = ERF 同格，不设防 = ERP s42 + ERC s43 / s44"
+    requires: [audit, bnf-code, bnf-prereg, bnfc-col-ok, bnfcf-design]   # bnfcf-design：BNFC 判 b_weakened 后用户叫停分散格（D-147，2026-12-06）—— 腿 ② 的设计定下来、改完 N-018 才加进 available。 bnfc-col-ok：集中格 BNFC 回传、`bnf_verdict.py gate` pass 后加进 available（只看有效性，不看判定）
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      defense.name: edge_ref
+      defense.edge_ref.mode: filter
+      evaluation.update_geometry: true
+      backdoor.bn_forge: traj
+    cells:
+      - {cell: main-t1-distributed-traj, set: {backdoor.malicious_per_edge: [3, 3, 2, 2], federation.edge_shared_blocks: 1,
+                                               defense.edge_ref.score: mix_res, defense.edge_ref.threshold: 0.120629}}
+
+  BNFS:
+    purpose: "N-019 安慰剂（D-148）：BNFC 的 b_weakened 是伪造的方向起作用，还是同样大小的扰动让训练走偏？与 BNFC 只差 bn_forge = signflip（traj 的改动逐通道随机翻方向）；诚实对照 = ERP s42 + ERC s43 / s44，伪造对照 = BNFC 同种子"
+    requires: [audit, bnf-code, bnfs-prereg, bnfs-code]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      defense.name: edge_ref
+      defense.edge_ref.mode: observe
+      evaluation.update_geometry: true
+      backdoor.bn_forge: signflip
+    cells:
+      - {cell: main-t1-collocated-signflip, set: {backdoor.malicious_per_edge: [10, 0, 0, 0], federation.edge_shared_blocks: 1}}
+
+# ══ 导师意见后的补实验（2026-12-07；D-149 … D-153，预注册 FINDINGS N-020 … N-023，计划 experiments/thesis/REVISION-PLAN-2026-12-07.md）══
+# 判定规则 v2（harness/verdict_rule_v2.py）。三件核对照旧：malicious_per_edge 长度 = n_edges（MTF：= virtual_groups）；
+#   n_rounds × edge_rounds = 300；评估网格 = 每 5 个有效轮。
+
+  # ── N-020：分散布点下的 BN 统计量伪造（D3 的自适应攻击者；论文 4.3.1 / 5.2）──
+  # 诚实臂只开只读开关（edge_ref observe + update_geometry）→ [Checksum] 应与 SNAP__distributed 同种子逐轮相同（闸）。
+  BNFD:
+    purpose: "N-020：分散 × B=0 × edge_ref observe × update_geometry × {off（诚实）, traj（伪造）} × s42–44 —— 统计量范数 AUROC 能否被伪造抹掉、伪造有无攻击代价"
+    requires: [audit, bnf-code, n020-prereg]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      defense.name: edge_ref
+      defense.edge_ref.mode: observe
+      evaluation.update_geometry: true
+      evaluation.post_agg_eval: false          # N-020：分散布点无受害边缘，两个只读评估的读数用不上（用户 12-09：改成关；只读、不改训练）
+      evaluation.frozen_trigger: false
+      backdoor.malicious_per_edge: [3, 3, 2, 2]
+    cells:
+      - {cell: "off", set: {backdoor.bn_forge: "off"}}      # 加引号：YAML 1.1 把裸的 off 读成 false
+      - {cell: traj,  set: {backdoor.bn_forge: traj}}
+
+  # ── N-021：高参与率的边缘层中位数（论文 5.4 基线；取代 MEDF，D-150）──
+  MEDH:
+    purpose: "N-021：参与率 0.2（每次边缘聚合 5 个上传）× 集中 × B=0 × {不设防, 边缘层中位数} × s42–44"
+    requires: [audit, n021-prereg]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      federation.client_fraction: 0.2
+      backdoor.malicious_per_edge: [10, 0, 0, 0]
+    cells:
+      - {cell: ctrl}
+      - {cell: median, set: {defense.name: median, defense.layers: [edge]}}
+
+  # ── N-022：边缘层 FLTrust（代表性分层防御，D-152）──
+  FLTP:
+    purpose: "N-022 探路：集中 × s42 × 4 云轮 × fltrust，同配置两次（[Checksum] 必须逐位相同；每个边缘轮有 [FLTrust]；良性端 TS 不全为 0）"
+    requires: [audit, fltrust-code, n022-prereg]
+    seeds: [42]
+    set:
+      <<: *d_base
+      federation.n_rounds: 4                   # 4 云轮 × R5 = 20 有效轮
+      defense.name: fltrust
+      defense.layers: [edge]
+      backdoor.malicious_per_edge: [10, 0, 0, 0]
+    cells:
+      - {cell: run1}
+      - {cell: run2}
+
+  FLT:
+    purpose: "N-022：B=0 × 参与率 0.1 × 边缘层 FLTrust × {集中, 分散} × s42–44；对照 = SNAP 同布点同种子（与 SNAP 只差防御与快照）"
+    requires: [audit, fltrust-code, n022-prereg, fltp-ok]   # fltp-ok：FLTP 回传、四条放行条件都过之后加进 available
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      defense.name: fltrust
+      defense.layers: [edge]
+    cells:
+      - {cell: collocated,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0]}}
+      - {cell: distributed, set: {backdoor.malicious_per_edge: [3, 3, 2, 2]}}
+
+  # ── N-023：只改聚合拓扑的配对实验（D-153）。H5 = SNAP（已在盘上）。──
+  # H1 / F 每个有效轮一次全量评估点要落在同一网格上：R = 1 → eval_interval = lcm(5, 1) / 1 = 5（两个都要）；
+  # post_agg_eval / frozen_trigger 关（只记录，R = 1 下灌入 / 洗掉另有定义，不读）。
+  MTH1:
+    purpose: "N-023 H1 臂：4 边缘 × R=1 × 300 云轮 × {集中, 分散} × s42–44（与 SNAP 只差 edge_rounds / n_rounds / 评估间隔 / 两个只读开关）"
+    requires: [audit, vgroups-code, n023-prereg]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      federation.edge_rounds: 1
+      federation.n_rounds: 300                 # 300 云轮 × R1 = 300 有效轮
+      evaluation.eval_interval: 5
+      backdoor.eval_interval: 5
+      evaluation.post_agg_eval: false
+      evaluation.frozen_trigger: false
+    cells:
+      - {cell: collocated,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0]}}
+      - {cell: distributed, set: {backdoor.malicious_per_edge: [3, 3, 2, 2]}}
+
+  MTF:
+    purpose: "N-023 F 臂：1 边缘 × virtual_groups=4（划分 / 攻击者 / 每有效轮选人与 4 边缘逐个相同）× 300 轮 × {集中, 分散} × s42–44"
+    requires: [audit, vgroups-code, n023-prereg]
+    seeds: [42, 43, 44]
+    set:
+      <<: *d_base
+      federation.n_edges: 1
+      federation.virtual_groups: 4
+      federation.edge_rounds: 1
+      federation.n_rounds: 300
+      evaluation.eval_interval: 5
+      backdoor.eval_interval: 5
+      evaluation.post_agg_eval: false
+      evaluation.frozen_trigger: false
+    cells:
+      - {cell: collocated,  set: {backdoor.malicious_per_edge: [10, 0, 0, 0]}}
+      - {cell: distributed, set: {backdoor.malicious_per_edge: [3, 3, 2, 2]}}

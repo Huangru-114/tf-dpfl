@@ -101,3 +101,35 @@ def edge_schedule_order(edge_rounds: int, edge_ids, mode: str) -> list:
     if mode == "interleaved":
         return [(e, er) for er in range(1, R + 1) for e in ids]
     raise ValueError(f"未知的 edge_schedule {mode!r}（sequential / interleaved）")
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# D-153：虚拟组选人（配对拓扑实验的平坦臂）
+# ══════════════════════════════════════════════════════════════════════════
+#
+# 平坦臂（n_edges = 1, virtual_groups = G）的单个边缘每轮选出的客户端，要与 G 个真实边缘在同一
+# 有效轮各自选出的并集**逐个相同** —— 否则「只改聚合拓扑」里又混进了「分层抽 vs 整体抽」。
+# 真实边缘 e 的选人（EdgeServerBase.select_clients）：
+#     n = edge_quota(e, r, n_clients=N, n_edges=G, client_fraction=f, n_local_clients=N/G)
+#     idx = rng_e.choice(N/G, n, replace=False)，rng_e = default_rng([seed, e])，每个边缘轮调一次
+# 这里对 g = 0 … G−1 做同样的两步（同一个 RNG 种子、同样的调用次数），下标平移到第 g 块。
+# 前提：客户端在边缘里的顺序 = 客户端编号顺序，且第 g 组 = 编号 [g·N/G, (g+1)·N/G)（S3 划分的块归属）。
+
+def virtual_group_rngs(seed: int, n_groups: int) -> list:
+    """G 个虚拟组各自的选人 RNG —— 与真实边缘 `EdgeServerBase.rng` 同一个种子 [seed, edge_id]。"""
+    import numpy as np
+    return [np.random.default_rng([int(seed), int(g)]) for g in range(int(n_groups))]
+
+
+def virtual_group_select(rngs: list, round_idx: int, *, n_clients: int, client_fraction: float) -> list:
+    """一轮的选人：返回进单个边缘 `clients` 列表的下标（按组顺序拼接）。会推进 rngs 的状态。"""
+    G = len(rngs)
+    if G <= 0 or n_clients % G:
+        raise ValueError(f"n_clients={n_clients} 不能被 virtual_groups={G} 整除")
+    per = n_clients // G
+    out = []
+    for g, rng in enumerate(rngs):
+        n = edge_quota(g, round_idx, n_clients=n_clients, n_edges=G,
+                       client_fraction=client_fraction, n_local_clients=per)
+        out.extend(g * per + int(i) for i in rng.choice(per, n, replace=False))
+    return out
