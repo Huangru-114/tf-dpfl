@@ -1,3 +1,24 @@
+# 交接 —— 阶段三 · 2026-12-10：**第一批补实验回传（`6e17e5d`）：BNFD / MEDH 已判定，MTH1 / MTF 各缺 s44，FLTP 没回**
+
+| 组 | 状态 | 判定 / 读数 |
+|---|---|---|
+| **BNFD** 6/6 | done（但 `status` 记 `mismatch`，见下） | 问题 1 `inconclusive`（norm_s AUROC 降 0.098 / 0.163 / 0.034，均值 0.0985）；问题 2 `no_attack_cost`；参照分数 0.907 → 0.540 `consistent_pos`（F-148，`analysis/bnfd_verdict.json`） |
+| **MEDH** 6/6 | done | `inconclusive`：dV 0.037 / 0.013 / 0.135，精度代价 ≈ 0（F-149，`analysis/medh_verdict.json`） |
+| **MTH1 / MTF** 各 4/6 | s44 × 4 run todo | 两种子预读 `topology_neutral`，干净精度分层低约 0.04（F-150，**不是判定**） |
+| **FLTP** 0/2 | todo | 没回 → FLT 仍挂 `fltp-ok` |
+
+- 这批 run 起跑于 `66953b1`（12-09 03:57Z），**早于** 12-09 的「BNFD 关只读评估」与「一卡三跑」两个提交 → 包是 K=2 + K=1、BNFD 跑的是只读评估开的旧配置。训练不受影响（[Checksum] 闸过）。
+  **待用户定**：BNFD 登记表改回「开」（对上实际跑的配置、status 变 done），或保留 `mismatch` 加注。
+- **集群（先 `git pull`）**：查 MTH1 / MTF s44 与 FLTP 是否还在队列；不在就补交：
+```bash
+PACK=3 RUN_GROUPS="MTH1 MTF" bash experiments/defense/edge-native/submit.sh
+RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
+```
+  （`submit.sh` 查 `squeue` 防重交；已 done 的 run 不会重交。）FLTP 回传后照下一节的流程交 FLT。
+- MEDH 分散布点默认不补（N-021 计划：集中判不出可以不补，约 11 GPU 小时）。
+
+---
+
 # 交接 —— 阶段三（edge 原生防御）· 2026-12-07 晚：**导师意见后的补实验，代码 + 登记 + 判定脚本都已完成，等集群交作业**
 
 > 计划全文 `experiments/thesis/REVISION-PLAN-2026-12-07.md`；预注册 N-020 … N-023 + 判定规则 v2（FINDINGS 2026-12-07 节，含 N-023 的实现澄清）；决定 D-149 … D-153。
