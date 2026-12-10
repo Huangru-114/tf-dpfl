@@ -86,8 +86,10 @@ POST_HOC_DEFENSES    = {"simple_tuning"}
 CLIENT_DEFENSES      = {"ccs"}
 # edge 用自己的干净集作参照的防御（方向 2，D-131）：只在 hier_fedrep + S3 划分下实现（§4l），也不是「任何方法都能挂」的纯聚合防御
 REFERENCE_DEFENSES   = {"edge_ref"}
+# edge 用干净集训练一个根更新、按方向给上传打信任分的防御（D-152：边缘层 FLTrust）：同样只在 hier_fedrep + S3 下实现（§4l′）
+TRUST_DEFENSES       = {"fltrust"}
 VALID_DEFENSES       = ({"none"} | AGGREGATION_DEFENSES | POST_HOC_DEFENSES | CLIENT_DEFENSES
-                        | REFERENCE_DEFENSES)
+                        | REFERENCE_DEFENSES | TRUST_DEFENSES)
 
 # ── 攻击轴 ───────────────────────────────────────────────────────────────
 VALID_STRATEGIES = {"vanilla", "neurotoxin", "cerp", "badpfl", "static"}
@@ -161,6 +163,14 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     fed      = config.get("federation", {}) or {}
     data     = config.get("data", {}) or {}
 
+    # 虚拟组的取值先查（D-153）：后面的 by_edge 长度与 S3 划分校验都按它当组数，坏值会在那里报出不相干的错
+    _vg0 = fed.get("virtual_groups")
+    if _vg0 is not None:
+        if isinstance(_vg0, bool) or not isinstance(_vg0, int) or _vg0 < 2:
+            _fail(f"federation.virtual_groups={_vg0!r} 必须是 ≥ 2 的整数（不写 = 不开）")
+        if int(fed.get("n_clients", 0) or 0) % _vg0:
+            _fail(f"n_clients={fed.get('n_clients')} 不能被 federation.virtual_groups={_vg0} 整除")
+
     # ── 1. PFL 方法轴 ────────────────────────────────────────────────────
     if method in REMOVED_METHODS:
         _fail(f"training.drift_correction = {method!r}\n"
@@ -196,7 +206,7 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     if bad_layers:
         _fail(f"未知的 defense.layers 取值：{sorted(bad_layers)}\n"
               f"  合法取值：{sorted(VALID_DEFENSE_LAYERS)}")
-    if defense in AGGREGATION_DEFENSES | CLIENT_DEFENSES | REFERENCE_DEFENSES:
+    if defense in AGGREGATION_DEFENSES | CLIENT_DEFENSES | REFERENCE_DEFENSES | TRUST_DEFENSES:
         declared = _declared_layers(defense)
         unsupported = set(cfg_layers) - declared
         if unsupported:
@@ -246,7 +256,9 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
         placement = str(bd.get("malicious_placement", "spread")).lower()
         if placement == "by_edge":
             per_edge = bd.get("malicious_per_edge", None)
-            n_edges  = int(fed.get("n_edges", 0) or 0)
+            # D-153：开了虚拟组时按组数核对（攻击者按虚拟组的块归属解析）
+            n_edges  = int(fed.get("virtual_groups") if fed.get("virtual_groups") is not None
+                           else (fed.get("n_edges", 0) or 0))
             if not per_edge:
                 _fail("malicious_placement=by_edge 需要 backdoor.malicious_per_edge"
                       "（按 edge id 索引的恶意端个数列表，如 [4,0,0,0]）")
@@ -637,6 +649,11 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
         _fail("backdoor.malicious_strategy = 'static' 只配 data.batch_pipeline = 'per_epoch'（D-141）："
               "旧取数路径下请用 vanilla（开跑前一次性固定投毒集）—— 两种语义按取数路径互斥，"
               "同一个策略名不在两条路径下表示两件事。")
+    # 阶段三 BNF（D-144）：伪造上传的 BN 统计量。只对 hier_fedrep + 统计量私有 + Bad-PFL / static + per_epoch。
+    from attack.bn_forge import validate as _bnf_validate
+    _bnf_err = _bnf_validate(config)
+    if _bnf_err:
+        _fail("backdoor.bn_forge：\n  " + "\n  ".join(_bnf_err))
     if get_switch(config, "evaluation.pm_model") == "fresh" and method not in PM_FRESH_METHODS:
         _fail(f"evaluation.pm_model = 'fresh' 需要方法定义「私有部分」（client.private_state），"
               f"目前只有 {sorted(PM_FRESH_METHODS)}；{method!r} 没有定义 → "
@@ -779,6 +796,26 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     elif ((config.get("defense") or {}).get("edge_ref")):
         warnings.append("defense.edge_ref 块写了，但 defense.name 不是 edge_ref —— 这个块不起作用。")
 
+    # ── 4l′. 边缘层 FLTrust（defense/fltrust.py，D-152）──────────────────────────────
+    #   根更新 = 边缘干净集上的良性 FedRep 客户端；只对 HierFedRep 的主干聚合实现。写错的后果都是「静默没设防 / 设错」。
+    if defense in TRUST_DEFENSES:
+        if method != "hier_fedrep":
+            _fail(f"defense.name = fltrust 只对 hier_fedrep 实现（根客户端是 HierFedRepClient，D-152）；"
+                  f"drift_correction = {method!r}。")
+        if get_switch(config, "federation.edge_schedule") != "interleaved":
+            _fail("defense.name = fltrust 要求 federation.edge_schedule = interleaved（根客户端的 lr 轮号取自 edge 轮）。")
+        if list(cfg_layers) != ["edge"]:
+            _fail(f"defense.name = fltrust：defense.layers 必须恰为 [edge]（收到 {list(cfg_layers)}）——"
+                  f"根数据集是边缘干净集，cloud 没有。")
+        if str(fed.get("partition", "")) not in ("designed", "hdir", "equal_random"):
+            _fail("defense.name = fltrust 要求 S3 划分（只有它们会切出每个 edge 的干净集，D-064）。")
+        if int((fed.get("design") or {}).get("clean_per_edge", 0) or 0) < 1:
+            _fail("defense.name = fltrust 要求 federation.design.clean_per_edge ≥ 1（边缘干净集 = 根数据集）。")
+        if get_switch(config, "data.batch_pipeline") != "per_epoch":
+            _fail("defense.name = fltrust 要求 data.batch_pipeline = per_epoch（根客户端从干净集数组取批）。")
+        if _k_edge:
+            _fail(f"defense.name = fltrust 暂不与 {EDGE_SHARED_KEY} > 0 组合（D-152 ⑤：信任分只覆盖上云段会静默偏）。")
+
     # ── 4f. S3 新划分（data/designed_partition.py；D-062 … D-068）──────────────
     #   写错的后果都是「划分静默不是声明的那个」：比例表是 4 edge 的、特殊列是 class 0、
     #   等大小要求 n_per_client × test_ratio 为整数、需求不能超过每类 6000 张的供给（F-057）。
@@ -790,6 +827,39 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     if str(fed.get("partition", "")) not in S3_PARTITIONS and (fed.get("design") or {}):
         warnings.append(f"federation.design 只对 S3 划分 {S3_PARTITIONS} 生效；"
                         f"当前 partition={fed.get('partition')!r} 下被忽略。")
+
+    # ── 4m. 虚拟组（配对拓扑实验的平坦臂；D-153）────────────────────────────────
+    #   federation.virtual_groups = G：单个边缘按 G 个虚拟组划分 / 布点 / 选人，与 G 个真实边缘逐个相同。
+    #   只为「只改聚合拓扑」这一个用途开放，其余组合一律拒绝（静默错位比报错难查得多）。
+    _vg = fed.get("virtual_groups")
+    if _vg is not None:
+        if isinstance(_vg, bool) or not isinstance(_vg, int) or _vg < 2:
+            _fail(f"federation.virtual_groups={_vg!r} 必须是 ≥ 2 的整数（不写 = 不开）")
+        if n_edges != 1:
+            _fail(f"federation.virtual_groups 只配 n_edges = 1（平坦臂），收到 n_edges={n_edges}")
+        if n_clients % int(_vg):
+            _fail(f"n_clients={n_clients} 不能被 virtual_groups={_vg} 整除")
+        if str(fed.get("partition", "")) not in S3_PARTITIONS:
+            _fail(f"federation.virtual_groups 需要 S3 划分 {S3_PARTITIONS}（组 = 客户端编号连续块），"
+                  f"收到 partition={fed.get('partition')!r}")
+        if bd_enabled and str(bd.get("malicious_placement", "spread")).lower() != "by_edge":
+            _fail("federation.virtual_groups 需要 backdoor.malicious_placement = by_edge"
+                  "（攻击者按虚拟组的块归属解析，才与 G 个真实边缘的编号相同）")
+        if defense != "none":
+            _fail(f"federation.virtual_groups 只用于不设防的配对拓扑实验，收到 defense.name={defense!r}"
+                  "（边缘防御读的是真实边缘的干净集 / 上传，虚拟组下语义不清）")
+        if get_switch(config, "federation.quota_round_axis") != "effective":
+            _fail("federation.virtual_groups 需要 federation.quota_round_axis = effective"
+                  "（按云轮号轮转配额时，R = 5 的真实边缘与 R = 1 的平坦臂拿到的名额不同）")
+        for _k in ("evaluation.update_ck", "defense.edge_harden"):
+            if get_switch(config, _k):
+                _fail(f"federation.virtual_groups 与 {_k} 不兼容（要读真实边缘的干净集）")
+        if bd_enabled and bool(bd.get("forced_participation", False)):
+            _fail("federation.virtual_groups 与 backdoor.forced_participation 不兼容"
+                  "（强制参与按真实边缘补位，平坦臂的补位与 G 个边缘不同）")
+        if bool((config.get("evaluation") or {}).get("test_client_eval", False)):
+            _fail("federation.virtual_groups 与 evaluation.test_client_eval 不兼容"
+                  "（留出客户端会让单个边缘的客户端列表不再是 G 个等长连续块）")
 
     # ── 5. 可复现性 ─────────────────────────────────────────────────────
     if "seed" not in config:
@@ -923,6 +993,15 @@ def validate_config(config: dict, strict_orthogonality: bool = False) -> list:
     #   为什么要记触发器：run 块原来只有 attack=<策略>，三种静态攻击（badnet / blended / dba）在 run 块里
     #   长得一模一样 → runs_table 会把它们并成一格、status 也核对不出触发器写错。
     print(format_kv("[设定15]", static_settings_row(config)))
+
+    # ── 6n. 伪造上传的 BN 统计量（[设定16]，D-144）──────────────────────────────────
+    #   独立 kv 行。bn_forge=off = 没伪造（与 BNF 之前的 run 是同一种 run，其余列不打）。
+    from attack.bn_forge import settings_row as _bnf_row
+    print(format_kv("[设定16]", _bnf_row(config)))
+
+    # ── 6o. 虚拟组（[设定17]，D-153）────────────────────────────────────────────────
+    #   独立 kv 行。virtual_groups=none = 没开（与 D-153 之前的 run 是同一种 run）。
+    print(format_kv("[设定17]", {"virtual_groups": int(_vg) if _vg is not None else "none"}))
     return warnings
 
 

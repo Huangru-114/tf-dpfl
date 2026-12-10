@@ -22,3 +22,10 @@ def weights_checksum(weights, n: int = 12) -> str:
         h.update(str(a.dtype).encode())
         h.update(a.tobytes())
     return h.hexdigest()[:n]
+
+
+def weights_checksum_excluding(weights, skip_idx, n: int = 12) -> str:
+    """同 weights_checksum，但跳过 skip_idx 处的数组（BNF / D-144 的 [ChecksumW]：去掉 BN moving 统计量）。
+    伪造上传的统计量一定改 [Checksum]；这个哈希只在伪造值经「首次接收」进了训练时才变（F-142）。"""
+    skip = {int(i) for i in skip_idx}
+    return weights_checksum([w for i, w in enumerate(weights) if i not in skip], n=n)

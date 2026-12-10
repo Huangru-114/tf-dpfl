@@ -165,9 +165,15 @@ def resolve_client_classes(config: dict):
     strategy      = str((config.get("backdoor") or {}).get(
         "malicious_strategy", "vanilla")).lower()
     attack_mixin  = select_attack_mixin(strategy)
+    # BNF（D-144）：伪造上传的 BN 统计量 —— 只给恶意端、放在最外层（对上传做最后一次变换）。
+    # off（缺省）→ None → 恶意端的类与改动前同一个对象。
+    forge_mixin   = None
+    if get_switch(config, "backdoor.bn_forge") != "off":
+        from client.bn_forge_mixin import BNForgeMixin
+        forge_mixin = BNForgeMixin
 
     benign_cls    = compose_client_class(method_cls, defense_mixin)
-    malicious_cls = compose_client_class(method_cls, defense_mixin, attack_mixin)
+    malicious_cls = compose_client_class(method_cls, defense_mixin, attack_mixin, forge_mixin)
     return benign_cls, malicious_cls
 
 
@@ -500,6 +506,12 @@ def build_clients(images_np, labels_np, global_model, config, s3_out=None):
     # 解析结果写回 bd_cfg["malicious_ids"]，保证 run_experiment 后续调用一致。
     malicious_ids = resolve_malicious_ids(
         bd_cfg, n_clients, assignments=assignments, seed=config.get("seed", 42))
+    if config["federation"].get("virtual_groups") is not None:
+        # D-153 虚拟组（配对拓扑实验的平坦臂）：上面按 G 个虚拟组的块归属解析了攻击者（与 n_edges = G 时
+        # 逐个相同）；真实边缘只有 n_edges 个（= 1）→ 建边缘用的归属全部归 0。
+        print(f"[VirtualGroups] G={int(config['federation']['virtual_groups'])} | "
+              f"group_of_client=block | real_edges={int(config['federation']['n_edges'])}")
+        assignments = [0] * int(n_clients)
     if bd_enabled:
         bd_cfg["malicious_ids"] = sorted(int(i) for i in malicious_ids)
         print(f"[Backdoor] resolved malicious clients "
@@ -794,11 +806,12 @@ def run_experiment(config_path="config/config.yaml"):
     # （x_all 已是模型输入空间；顺序 = clean_indices 的顺序，取前 n 张是确定性的）。
     # 阶段三 SA1（D-108）：上传前加固同样要 edge 干净集。
     # 方向 2（defense.name = edge_ref，D-131）：边缘干净集是参照打分的信任锚。
-    _edge_ref = str((config.get("defense") or {}).get("name", "none")).lower() == "edge_ref"
-    if get_switch(config, "evaluation.update_ck") or get_switch(config, "defense.edge_harden") or _edge_ref:
+    # D-152：边缘层 FLTrust 的根数据集同样是边缘干净集。
+    _clean_anchor = str((config.get("defense") or {}).get("name", "none")).lower() in ("edge_ref", "fltrust")
+    if get_switch(config, "evaluation.update_ck") or get_switch(config, "defense.edge_harden") or _clean_anchor:
         for edge in edge_servers:
             if edge.clean_indices is None or len(edge.clean_indices) == 0:
-                raise ValueError(f"evaluation.update_ck / defense.edge_harden / edge_ref：edge {edge.edge_id} 没有干净集"
+                raise ValueError(f"evaluation.update_ck / defense.edge_harden / edge_ref / fltrust：edge {edge.edge_id} 没有干净集"
                                  f"（federation.partition 须是 S3 划分且 clean_per_edge ≥ 1）")
             _ci = np.asarray(edge.clean_indices)
             edge.clean_x = np.asarray(x_all[_ci], dtype=np.float32)

@@ -597,13 +597,33 @@ run 真的死掉时，杀死它的是别的东西 —— 去看 traceback，不�
     登记 `ATKP`（4 云轮探路，badnet 重复一次验确定性）/ `ATK`（正式，挂 `atkp-ok`）；分流 `harness/atk_route.py`（`--probe` = ATKP 放行检查）。
     守卫 `tests/test_static_poison.py` / `test_atk_route.py`（本地）+ `test_static_poison_tf.py`（TF，含 `build_clients` 真接线）。集群命令见 current-focus 最上一节。
   - **公平的边缘内中位数 MEDF**（2026-11-24 深夜；D-142 / F-139 / 预注册 N-017，用户 11-24 确认）：MED 的边缘层中位数每次边缘聚合只有 2–3 个上传（参与率 0.1 × 25 端；2 个数的中位数 = 平均）→ 不是公平检验。
-    MEDF = 参与率 0.2（每次 5 个上传）× 分散 × B=1 × 30 云轮 × {不设防, 边缘层中位数} × s42，`medf-prereg` 已放行；判定 `harness/medf_verdict.py`，守卫 `tests/test_medf_verdict.py` + `test_edge_native_registry.py`。
+    MEDF = 参与率 0.2（每次 5 个上传）× 分散 × B=1 × **60 云轮**（2026-12-05 D-143 由 30 改 60）× {不设防, 边缘层中位数} × s42，`medf-prereg` 已放行；判定 `harness/medf_verdict.py`
+    出两个标签：`verdict_prereg`（第 21–30 云轮，N-017 原规则）/ `verdict_late`（第 51–60 云轮，论文用它 = 顶层 `verdict`），守卫 `tests/test_medf_verdict.py` + `test_edge_native_registry.py`。
+  - **不要统一缩短有效轮**（2026-12-05，edge-native F-141）：截断已有 60 云轮数据，30 / 40 云轮的读数系统性偏向「防御有效、代价小」（对照未饱和、精度还在涨、参照过滤第 40–60 云轮才被突破）。
+    工具 `harness/truncation_check.py`（截断 = 短跑：训练不读 `n_rounds`、`stopping` 关、确定性开），守卫 `tests/test_truncation_check.py`。
     ⚠ `defense.edge_harden` + `edge_shared_blocks > 0` 现在**不被拒绝**，但加固洗过的边缘段会被 `aggregate_edges` 丢掉（只加固了上云段）—— 要做这个组合先改语义 / 校验。
+  - **BNF：攻击者伪造上传的 BN 统计量**（2026-12-06；D-144 / D-145 / D-146 / F-142 … F-144 / 预注册 **N-018 终稿已生效**；交接 edge-native current-focus〇·BNF）。
+    开关 `backdoor.bn_forge ∈ {off, snap, clean, traj}`（EXTRA_SWITCHES，缺省 off 逐字节不变）：`fedavg/attack/bn_forge.py`（不 import TF）+ `client/bn_forge_mixin.py`（只组合在恶意端**最外层**，`on_upload` 纯函数；
+    clean = 用最终权重在自己的干净图上按同样批大小 / 增强重算统计量，专用随机数 `0xB4F` + 草稿模型 + Python random 围栏）；只对 hier_fedrep + per_epoch + 统计量私有 + Bad-PFL / static（`config_validate`）。
+    新常开 `[ChecksumW]`（全局权重去掉 BN moving 统计量的哈希；`[Checksum]` 不变）、参照打分新列 `kl_w`（只看权重）、`[设定16]` / `[BNForge]` → collect_metrics **仍 schema 16**（只加字段）。
+    ⚠ **统计量私有下伪造并非与训练无关**（F-142）：客户端第一次收到模型时私有统计量取广播值 → 伪造值经边缘模型进后来者的私有统计量，Bad-PFL 的生成器 / ξ 在推理模式读它 → 与 ERP 不逐位相同。
+    ⚠ **clean 洗过头**（探路 F-143）：用最终权重重算的统计量比每个良性端都自洽，一致性分数 AUROC 0.9–1.0 → 0.0（单边过滤全漏、加下限全抓）→ 主档改 **traj**（D-145：主干段每步、投毒前对干净批前向，只累计影子统计量 = 良性端的统计量来历），N-018 加 `overshoot` 标签。
+    登记 BNFP（4 云轮探路，三档都已回传）；**闭环 BNFC 取代 BNFO / BNFF**（D-146，F-144：闭环过滤里诚实攻击者本来就常漏网 → 只打分高估在线效果）：
+    **BNFC** = B=1 集中 × 只打分 × traj × s42–44（腿 ①：伪造削弱 B 吗，看 V）、**BNFCF** = B=1 分散 × 过滤 × traj × s42–44（腿 ②：打穿过滤吗，看 P，挂 `bnfc-col-ok` = BNFC 过 `gate` 才交）；
+    都与对照（ERP / ERC / ERF）同种子只差 `bn_forge` + 只记录的 `update_geometry`；门槛 0.10、三个种子都满足才贴标签；判定 `harness/bnf_verdict.py probe|gate|bnfc`；**BNFC 已回传（12-06 深夜，F-145 / D-147）**：腿 ① 判 `b_weakened`（与预期相反：受害边缘良性端 +0.16–0.27），但伪造唯一的训练通道（首次接收）第 ~10 云轮就关了、差距第 30 云轮后才出现 → 分不清系统性作用与轨迹分叉；BNFCF 另挂 `bnfcf-design` **暂停**（INDEX 里没有，配置已删），机制读数 `experiments/defense/edge-native/analysis/bnfc_mechanism.py`；
+    **安慰剂臂 BNFS**（D-148 / 预注册 N-019 已生效）：新档 `bn_forge: signflip`（traj 的改动逐通道随机翻方向，同样大小、平均不改；硬币 `placebo_rng`，键 0x51F），BNFS = BNFC 只差这个开关 × s42–44，判定 `bnf_verdict.py placebo`；`[BNForge]` 加 d_traj / n_flip / n_guard / n_chan（schema 仍 16）；
+    守卫 `tests/test_bn_forge.py` / `test_bnf_verdict.py`（本地）+ `test_bn_forge_tf.py`（TF，含首次接收通道与「去掉围栏就改变训练」的反向锚点）。
   - **论文写作线**（2026-11-30 起；**交接 `experiments/thesis/current-focus.md`，新会话先读它**）：作者的 Overleaf 源码已导入 `experiments/thesis/latex/`（KTH 模板，XeLaTeX）。
     7 章 = 课题组 6 章骨架 + Discussion；写作规范 `experiments/thesis/STYLE.md`（从作者给的 4 篇往届论文归纳；自称 "we" + "this thesis"）；
     事实核对表 `experiments/thesis/FACTCHECK.md`（正文每个数字 → 仓库出处）；段落级提纲在 `experiments/thesis/outlines/`（**先提纲、作者审过才写正文**）。
     工具：`harness/thesis_pdf.py build|diff`（全文 / 修订对照 PDF，发给作者看）、`harness/thesis_export.py`（Overleaf 导入包）。作者的 Overleaf 没有 Git 同步 → 每轮发改过的文件让作者覆盖上传。
     上云比例更正（F-140）：隔离 B = 1 / 2 / 4 块时上云段占主干 **25.0% / 6.3% / 0.04%**（旧稿 25.1% / 6.4% / 0.14% 把私有分类头算成了上云；`harness/supp_verdict.py` 已改）。
+  - **导师意见后的补实验**（2026-12-07；D-149 … D-153、预注册 N-020 … N-023 + 判定规则 v2 `harness/verdict_rule_v2.py`；交接 edge-native current-focus 最上一节）。
+    **边缘层 FLTrust**（`defense.name: fltrust`，`layers: [edge]`；纯算术 `fedavg/defense/fltrust_spec.py`，TF 在 `fltrust.py`）：根客户端 = 边缘干净集上的普通良性 HierFedRep 客户端（每个边缘轮从下发的 edge 模型训一次），
+    信任分只算主干可训练权重，BN 统计量按信任分加权平均，全部 TS = 0 → 边缘模型不变；`[FLTrust]` 每上传一行 → `fltrust_scores`；草稿模型包 random 围栏（F-078）；`config_validate` §4l′（`TRUST_DEFENSES`）。
+    **`federation.virtual_groups: G`**（只配 `n_edges: 1`）：单边缘按 G 个虚拟组划分 / 布攻击者 / 每有效轮选人，与 G 个边缘逐个相同 → 只改聚合拓扑的匹配平铺（MTF；MTH1 = 4 边缘 R = 1）。`[设定17]` → `run.virtual_groups`；`collect_metrics` 新表 `client_rounds`（每个评估点的逐客户端 ASR；**只在开了 virtual_groups 时收**，否则 [] —— 每 run 约 +540 KB，超 S9 体积预算）。
+    判定 `harness/bnf_verdict.py dispersed`（BNFD）/ `baseline_verdict.py medh|fltp|flt`（MEDH / FLTP / FLT）/ `matched_topology.py`（MTH1 / MTF）；ATKP / ATK 挂 `atk-dropped`、MEDF 挂 `medf-superseded`（不再交）。
+    论文有效数字检查 `harness/thesis_numfmt.py`（只报告）。守卫 `test_virtual_groups` / `test_fltrust_spec` / `test_fltrust_tf`（TF）/ `test_baseline_verdict` / `test_matched_topology` / `test_verdict_rule_v2` / `test_thesis_numfmt` / `test_bnf_verdict` / `test_edge_native_registry`。
 
 **留了接口但没有实现的**（不要以为它们能用）：
 - 主动防御（需要客户端配合的防御）：接口齐了（`BaseDefense.layers` /

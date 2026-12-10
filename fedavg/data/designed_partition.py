@@ -65,6 +65,18 @@ def design_params(config: dict) -> dict:
     return p
 
 
+def partition_groups(config: dict) -> int:
+    """划分按几组算：`federation.virtual_groups`（D-153，配对拓扑实验的平坦臂）优先，否则 = n_edges。
+
+    virtual_groups = G 时，划分与 n_edges = G 时**逐索引相同**（同种子）：平坦臂的 100 个客户端
+    拿到与 4 边缘主设定完全相同的数据，G 份干净集照样切出来（平坦臂不用，但保证客户端数据不变）。
+    不写（None，缺省）→ n_edges，旧行为逐字节不变。
+    """
+    fed = config.get("federation") or {}
+    vg = fed.get("virtual_groups")
+    return int(vg) if vg is not None else int(fed.get("n_edges", 0) or 0)
+
+
 def config_errors(config: dict) -> list:
     """S3 划分的配置错误（空列表 = 合法，或不是 S3 划分）。config_validate §4f 调用。"""
     kind = partition_kind(config)
@@ -78,7 +90,7 @@ def config_errors(config: dict) -> list:
     if str(data.get("dataset", "cifar10")).lower() != "cifar10":
         errs.append(f"federation.partition={kind!r} 只为 CIFAR-10 设计（10 类、每类 6000 张），"
                     f"收到 data.dataset={data.get('dataset')!r}")
-    n_clients, n_edges = int(fed.get("n_clients", 0) or 0), int(fed.get("n_edges", 0) or 0)
+    n_clients, n_edges = int(fed.get("n_clients", 0) or 0), partition_groups(config)
     if n_edges <= 0 or n_clients % n_edges:
         errs.append(f"n_clients={n_clients} 不能被 n_edges={n_edges} 整除 —— 各 edge 客户端数要相同")
     n, clean = p["n_per_client"], p["clean_per_edge"]
@@ -354,7 +366,7 @@ def designed_partition(labels, config: dict, seed: int | None = None) -> dict:
         raise ValueError("S3 划分配置不合法：\n" + "\n".join(errs))
     p = design_params(config)
     fed = config["federation"]
-    n_clients, n_edges = int(fed["n_clients"]), int(fed["n_edges"])
+    n_clients, n_edges = int(fed["n_clients"]), partition_groups(config)   # D-153：virtual_groups 优先
     per, n, clean = n_clients // n_edges, int(p["n_per_client"]), int(p["clean_per_edge"])
     ratio = float((config.get("data") or {}).get("per_client_test_ratio", 0.2))
     n_test = int(round(n * ratio))
@@ -427,6 +439,9 @@ def designed_partition(labels, config: dict, seed: int | None = None) -> dict:
         "index_sha": index_sha(train, test, clean_idx),
         "rng_tag": RNG_TAG,
     }
+    if fed.get("virtual_groups") is not None:
+        # D-153：只在开了虚拟组时加这一列（不写时 [Partition] 行逐字不变）；n_edges 列此时是**组数**
+        info["virtual_groups"] = int(fed["virtual_groups"])
     if p["client_profile"] == "fixed":
         # D-130：只在固定画像下加字段（不写时 [Partition] 行逐字不变）；α_c 在这里不起作用 → None，不打误导的 0.5
         same, cross = h_pairs(cc, assignments)

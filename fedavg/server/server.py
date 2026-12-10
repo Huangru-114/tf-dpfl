@@ -24,7 +24,7 @@ from utils.pm             import compose_pm
 from utils.kvline         import format_kv
 from utils                import tier_split
 from models.cnn           import get_base_head_indices, get_bn_stat_indices
-from utils.checksum       import weights_checksum
+from utils.checksum       import weights_checksum, weights_checksum_excluding
 from .participation       import edge_schedule_order
 from .                    import eval_grid
 from .update_geometry     import UpdateGeometry
@@ -412,6 +412,10 @@ class CloudServer(RobustAggregationMixin):
         # A15 的验收行：本轮聚合后的全局权重短哈希（同 seed 两次 run 应逐轮相同）
         print(f"[Checksum] Round {round_idx} | "
               f"global={weights_checksum(self.global_model.get_weights())}")
+        # BNF（D-144）：同一份全局权重去掉 BN moving 统计量后的哈希。伪造上传的统计量（backdoor.bn_forge）
+        # 一定改上一行；这一行只在伪造值经「首次接收」进了训练时才变（F-142）—— 两行一起看才分得清。只多打一行。
+        print(f"[ChecksumW] Round {round_idx} | "
+              f"global={weights_checksum_excluding(self.global_model.get_weights(), get_bn_stat_indices(self.global_model))}")
 
         # ── Phase 3：评估 ────────────────────────────────────────────────
         # 分项计时 → [TimingAcc]（D-054：降频省下多少要量得出来；GM / EM 的单价也是 S5 的依据）
