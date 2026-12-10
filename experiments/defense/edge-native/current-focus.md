@@ -15,6 +15,9 @@ PACK=3 RUN_GROUPS="MTH1 MTF" bash experiments/defense/edge-native/submit.sh
 RUN_GROUPS=FLTP bash experiments/defense/edge-native/submit.sh
 ```
   （`submit.sh` 查 `squeue` 防重交；已 done 的 run 不会重交。）FLTP 回传后照下一节的流程交 FLT。
+- **FLT 是什么**（作者 12-10 问过）：边缘层 FLTrust（Cao et al., NDSS'21；`fedavg/defense/fltrust_spec.py`）—— 每次边缘聚合，根客户端（= 边缘 500 张干净图上的普通良性客户端，从下发的边缘模型训一次）给出参照方向 g₀；
+  每个上传的主干增量与 g₀ 的余弦（负的记 0）= 信任分，增量缩放到 ‖g₀‖ 后按信任分加权；BN 统计量按信任分加权平均；全为 0 → 边缘模型不变。判定 N-022（集中看 dV、分散看 dP；≥ 0.5 且精度代价 ≤ 0.02 = 达标）。
+  预期（无证据）：5.2 已显示单看更新难以区分攻击者，FLTrust 多半挡不住 —— 这本身支持论文结论。
 - MEDH 分散布点默认不补（N-021 计划：集中判不出可以不补，约 11 GPU 小时）。
 
 ---
