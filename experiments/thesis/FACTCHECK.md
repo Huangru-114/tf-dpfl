@@ -254,6 +254,32 @@
 | 5.5-a | 表 5.5 七行：见正文表 | `defense_balance.md`、`T/FIGURE-NOTES.md` 图 6.9 | 已核 | 加固分散布点 0.713 为种子 42；参照过滤精度降 0.0209 |
 | 5.5-b | 灌入：不设防 0.220 / 0.222 / 0.148、共享块 0.035 / 0.072 / 0.071、加固 0.174 / 0.223 / 0.142；margin 口径 2.00 / 2.00 / 1.75、0.94 / 1.20 / 1.01、1.37 / 1.44 / 1.07 | `defense_balance.md` 灌入表（前半程） | 已核 | 描述性分析；部分数据在写规则前已看过 |
 
+### 5.3.4 / 5.4.1 增补（2026-12-10，提纲阶段；正文写好后核对字符串）
+
+> `bnfd` = `E/analysis/bnfd_verdict.json`、`bnfc` = `E/analysis/bnfc_verdict.partial.json`、`bnfs` = `E/analysis/bnfs_verdict.json`、`medh` = `E/analysis/medh_verdict.json`。
+
+| 编号 | 正文里的数 | 出处 | 状态 | 备注 |
+|---|---|---|---|---|
+| 5.3.4-a | 统计量范数 AUROC 诚实 0.876 / 0.902 / 0.918（均值 0.898）→ 伪造 0.777 / 0.738 / 0.884（均值 0.800）；降 0.098 / 0.163 / 0.034，均值 0.0985；判不出 | `bnfd`：`report.levels_all.norm_s`、`q1.d1`、`q1.verdict` = inconclusive | 已核 | 均值写 4 位（离门槛 0.0015）；备查：BNFD，N-020，F-148 |
+| 5.3.4-b | 后 10 个云轮降幅 0.189 / 0.157 / 0.026（均值 0.124） | `bnfd`：`report.d_norm_s_late` | 已核 | 只报告，不改判定 |
+| 5.3.4-c | 参照分数 AUROC 0.847 / 0.957 / 0.917 → 0.444 / 0.592 / 0.585（均值 0.907 → 0.540） | `bnfd`：`report.levels_all.mix_res`、`report.d_mix_res` | 已核 | — |
+| 5.3.4-d | 漏网比例 0.432 / 0.053 / 0.104 → 0.989 / 0.694 / 0.779（阈值 0.119039） | `bnfd`：`report.leak_rate_t0` | 已核 | 阈值 = 5.3.3 部署值（main-t0） |
+| 5.3.4-e | 权重范数 AUROC 均值 0.752 → 0.820 | `bnfd`：`report.levels_all.norm_w`（三个种子均值） | 重算（均值为算术） | — |
+| 5.3.4-f | 全体良性端 ASR 降 0.039 / 0.010 / 0.033；精度差 ≤ 0.004（0.0007 / −0.0034 / 0.0005） | `bnfd`：`q2.d2`、`report.d_MTA` | 已核 | — |
+| 5.3.4-g | 集中 B = 1：参照分数 AUROC 0.996 → 0.591；漏网 0.003 / 0.028 / 0.000 → 0.795 / 0.950 / 0.681 | `bnfc`：`collocated.scores.mix_res.all`、`per_seed.*.leak_at_tau` | 已核 | 备查：BNFC，N-018，F-145 |
+| 5.3.4-h | 受害边缘 ASR +0.179 / +0.268 / +0.163；精度差 ≤ 0.002 | `bnfc`：`collocated.dV`、`per_seed.*.MTA.diff` | 已核 | — |
+| 5.3.4-i | 安慰剂：受害边缘 +0.025 / +0.082 / +0.056；参照分数 AUROC 0.999；统计量改动大 1.3–1.4 倍（1.296 / 1.311 / 1.419） | `bnfs`：`dV_p`、`scores.mix_res.all.A_forged_mean`（placebo 模式下该字段是安慰剂臂）、`per_seed.*.forged.d_stats_mean_ratio_placebo_over_forged` | 已核 | 备查：BNFS，N-019，F-147；字段名复用见 F-147 |
+| 5.3.4-j | 伪造通道约第 10 云轮关闭、差距第 30 云轮后出现；安慰剂后期约 +0.05 漂移 | `bnfs`：`channel_round` = 11；`E/FINDINGS.md` F-145 / F-147 | 已核（来自 FINDINGS） | 正文只作局限，不给机制 |
+| 5.4.1-a | 参与率 0.2：受害边缘 0.994 / 0.905 / 0.996 → 0.958 / 0.892 / 0.861，降 0.037 / 0.013 / 0.135（均值 0.062）；判不出 | `medh`：`levels.*.ctrl/arm.V`、`d_main`、`verdict` = inconclusive | 已核 | 备查：MEDH，N-021，F-149 |
+| 5.4.1-b | 攻击者边缘降 ≤ 0.014；精度差 ≤ 0.002 | `medh`：`d_B0`（0.0135 / −0.0001 / 0.0033）、`cost` | 已核 | — |
+| 5.4.1-c | 受害边缘 margin 6.457 / 4.311 / 7.171 → 4.590 / 3.103 / 3.344 | `medh`：`levels.*.margin_v` | 已核 | margin 按规则 2 位小数 → 正文写 6.46 / 4.31 / 7.17 → 4.59 / 3.10 / 3.34 |
+
+- **R7**（5.3.4 / 5.4.1）：在仓库根目录
+  `P=experiments/defense/edge-native/results/P2; A=experiments/defense/edge-native/analysis`
+  `python3 harness/bnf_verdict.py dispersed --honest $P/BNFD/BNFD__off__s4{2,3,4}.metrics.json --forged $P/BNFD/BNFD__traj__s4{2,3,4}.metrics.json --snap $P/SNAP/SNAP__distributed__s4{2,3,4}.metrics.json --out $A/bnfd_verdict.json`
+  `python3 harness/baseline_verdict.py medh --ctrl $P/MEDH/MEDH__ctrl__s4{2,3,4}.metrics.json --median $P/MEDH/MEDH__median__s4{2,3,4}.metrics.json --out $A/medh_verdict.json`
+  （BNFC / BNFS 的命令见 `E/FINDINGS.md` F-145 / F-147。）
+
 - **R6**（5.2o-3、5.2o-4）：`python3 - <<'E'` 读 `experiments/attack/hfl-mechanism/analysis/g1_verdict.json` 的 `cells[cell][seed]['scores'][score]`，对三个种子取 `edge` 与 `global_matched` 的均值（本会话的计算，未存成脚本；要入库先写成脚本 + 测试）。
 
 **正文里留下的缺口（写在这里免得丢）**：① `\cref{app:retraining}` 指向附录 A（还没有）→ 编译里多一个未定义引用；② 三个 `\needsinput` 红框（5.1 解释段、5.1 结尾段、5.5 结尾段）是按约定留给作者写的论证段；③ 表 5.3 之外的 `neg_cos_global_w`（对全体余弦）0.50–0.54 没写进正文。
