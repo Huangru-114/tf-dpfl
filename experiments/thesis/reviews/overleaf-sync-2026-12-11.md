@@ -22,7 +22,7 @@
 `\kthid`、`\authorsSchool`、导师 A / B 与考官的 `KTHID` / `School` / `Department`（封面显示「*****School of XXX*****」）、TRITA 编号。
 
 ## 待作者定
-- 图号与面板字母之间加不加空格：作者改了 3 处，全文还有 14 处 `}(a)` 式写法没改。统一成哪种？
+- 图号与面板字母之间：作者定统一加空格（Sheng 的批注）→ 全部 19 处改成 `\cref{fig:x}~(a)`（不换行空格），含作者手改的 3 处。
 
 编译：`harness/thesis_pdf.py build` → errors=0, undefined_refs=0, undefined_citations=1（`TODO-RoHFL2023`，原有）。
 测试：全量 5 failed（`test_designed_partition` ×3、`test_report_figures` ×1、`test_thesis_figures` ×1），**改动前同样 5 条**（`git stash` 对照），与本次无关。

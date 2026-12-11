@@ -73,7 +73,7 @@ protocol with the attackers present and training the generator, but with the
 poisoning rate set to zero, on five partitions and with three seeds each. The
 \gls{ASR} of this run is the trigger floor (\cref{sec:evaluation-protocol}).
 
-\Cref{fig:floor}(a) shows that the floor is low. The solid line is the \gls{ASR} of
+\Cref{fig:floor}~(a) shows that the floor is low. The solid line is the \gls{ASR} of
 the benign clients on the institution-style partition with poisoning, which rises
 to about 1 within 200 effective rounds, and the dashed line is the floor of the
 same partition. Both are means of three seeds, and the bands span the minimum to
@@ -84,7 +84,7 @@ alone therefore does not account for the \gls{ASR} of the poisoned runs. Before 
 runs we fixed a criterion of 0.3 for the floor (dotted line), and the floors of the
 benign clients are far below it.
 
-\Cref{fig:floor}(b) shows the floor of single edges against the share of the target
+\Cref{fig:floor}~(b) shows the floor of single edges against the share of the target
 class in the edge, on a logarithmic axis. Each circle is one edge in one run, the
 line connects the medians at each nominal share, and the band spans the minimum to
 the maximum. The floor of a single edge is not zero and grows with the share. It
@@ -118,9 +118,9 @@ five points, under random assignment. The clean accuracy at the start of the win
 rises from 0.55 to 0.84 across the five starting points, so the points cover
 different stages of convergence.
 
-\Cref{fig:gating} (a) shows the \gls{ASR} of all benign clients around the poisoning
+\Cref{fig:gating}~(a) shows the \gls{ASR} of all benign clients around the poisoning
 window (grey band), aligned at its start, with one line for each starting point. It
-rises within the window at every starting point. \Cref{fig:gating}(b) splits the
+rises within the window at every starting point. \Cref{fig:gating}~(b) splits the
 clients and gives the peak within the window above the floor, with bands spanning the
 three seeds. For the benign clients of the attacker edge the peak exceeds the floor
 by 0.61--0.96 at every starting point and in every seed, whereas for the victim edges
@@ -148,7 +148,7 @@ the result applies to the peak that reaches the victim edges.
 \subsection{Propagation Through Cloud Aggregation}
 \label{sec:propagation}
 
-\Cref{fig:sawtooth} (a) shows the trajectory with one cloud aggregation every 10
+\Cref{fig:sawtooth}~(a) shows the trajectory with one cloud aggregation every 10
 effective rounds on the institution-style partition. The lines are means of three
 seeds and the bands span the seeds. The \gls{ASR} of the victim edges (blue) does not
 rise smoothly. It jumps at each cloud aggregation and falls back during the cycle,
@@ -166,7 +166,7 @@ for the five cells that we measured. On the institution-style partition the mean
 injection is 0.20, 0.27 and 0.18 for cycles of 5, 10 and 20 effective rounds. The
 washing rate is 0.033, 0.022 and 0.007 per effective round, which amounts to 0.17,
 0.22 and 0.14 per cycle, the fall from the start to the end of a cycle that
-\cref{fig:sawtooth}(b) shows. The net change per cycle is thus 0.03, 0.045 and 0.04,
+\cref{fig:sawtooth}~(b) shows. The net change per cycle is thus 0.03, 0.045 and 0.04,
 and it stays positive until the \gls{ASR} saturates. We call a cell self-cleaning if
 the washing rate is at least 0.005 per effective round in all three seeds, and this
 holds for four of the five cells. The fifth, random assignment with cycles of 20,
@@ -224,7 +224,7 @@ The attackers have different indices in the two settings, so they are paired onl
 seed.
 
 In the hierarchical setting, the \gls{ASR} of the victim edges falls after the stop
-(\cref{fig:decay} (a), where time 0 is the last round of poisoning, the lines are
+(\cref{fig:decay}~(a), where time 0 is the last round of poisoning, the lines are
 means of three seeds and the bands span the seeds). Averaged over cloud rounds
 51--60, which lie 105 to 150 effective rounds after the stop, it is 0.175, 0.142 and
 0.197 in the three seeds, against floors of 0.083, 0.105 and 0.057 on the same
@@ -248,7 +248,7 @@ group of clients.
     \label{fig:decay}
 \end{figure}
 
-The flat control decays in the same way (\cref{fig:decay}(b), where both lines are the
+The flat control decays in the same way (\cref{fig:decay}~(b), where both lines are the
 \gls{ASR} of all benign clients, means of three seeds with bands spanning the seeds).
 The two settings start from different levels at the stop, so we compare the fraction
 of the \gls{ASR} at the stop that remains. Over rounds 255--300, which correspond to
@@ -332,7 +332,7 @@ alike than the clients of different edges, the two views should agree, and they 
 by 0.001 to 0.013 on average (mean absolute difference over the three seeds, cycles of
 10 edge rounds).
 
-\Cref{fig:observability}(a) shows the result for dispersed placement on the
+\Cref{fig:observability}~(a) shows the result for dispersed placement on the
 institution-style partition with cycles of 10 edge rounds. Each row is one score, a
 filled marker is the edge view and an open marker the global view, the shape of the
 marker identifies the seed, and the dotted line is 0.7. The two cosines and the
@@ -341,7 +341,7 @@ cannot be compared across views. The weight norm is the only one of these four s
 that reaches 0.7 in the global view in every seed, and its \gls{AUROC} in the edge view
 is 0.87, 0.74 and 0.74, against 0.85, 0.71 and 0.74 in the global view. The difference
 ranges from $-0.001$ to 0.031 and stays below 0.05, so the edge has no advantage. The
-curves in \cref{fig:observability}(b) show the same for the weight norm, averaged over
+curves in \cref{fig:observability}~(b) show the same for the weight norm, averaged over
 the three seeds: the two views almost coincide. Clients within an edge are only mildly
 more alike in this partition (\cref{sec:data-partition}).
 
@@ -360,7 +360,7 @@ its statistics part, and adds the cosine and the functional score. Each cell giv
 \gls{AUROC} in the edge view and in the global view, averaged over three seeds, for
 cycles of 10 edge rounds. Under dispersed placement the \gls{AUROC} of the statistics
 part is 0.90--0.91, against 0.77--0.82 for the weight part (the open diamond in the
-last row of \cref{fig:observability}(a) is the statistics part), so the norm separates
+last row of \cref{fig:observability}~(a) is the statistics part), so the norm separates
 attackers mainly through the change in the \gls{BN} statistics. These statistics are
 private to each client in our setting and do not enter the model of any victim, so an
 adaptive attacker can replace them without changing what it injects. We test such an
@@ -432,7 +432,7 @@ accuracy changes by 0.002 or less. On the institution-style partition the final
 values of the three seeds are 0.331, 0.197 and 0.315, against 0.995--0.997 without
 defense. The \gls{ASR} of the victim edges stays low but does not go to zero, and in
 the last phase of training it rises again to about 0.35
-(\cref{fig:edge-shared-block}(a)). The benign clients of the attacker edge are not
+(\cref{fig:edge-shared-block}~(a)). The benign clients of the attacker edge are not
 protected: their \gls{ASR} goes from 0.999 to 0.988 on the institution-style
 partition, and it stays at 1.000 on the variant.
 
@@ -557,7 +557,7 @@ snapshot, we let all four edges harden their uploads before cloud aggregation, a
 compared the \gls{ASR} of the victim edges after this aggregation with the \gls{ASR}
 after the aggregation of the original uploads. The reduction of the injection is the
 part of the jump of the victim edges at that aggregation that hardening removes, where 1
-means all of it. \Cref{fig:hardening}(a) shows the candidates, where each point is one
+means all of it. \Cref{fig:hardening}~(a) shows the candidates, where each point is one
 candidate on one snapshot, the shapes are the families of objectives, the shaded region is
 the goal of \cref{sec:evaluation-protocol}, and 37 further points lie outside the axes. No
 candidate lies in the shaded region: the candidates that cut the injection by more than
@@ -566,11 +566,11 @@ the candidate that cut the injection while lowering clean accuracy the least. It
 injection by 0.58 and 0.44 on the two snapshots, at an accuracy cost of 0.032 and 0.023.
 
 In the training runs, with concentrated attackers and three seeds, hardening lowers the
-\gls{ASR} of the victim edges from 0.996 to 0.587 (\cref{fig:hardening}(b), where the
+\gls{ASR} of the victim edges from 0.996 to 0.587 (\cref{fig:hardening}~(b), where the
 lines are means of three seeds and the bands span the seeds). The three seeds give
 reductions of 0.476, 0.522 and 0.228. The mean curve peaks at 0.81 near effective round
 160 and then oscillates between 0.50 and 0.72. The clean accuracy falls by 0.012. The
-attacker edge is not affected (\cref{fig:hardening}(c)): its \gls{ASR} goes from 0.999
+attacker edge is not affected (\cref{fig:hardening}~(c)): its \gls{ASR} goes from 0.999
 to 0.98. The cost is about 3.7 GPU-hours per run, and the training takes 116\% longer.
 With dispersed placement we ran only seed 42. The \gls{ASR} of all benign clients is 0.71
 against 0.99 without defense, and the accuracy cost of 0.030 exceeds the accuracy limit of
@@ -658,7 +658,7 @@ measured without filtering overestimates what filtering achieves online.
     \label{fig:reference-scoring}
 \end{figure}
 
-Once uploads are discarded, the result is much weaker (\cref{fig:filtering-feedback}(a, b),
+Once uploads are discarded, the result is much weaker (\cref{fig:filtering-feedback}~(a, b),
 where the lines are means of three seeds and the bands span the seeds). With concentrated
 attackers, filtering lowers the \gls{ASR} of the victim edges only from 0.996 to 0.536.
 Edge-shared blocks with $B=1$ alone give 0.281, and filtering together with them gives
@@ -673,11 +673,11 @@ update, so every later upload is also discarded. This does not depend on the cle
 and the results of this variant are not evidence for or against filtering.
 
 Filtering weakens the backdoor only partially because the scores of the attackers fall to
-those of the benign clients as soon as it is on (\cref{fig:filtering-feedback}(c), seed 42,
+those of the benign clients as soon as it is on (\cref{fig:filtering-feedback}~(c), seed 42,
 attacker edge: the solid line is the median score of the attackers' uploads, the dashed
 line that of the benign uploads of the same edge and the dotted line the threshold). In
 the same seed, the median score of the attackers follows the \gls{ASR} of the attacker
-edge in the previous cloud round (\cref{fig:filtering-feedback}(d), where each point is
+edge in the previous cloud round (\cref{fig:filtering-feedback}~(d), where each point is
 one cloud round): the correlation is 0.07 with scoring only and 0.57 with filtering. We
 observed this in a single seed. The score appears to measure whether the model has a
 backdoor, not whether the client poisons, which creates a feedback loop between filtering
@@ -688,7 +688,7 @@ from three settings, three seeds, cloud rounds 6, 15 and 60, and four edges each
 measured how much a trigger on the clean images of the edge shifts the \gls{BN}
 statistics of the model. The shift rises with the strength of the backdoor, with a
 Spearman correlation of 0.91 over all models, 0.90--0.93 within each seed and 0.78--0.89
-within each round (the dotted line in \cref{fig:shift-vs-strength}(b) is 0.5). The evidence is correlational, and the shift and the
+within each round (the dotted line in \cref{fig:shift-vs-strength}~(b) is 0.5). The evidence is correlational, and the shift and the
 strength of the backdoor are both measured on models of the same edge.
 
 \begin{figure}[t]
