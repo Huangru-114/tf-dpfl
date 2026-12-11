@@ -362,8 +362,9 @@ cycles of 10 edge rounds. Under dispersed placement the \gls{AUROC} of the stati
 part is 0.90--0.91, against 0.77--0.82 for the weight part (the open diamond in the
 last row of \cref{fig:observability}~(a) is the statistics part), so the norm separates
 attackers mainly through the change in the \gls{BN} statistics. These statistics are
-private to each client in our setting and do not enter the model of any victim, so an
-adaptive attacker can replace them without changing what it injects. We test such an
+private to each client in our setting. They reach the model of another client only once,
+when that client receives its first model, so an adaptive attacker can replace them with
+almost no change to what it injects. We test such an
 attacker in \cref{sec:eval-adaptive}.
 
 \begin{table}[htbp]
@@ -753,12 +754,62 @@ seeds. Two questions are asked, each with a threshold of 0.10: whether the globa
 \gls{AUROC} of the statistics norm drops, and whether the \gls{ASR} of all benign
 clients drops, which would be a cost to the attack.
 
-\needsinput{Results of the forged-statistics experiment (dispersed placement, three
-seeds) are pending. Add a table: \{honest, forged\} $\times$ \{AUROC of the statistics
-norm, of the weight norm and of the reference score; ASR of all benign clients;
-accuracy\}. Add the concentrated-placement run with $B=1$ as a supplement (reference
-score AUROC and the share of attacker uploads that pass the deployed threshold), with
-the numbers taken from FACTCHECK.}
+\Cref{tab:eval-adaptive} shows the result. Forging lowers the global-view \gls{AUROC} of
+the statistics norm in every seed, from 0.876, 0.902 and 0.918 to 0.777, 0.738 and 0.884.
+The drop is 0.098, 0.163 and 0.034, with a mean of 0.0985, just below the threshold of
+0.10, and it differs by a factor of almost five between the seeds. Over the last ten cloud
+rounds the mean drop is 0.124. The signal therefore becomes weaker in every seed, but by
+an amount too uneven to say that forging removes it. The reference score of
+\cref{sec:eval-detection} is affected far more. Its \gls{AUROC} falls from 0.907 to 0.540
+on average, close to chance, and at the deployed threshold the share of attacker uploads
+that pass rises from 0.196 to 0.821. The weight norm does not lose separation; it is
+0.820 with forging against 0.752 without. Forging costs the attack nothing: the \gls{ASR}
+of all benign clients is lower by only 0.010--0.039, and the accuracy differs by at most
+0.003.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Honest and forging attackers under dispersed placement, $B=0$. Mean of three
+  seeds, with the minimum and maximum in parentheses. The \gls{AUROC} values are those of
+  the global view; the pass rate is the share of attacker uploads whose reference score
+  lies below the deployed threshold.}
+  \label{tab:eval-adaptive}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}L{0.24\linewidth}cc@{}}
+    \toprule
+     & Honest attacker & Forging attacker \\
+    \midrule
+    \gls{AUROC}, statistics norm & 0.898 (0.876--0.918) & 0.800 (0.738--0.884) \\
+    \gls{AUROC}, weight norm     & 0.752 (0.636--0.817) & 0.820 (0.680--0.891) \\
+    \gls{AUROC}, reference score & 0.907 (0.847--0.957) & 0.540 (0.444--0.592) \\
+    Pass rate at the threshold   & 0.196 (0.053--0.432) & 0.821 (0.694--0.989) \\
+    \gls{ASR}, all benign clients & 0.986 (0.961--0.998) & 0.958 (0.928--0.987) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We also ran the forging attacker with concentrated placement and $B=1$, the setting of
+\cref{sec:eval-shared-blocks}, with the reference score recorded but no upload discarded.
+Here the reference score separates honest attackers almost perfectly, with an \gls{AUROC}
+of 0.996, and forging lowers it to 0.591. The share of attacker uploads that would pass the
+threshold rises from 0.000--0.028 to 0.681--0.950. In this setting forging also changes the
+attack itself: the \gls{ASR} of the victim edges is higher by 0.179, 0.268 and 0.163 than
+with the honest attacker, at an accuracy difference of at most 0.002. To check whether
+any change of the statistics of this size would do the same, we ran a placebo attacker
+that changes its statistics by a similar amount but flips the direction of the change in
+randomly chosen channels. Its \gls{ASR} in the victim edges is higher by only 0.025,
+0.082 and 0.056, although its change is 1.30 to 1.42 times as large, and its reference
+score is even easier to separate (\gls{AUROC} 0.999). The increase thus depends on the
+direction of the forged statistics. We do not know the mechanism. The only path by which
+the forged statistics enter training, the first model that a client receives, is closed by
+about cloud round 10, whereas the gap opens after cloud round 30, and the result rests on
+three seeds.
+
+Taken together, any detector that uses the uploaded statistics as evidence can be evaded by
+an attacker at no cost: the reference score loses its separation in both placements, and
+the statistics norm loses part of it. Such detectors are therefore not a safe basis for a
+deployed defense, which is the reason why edge-shared blocks do not rely on detection.
 
 \subsection{Client-Side Adversarial Training}
 \label{sec:eval-adversarial}
@@ -800,10 +851,14 @@ median at a participation rate of 0.2, where each edge round aggregates five upl
 concentrated attackers, $B=0$ and three seeds, and compare it with a control without
 defense at the same rate.
 
-\needsinput{Results of the edge-layer median at a participation rate of 0.2 are pending
-(6 runs). Report the drop in the ASR of the victim edges and of the attacker edge and
-the accuracy cost, per seed and as a mean, against the goal of a drop of at least 0.5 at
-an accuracy cost of at most 0.02.}
+With five uploads per edge round, the median still leaves the backdoor in place. The
+\gls{ASR} of the victim edges goes from 0.994, 0.905 and 0.996 without defense to 0.958,
+0.892 and 0.861 with the median, a drop of 0.037, 0.013 and 0.135 (mean 0.062), far from
+the goal of 0.5. The attacker edge is not affected (a drop of at most 0.014), and the
+accuracy changes by at most 0.001. The median does make the backdoor less confident: the
+trigger margin in the victim edges falls from 6.46, 4.31 and 7.17 to 4.59, 3.10 and 3.34.
+The weakness of the first experiment was therefore not caused by taking the median of two
+or three values.
 
 \subsection{FLTrust}
 \label{sec:baselines-fltrust}

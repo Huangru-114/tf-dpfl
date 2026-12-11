@@ -167,14 +167,14 @@ points to the measurement that it rests on (\cref{chapter:performance}).
         For a single upload, the edge view gives no detection advantage over an
         equally large random sample of all uploads (\cref{sec:observability}).
         The strongest signal that we found, the norm of the uploaded \gls{BN}
-        statistics, separates malicious uploads. These statistics, however, do
-        not enter the model of any victim, so an adaptive attacker can replace
-        them without changing what it injects. We test such an attacker in
-        \cref{sec:eval-adaptive}.
+        statistics, separates malicious uploads. These statistics, however, reach
+        the model of another client only once, when that client receives its
+        first model, so an adaptive attacker can replace them with almost no
+        change to what it injects. Forging the statistics removes the
+        separation of the reference score of \cref{sec:Detection-based-comparators}
+        and weakens, but does not reliably remove, that of the statistics norm, at
+        no cost to the attack (\cref{sec:eval-adaptive}).
 \end{enumerate}
-\needsinput{Results of the forged-statistics experiment (dispersed placement, three
-seeds) are pending. When they are in, state in one sentence whether forging removes
-the signal and whether it costs the attack anything.}
 
 These requirements favor defenses that do not try to decide which client is
 malicious, but change what leaves the edge. The two defenses that this thesis
