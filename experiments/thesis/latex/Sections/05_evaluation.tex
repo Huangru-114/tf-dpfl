@@ -275,7 +275,7 @@ so the durability of this seed depends on the phase of the cycle.
 The comparisons with a flat control so far change more than the topology. This
 subsection isolates it with the three arms of \cref{sec:experimental-setup}: the main
 setting ($R=5$), the main setting with $R=1$, and the matched flat setting, under both
-placements and with three seeds. The three arms train the same clients in every
+placements. The three arms train the same clients in every
 effective round, on the same data and with the same attackers, and are evaluated at
 the same effective rounds. We read the \gls{ASR} over effective rounds 255--300. For
 the flat arm, the victim groups and the attacker group are the clients that form the
@@ -284,18 +284,61 @@ and $R=1$ isolates the frequency of cloud aggregation, and the difference betwee
 $R=1$ and the flat arm isolates the grouping into edges, that is, the two-level
 average.
 
-\needsinput{Results of the matched-topology experiment are pending (12 runs). Add a
-table: the three arms $\times$ \{victim groups, attacker group, all benign clients\}
-\gls{ASR}, accuracy and the time until the \gls{ASR} first exceeds 0.5, with one
-paragraph on the frequency and grouping parts. Keep the threshold of 0.10 and report
-the three seeds.}
+\Cref{tab:topology} gives the result. The third seed has not finished, so the table rests
+on seeds 42 and 43 and the result is preliminary. In both placements the three arms end
+at almost the same \gls{ASR}. With concentrated attackers, the \gls{ASR} of the victim
+groups differs between the main setting and the matched flat setting by $-0.005$ and
+0.018 in the two seeds, and that of the attacker group by $-0.001$ and 0.006. With
+dispersed attackers, the \gls{ASR} of all benign clients differs by 0.026 and 0.003. All
+differences are far below 0.10, so in these two seeds the hierarchy neither amplifies nor
+contains the spread of the backdoor once training has ended. The time until the \gls{ASR}
+of all benign clients first exceeds 0.5 varies more between seeds than between arms, and
+we do not read a difference from it.
 
-Three observations summarize this section. The attacker edge is implanted as soon as
+\begin{table}[htbp]
+  \centering
+  \caption{Effect of the aggregation topology (seeds 42 / 43; \gls{ASR} and accuracy over
+  effective rounds 255--300). $T_{0.5}$ is the first effective round at which the
+  \gls{ASR} of all benign clients exceeds 0.5. In the matched flat setting, the victim and
+  attacker groups are the clients of the victim edges and of the attacker edge of the
+  main setting.}
+  \label{tab:topology}
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}L{0.17\linewidth}L{0.24\linewidth}ccc@{}}
+    \toprule
+    Placement & Quantity & Main ($R=5$) & Main with $R=1$ & Matched flat \\
+    \midrule
+    Concentrated & \gls{ASR}, victim groups   & 0.995 / 0.996 & 0.999 / 0.914 & 1.000 / 0.978 \\
+                 & \gls{ASR}, attacker group  & 0.998 / 1.000 & 0.999 / 0.990 & 0.999 / 0.994 \\
+                 & Accuracy                   & 0.862 / 0.876 & 0.880 / 0.884 & 0.902 / 0.912 \\
+                 & $T_{0.5}$ (effective rounds) & 45 / 60     & 20 / 65       & 20 / 25 \\
+    \midrule
+    Dispersed    & \gls{ASR}, all benign clients & 0.998 / 0.998 & 0.958 / 0.973 & 0.972 / 0.995 \\
+                 & Accuracy                   & 0.867 / 0.867 & 0.881 / 0.880 & 0.906 / 0.912 \\
+                 & $T_{0.5}$ (effective rounds) & 65 / 25     & 25 / 35       & 25 / 30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The two parts of the difference also stay small. Between $R=5$ and $R=1$, the part due to
+the frequency of cloud aggregation, the \gls{ASR} of the victim groups differs by $-0.004$
+and 0.082, and between $R=1$ and the flat arm, the part due to the grouping into edges, by
+$-0.001$ and $-0.064$. In seed 43 the two parts have opposite signs and largely cancel.
+With dispersed attackers the frequency part is 0.040 and 0.024 and the grouping part
+$-0.014$ and $-0.021$. The topology does affect the clean accuracy. The main setting is
+0.036--0.045 less accurate than the matched flat setting in all four runs. Of this gap,
+0.008--0.018 comes from the frequency of cloud aggregation and 0.022--0.032 from the
+grouping into edges.
+
+Four observations summarize this section. The attacker edge is implanted as soon as
 poisoning starts, at every stage of training that we tried, and the peak that reaches
 the victim edges does not depend on the stage either. A clean edge is infected only
 through cloud aggregation, and each aggregation injects more than the edge washes out
 within a cycle. Once the attackers stop, the backdoor fades back to the floor, in the
-hierarchical and in the flat setting alike. The next section asks whether an edge
+hierarchical and in the flat setting alike. A flat system that trains the same clients on
+the same data ends at the same \gls{ASR}, so the hierarchy changes the path of the
+backdoor but not, in the two seeds that we have, how far it spreads. The next section asks whether an edge
 server can see any of this happening.
 
 % ============================================================================
@@ -864,14 +907,14 @@ or three values.
 \label{sec:baselines-fltrust}
 
 \gls{FLTrust} runs at the edge layer with the clean set of each edge as its root
-dataset, at the participation rate of the main protocol, with $B=0$, under both
-placements and with three seeds. Its control is the run without defense of the same
+dataset, at the participation rate of the main protocol, with $B=0$, with concentrated
+attackers and three seeds. Its control is the run without defense of the same
 placement and seed. The quantities and the goal are those of the median.
 
-\needsinput{Results of edge-layer FLTrust are pending (a short pilot, then 6 runs).
-Report the drop in the ASR (victim edges for concentrated placement, all benign clients
-for dispersed placement), the accuracy cost, and how often attacker and benign uploads
-receive a trust score of zero.}
+\needsinput{Results of edge-layer FLTrust are pending: a pilot of two short runs, then
+three runs with concentrated attackers (about 4.4 GPU hours). Report the drop in the ASR of
+the victim edges and of the attacker edge, the accuracy cost, and how often attacker and
+benign uploads receive a trust score of zero.}
 
 We do not evaluate weaker attacks with a fixed trigger, such as BadNets, Blended and
 DBA. Bad-PFL is designed against the protection that personalization gives
@@ -894,14 +937,14 @@ with dots for the means and bars from the minimum to the maximum over the seeds.
 Edge-shared blocks give the lowest \gls{ASR} of the single defenses on the victim edges at
 an accuracy cost of 0.002, and filtering together with edge-shared blocks gives the lowest overall
 (0.184). Only filtering reaches the attacker edge (0.78--0.80). The medians have almost no
-effect, and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
+effect, also with five uploads per edge round (0.904 against 0.965 without defense at the
+same participation rate), and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
 above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
 placement rests on one seed.
 
-\needsinput{When the baseline results of \cref{sec:baselines} are in, add rows for the
-edge-layer median at a participation rate of 0.2 (with its own no-defense row or a note)
-and for edge-layer \gls{FLTrust} to \cref{tab:defense-summary} and \cref{fig:comparison},
-and revise the sentence on the medians.}
+\needsinput{When the results of edge-layer \gls{FLTrust} are in, add its row to
+\cref{tab:defense-summary}, and add it and the median at a participation rate of 0.2 to
+\cref{fig:comparison}.}
 
 \begin{table}[htbp]
   \centering
@@ -918,6 +961,8 @@ and revise the sentence on the medians.}
     No defense               & 0.996 & 0.999 & 0.986 & ---   & 0 \\
     Median, edge layer       & 0.976 & 1.000 & 0.950 & 0.002 & negligible \\
     Median, cloud layer      & 0.935 & 0.998 & 0.991 & 0.001 & negligible \\
+    No defense, participation 0.2$^{\dagger}$ & 0.965 & 0.998 & ---  & ---   & 0 \\
+    Median, edge layer, participation 0.2$^{\dagger}$ & 0.904 & 0.993 & --- & 0.000 & negligible \\
     Edge-shared block ($B=1$) & 0.281 & 0.988 & 0.956 & 0.002 & 0 \\
     Pre-upload hardening     & 0.587 & 0.982 & 0.713$^{*}$ & 0.012 & 3.7 \\
     Reference filtering      & 0.536 & 0.781 & 0.607 & 0.021 & 0.24 \\
@@ -925,7 +970,8 @@ and revise the sentence on the medians.}
     \bottomrule
   \end{tabular}
   \par\smallskip
-  \footnotesize $^{*}$ Seed 42 only.
+  \footnotesize $^{*}$ Seed 42 only. $^{\dagger}$ Participation rate 0.2 instead of 0.1,
+  five uploads per edge round; concentrated placement only.
 \end{table}
 
 \begin{figure}[t]
