@@ -1,3 +1,11 @@
+# 2026-12-12 交接（写作收尾，审阅台之前）
+
+- 有效数字统一已完成（`b64b4a5e`）：第 4–7 章 2 位比率全部从判定文件重取 3 位，FACTCHECK「有效数字统一」一节 NF-01…24；阈值 / 设计值在 tex 同行写 `% numfmt-ok: 数 -- 理由`，`thesis_numfmt.py` 现在只报 10 处待定（洗掉速率 4 位 ×7、0.0985、GPU 小时 0.24 ×2）。
+- 摘要（英 / 瑞）已按新结果重写（`a9151337`，352 词）。
+- 相对 12-05 版的逐章改动清单：Claude Doc「论文相对 12 月 5 日版的改动（按章）」https://claude.ai/artifact/Pz7y4HqrniWbUQdceAJc7P ；修订对照 PDF `/mnt/project-files/thesis/diff-since-2026-12-05.pdf`；Overleaf 包 `overleaf-update-2026-12-12.zip`。
+- 不能再跑实验（作者 12-11：权限已撤销）。FLTrust 红框保留给 Ahmed 看；MTH1 / MTF 只有两个种子。
+- 下一步：审阅台一章一章过（作者要求每页先说明该章相对 12-05 的改动）；图表修改等作者给清单。
+
 # 交接 —— 论文写作（2026-12-11，thread「完成 Ahmed 评阅前的论文修改」）
 
 > - 计划表（Claude Doc）：https://claude.ai/artifact/VunkbE52LqvxiEDGtX3vpZ ；对表报告 `reviews/overleaf-sync-2026-12-11.md`；覆盖包在项目文件 `thesis/overleaf-update-2026-12-11.zip`。
