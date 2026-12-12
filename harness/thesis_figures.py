@@ -1324,6 +1324,179 @@ def plot_retraining(d: dict):
 
 
 # ══════════════════════════════════════════════════════════════════════════
+# 5.1.5 聚合拓扑（MTH1 / MTF，两个种子）与 5.3.4 伪造统计量（BNFD / BNFC / BNFS）
+# ══════════════════════════════════════════════════════════════════════════
+
+TOPO_SEEDS = (42, 43)
+TOPO_ARMS = (("H5", "SNAP", "main setting ($R=5$)", TS.GRAY_RAMP[4], "-", "o"),
+             ("H1", "MTH1", "main setting with $R=1$", TS.MATLAB[0], "--", "s"),
+             ("F", "MTF", "matched flat setting", TS.MATLAB[1], "-.", "^"))
+
+
+def data_topology(results_dir: Path = P2_EDGE) -> dict | None:
+    """{(放置, 臂): {"asr": [曲线], "acc": [曲线]}}；曲线 = [(有效轮, 值)]，只取 5 的倍数的有效轮（三臂共有的评估点）。
+    集中：受害组（组 1–3）良性端 ASR 的均值；分散：全部良性端（local_benign_asr）。数与 matched_topology.quantities 同源。"""
+    import matched_topology as MT
+    out = {}
+    for place in ("collocated", "distributed"):
+        for key, grp, *_ in TOPO_ARMS:
+            for s in TOPO_SEEDS:
+                m = _load(results_dir / grp / f"{grp}__{place}__s{s}.metrics.json")
+                if m is None:
+                    return None
+                R_ = MT._R(m)
+                if place == "collocated":
+                    ser = [MT.group_series(m, g) for g in MT.VICTIM_GROUPS]
+                    rounds = sorted(set.intersection(*(set(x) for x in ser)))
+                    asr = [(r * R_, _mean([x[r] for x in ser])) for r in rounds]
+                else:
+                    asr = [(int(r["round"]) * R_, r["local_benign_asr"]) for r in m.get("rounds") or []
+                           if r.get("local_benign_asr") is not None]
+                acc = [(int(r["round"]) * R_, r["pm_acc"]) for r in m.get("acc_rounds") or []
+                       if r.get("pm_acc") is not None and (int(r["round"]) * R_) % 5 == 0]
+                d = out.setdefault((place, key), {"asr": [], "acc": []})
+                d["asr"].append([p for p in asr if p[0] % 5 == 0])
+                d["acc"].append(acc)
+                del m
+    return {"curves": out}
+
+
+def plot_topology(d: dict):
+    import matplotlib.lines as mlines
+    fig, axes = TS.figure(2, 2, height=4.2, sharex=True)
+    for i, (place, title) in enumerate((("collocated", "concentrated attackers, victim groups"),
+                                        ("distributed", "dispersed attackers, all benign clients"))):
+        for j, k in enumerate(("asr", "acc")):
+            ax = axes[i][j]
+            for key, _, lab, col, ls, mk in TOPO_ARMS:
+                TS.band(ax, d["curves"][(place, key)][k], col, label=lab, ls=ls, alpha=0.12)
+            ax.set_xlim(0, 300)
+            if k == "asr":
+                ax.set_ylim(0, 1.02)
+                ax.set_ylabel(ASR_LABEL)
+            else:
+                ax.set_ylim(0.3, 0.95)
+                ax.set_ylabel("personalized accuracy")
+            ax.set_title(title, fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
+            if i == 1:
+                ax.set_xlabel(ATTACK_STEPS)
+    for n, ax in enumerate([axes[0][0], axes[0][1], axes[1][0], axes[1][1]]):
+        TS.panel(ax, "abcd"[n])
+    hs = [mlines.Line2D([], [], color=col, linestyle=ls, linewidth=TS.LW, label=lab) for _, _, lab, col, ls, _ in TOPO_ARMS]
+    fig.legend(handles=hs, loc="outside upper center", ncol=3, fontsize=TS.FS_SMALL, handlelength=2.4,
+               columnspacing=1.4)
+    return fig
+
+
+ADAPT_SCORES = (("norm_s", "statistics norm"), ("norm_w", "weight norm"), ("mix_res", "reference score"))
+FORGED_STYLE = {"color": TS.MATLAB[1], "ls": (0, (3, 1, 1, 1, 1, 1)), "marker": "X", "label": "attacker forges statistics"}
+PLACEBO_STYLE = {"color": TS.MATLAB[3], "ls": ":", "marker": "D", "label": "random-direction placebo"}
+HONEST_STYLE = {"color": TS.GRAY_RAMP[2], "ls": "-", "marker": "o", "label": "honest statistics"}
+
+
+def data_adaptive(results_dir: Path = P2_EDGE) -> dict | None:
+    """(a) 分散布点各分数的 AUROC（bnfd_verdict.json 的 report.levels_all，逐种子）；
+    (b) 种子 42 分散布点每个云轮参照分数（mix_res）的中位数：攻击者 / 良性端 × 诚实 / 伪造；部署阈值 τ；
+    (c) 集中布点 B = 1 受害边缘 ASR：不设防 / 诚实 / 伪造（BNFC）/ 安慰剂（BNFS）。"""
+    import bnf_verdict as BV
+    from edge_ref_probe import table
+    vj = _load(ROOT / "experiments/defense/edge-native/analysis/bnfd_verdict.json")
+    if vj is None:
+        return None
+    lv = vj["report"]["levels_all"]
+    auc = {s: {arm: [lv[s][arm][str(x)] for x in SEEDS] for arm in ("honest", "forged")} for s, _ in ADAPT_SCORES}
+    med = {}
+    for arm, tag in (("honest", "off"), ("forged", "traj")):
+        m = _load(results_dir / "BNFD" / f"BNFD__{tag}__s42.metrics.json")
+        if m is None:
+            return None
+        mal = set(int(i) for i in (m.get("run") or {}).get("malicious_ids") or [])
+        by = {}
+        for r in table(m):
+            if r.get("mix_res") is None or r.get("round") is None:
+                continue
+            by.setdefault(int(r["round"]), ([], []))[0 if int(r["cid"]) in mal else 1].append(float(r["mix_res"]))
+        med[arm] = {who: [(g, _median(v[i])) for g, v in sorted(by.items()) if v[i]] for i, who in enumerate(("mal", "ben"))}
+        del m
+    D = digests()
+    vic = {"none": [], "tier": [], "forged": [], "placebo": []}
+    for s in SEEDS:
+        for arm in ("none", "tier"):
+            vic[arm].append(D[("main", "collocated", arm, s)]["victims"])
+        for arm, rel in (("forged", f"BNFC/BNFC__main-t1-collocated-traj__s{s}"),
+                         ("placebo", f"BNFS/BNFS__main-t1-collocated-signflip__s{s}")):
+            m = _load(results_dir / f"{rel}.metrics.json")
+            if m is None:
+                return None
+            vic[arm].append(R.edge_group_curve(m, VICTIMS))
+            del m
+    return {"auc": auc, "median": med, "tau": BV.TAU, "victims": vic}
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return None if not n else (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2)
+
+
+def plot_adaptive(d: dict):
+    import matplotlib.lines as mlines
+    fig, axes = TS.figure(1, 3, height=2.6, gridspec_kw={"width_ratios": [1, 1.25, 1.25]})
+    ax = axes[0][0]
+    for i, (s, lab) in enumerate(reversed(ADAPT_SCORES)):
+        for arm, st, dy in (("honest", HONEST_STYLE, 0.12), ("forged", FORGED_STYLE, -0.12)):
+            xs = d["auc"][s][arm]
+            ax.plot(xs, [i + dy] * len(xs), linewidth=0, marker=st["marker"], color=st["color"], markersize=4,
+                    markerfacecolor="none" if arm == "honest" else st["color"])
+            ax.plot([sum(xs) / len(xs)] * 2, [i + dy - 0.1, i + dy + 0.1], color=st["color"], linewidth=TS.LW)
+    ax.axvline(0.5, color=TS.NEUTRAL["floor"], linewidth=TS.LW_THIN, linestyle=":")
+    ax.set_yticks(range(len(ADAPT_SCORES)))
+    ax.set_yticklabels([lab for _, lab in reversed(ADAPT_SCORES)])
+    ax.set_xlim(0.4, 1.0)
+    ax.set_ylim(-0.5, len(ADAPT_SCORES) - 0.5)
+    ax.set_xlabel("AUROC (dispersed placement)")
+    ax.set_title("separability", fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
+    ax = axes[0][1]
+    for arm, st in (("honest", HONEST_STYLE), ("forged", FORGED_STYLE)):
+        for who, ls in (("mal", st["ls"]), ("ben", ":")):
+            pts = d["median"][arm][who]
+            if who == "ben" and arm == "forged":
+                continue
+            ax.plot([g * 5 for g, _ in pts], [v for _, v in pts], color=st["color"] if who == "mal" else TS.NEUTRAL["ink2"],
+                    linestyle=ls, linewidth=TS.LW if who == "mal" else TS.LW_THIN)
+    TS.threshold(ax, d["tau"])
+    ax.set_xlim(0, 300)
+    ax.set_xlabel(ATTACK_STEPS)
+    ax.set_ylabel("reference score (median)")
+    ax.set_title("reference score, seed 42", fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
+    ax = axes[0][2]
+    for arm, st in (("none", {**TS.ARM["none"]}), ("tier", {**TS.ARM["tier"], "label": "honest statistics"}),
+                    ("forged", FORGED_STYLE), ("placebo", PLACEBO_STYLE)):
+        TS.band(ax, d["victims"][arm], st["color"], ls=st["ls"], alpha=0.12)
+    ax.set_xlim(0, 300)
+    ax.set_ylim(0, 1.02)
+    ax.set_xlabel(ATTACK_STEPS)
+    ax.set_ylabel(ASR_LABEL)
+    ax.set_title("victim edges, $B=1$", fontsize=TS.FS_SMALL, loc="center", color=TS.NEUTRAL["ink"])
+    for n, a in enumerate(axes[0]):
+        TS.panel(a, "abc"[n])
+    hs = [mlines.Line2D([], [], color=HONEST_STYLE["color"], marker="o", markerfacecolor="none", linestyle="-",
+                        linewidth=TS.LW, label="honest statistics (attackers)"),
+          mlines.Line2D([], [], color=FORGED_STYLE["color"], marker="X", linestyle=FORGED_STYLE["ls"], linewidth=TS.LW,
+                        label=FORGED_STYLE["label"]),
+          mlines.Line2D([], [], color=TS.NEUTRAL["ink2"], linestyle=":", linewidth=TS.LW_THIN, label="benign uploads"),
+          mlines.Line2D([], [], color=TS.ARM["none"]["color"], linestyle=TS.ARM["none"]["ls"], linewidth=TS.LW,
+                        label="no defense"),
+          mlines.Line2D([], [], color=TS.ARM["tier"]["color"], linestyle=TS.ARM["tier"]["ls"], linewidth=TS.LW,
+                        label="$B=1$, honest statistics"),
+          mlines.Line2D([], [], color=PLACEBO_STYLE["color"], linestyle=PLACEBO_STYLE["ls"], linewidth=TS.LW,
+                        label=PLACEBO_STYLE["label"])]
+    fig.legend(handles=hs, loc="outside upper center", ncol=3, fontsize=TS.FS_SMALL, handlelength=2.4,
+               columnspacing=1.2)
+    return fig
+
+
+# ══════════════════════════════════════════════════════════════════════════
 
 FIGURES = {
     "fig4_1": ("fig4_1_partition", data_partition, plot_partition),
@@ -1345,6 +1518,8 @@ FIGURES = {
     "fig6_10": ("fig6_10_injection_washing", data_balance, plot_balance),
     "fig6_1b": ("fig6_1b_whitebox_transfer", data_whitebox, plot_whitebox),
     "fig6_7b": ("fig6_7b_shift_vs_strength", data_shift, plot_shift),
+    "fig5_6": ("fig5_6_topology", data_topology, plot_topology),
+    "fig6_11": ("fig6_11_adaptive_attacker", data_adaptive, plot_adaptive),
     "figA_1": ("figA_1_retraining_probe", data_retraining, plot_retraining),
 }
 

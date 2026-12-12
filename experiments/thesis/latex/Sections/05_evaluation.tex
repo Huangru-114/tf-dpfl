@@ -286,7 +286,9 @@ average.
 
 \Cref{tab:topology} gives the result. These experiments were run with two seeds, 42 and 43,
 so the result is less certain than those that rest on three. In both placements the three arms end
-at almost the same \gls{ASR}. With concentrated attackers, the \gls{ASR} of the victim
+at almost the same \gls{ASR} (\cref{fig:topology}~(a, c), where the lines are means of the two
+seeds and the bands span them); the curves of the three arms come close together in the last
+50 effective rounds. With concentrated attackers, the \gls{ASR} of the victim
 groups differs between the main setting and the matched flat setting by $-0.005$ and
 0.018 in the two seeds, and that of the attacker group by $-0.001$ and 0.006. With
 dispersed attackers, the \gls{ASR} of all benign clients differs by 0.026 and 0.003. All
@@ -321,12 +323,23 @@ we do not read a difference from it.
   \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig5_6_topology}
+    \caption{Effect of the aggregation topology (seeds 42 and 43). (a, b) Concentrated
+    attackers: \gls{ASR} of the victim groups and personalized accuracy. (c, d) Dispersed
+    attackers: \gls{ASR} of all benign clients and personalized accuracy. Main setting with
+    $R=5$ (solid), main setting with $R=1$ (dashed) and matched flat setting (dash-dotted);
+    lines are means and bands span the two seeds.}
+    \label{fig:topology}
+\end{figure}
+
 The two parts of the difference also stay small. Between $R=5$ and $R=1$, the part due to
 the frequency of cloud aggregation, the \gls{ASR} of the victim groups differs by $-0.004$
 and 0.082, and between $R=1$ and the flat arm, the part due to the grouping into edges, by
 $-0.001$ and $-0.064$. In seed 43 the two parts have opposite signs and largely cancel.
 With dispersed attackers the frequency part is 0.040 and 0.024 and the grouping part
-$-0.014$ and $-0.021$. The topology does affect the clean accuracy. The main setting is
+$-0.014$ and $-0.021$. The topology does affect the clean accuracy (\cref{fig:topology}~(b, d)). The main setting is
 0.036--0.045 less accurate than the matched flat setting in all four runs. Of this gap,
 0.008--0.018 comes from the frequency of cloud aggregation and 0.022--0.032 from the
 grouping into edges.
@@ -798,7 +811,7 @@ seeds. Two questions are asked, each with a threshold of 0.10: whether the globa
 \gls{AUROC} of the statistics norm drops, and whether the \gls{ASR} of all benign
 clients drops, which would be a cost to the attack.
 
-\Cref{tab:eval-adaptive} shows the result. Forging lowers the global-view \gls{AUROC} of
+\Cref{tab:eval-adaptive} and \cref{fig:adaptive}~(a) show the result. Forging lowers the global-view \gls{AUROC} of
 the statistics norm in every seed, from 0.876, 0.902 and 0.918 to 0.777, 0.738 and 0.884.
 The drop is 0.098, 0.163 and 0.034, with a mean of 0.0985, just below the threshold of
 0.10, and it differs by a factor of almost five between the seeds. Over the last ten cloud
@@ -806,7 +819,10 @@ rounds the mean drop is 0.124. The signal therefore becomes weaker in every seed
 an amount too uneven to say that forging removes it. The reference score of
 \cref{sec:eval-detection} is affected far more. Its \gls{AUROC} falls from 0.907 to 0.540
 on average, close to chance, and at the deployed threshold the share of attacker uploads
-that pass rises from 0.196 to 0.821. The weight norm does not lose separation; it is
+that pass rises from 0.196 to 0.821. \Cref{fig:adaptive}~(b) shows this for seed 42: with
+honest statistics, the median score of the attackers lies above the threshold in most
+cloud rounds after about effective round 60, whereas that of the forging attacker stays below it, at or below the
+level of the benign uploads. The weight norm does not lose separation; it is
 0.820 with forging against 0.752 without. Forging costs the attack nothing: the \gls{ASR}
 of all benign clients is lower by only 0.010--0.039, and the accuracy differs by at most
 0.003.
@@ -833,13 +849,27 @@ of all benign clients is lower by only 0.010--0.039, and the accuracy differs by
   \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig6_11_adaptive_attacker}
+    \caption{Adaptive attacker that forges the \gls{BN} statistics. (a) \gls{AUROC} of three
+    scores under dispersed placement, honest (open circles) and forging (crosses) attackers;
+    markers are seeds and bars are means. (b) Median reference score per cloud round of the
+    attackers' uploads and of the benign uploads, seed 42, dispersed placement; the dotted
+    line is the filtering threshold. (c) \gls{ASR} of the victim edges with concentrated
+    attackers: no defense, $B=1$ with honest statistics, $B=1$ with forged statistics, and
+    the random-direction placebo; lines are means and bands span the seeds.}
+    \label{fig:adaptive}
+\end{figure}
+
 We also ran the forging attacker with concentrated placement and $B=1$, the setting of
 \cref{sec:eval-shared-blocks}, with the reference score recorded but no upload discarded.
 Here the reference score separates honest attackers almost perfectly, with an \gls{AUROC}
 of 0.996, and forging lowers it to 0.591. The share of attacker uploads that would pass the
 threshold rises from 0.000--0.028 to 0.681--0.950. In this setting forging also changes the
 attack itself: the \gls{ASR} of the victim edges is higher by 0.179, 0.268 and 0.163 than
-with the honest attacker, at an accuracy difference of at most 0.002. To check whether
+with the honest attacker, at an accuracy difference of at most 0.002
+(\cref{fig:adaptive}~(c)). To check whether
 any change of the statistics of this size would do the same, we ran a placebo attacker
 that changes its statistics by a similar amount but flips the direction of the change in
 randomly chosen channels. Its \gls{ASR} in the victim edges is higher by only 0.025,
