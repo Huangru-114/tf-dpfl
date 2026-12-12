@@ -71,3 +71,39 @@ def test_strip_comments_keeps_escaped_percent():
 
 def test_default_scan_skips_the_cited_chapter():
     assert "02_preliminaries_and_rw.tex" in N.CITED_FILES
+
+
+# ── 豁免标记（% numfmt-ok: … -- 理由）────────────────────────────────────────
+
+def test_mark_exempts_only_the_listed_number_on_that_line():
+    text = "The ASR is 0.78 at a share of 0.30. % numfmt-ok: 0.30 -- design value\n"
+    assert _nums(text) == [("0.78", "ratio")]
+
+
+def test_mark_without_numbers_exempts_the_whole_line():
+    assert _nums("The ASR is 0.78 and 0.61. % numfmt-ok -- approximate\n") == []
+
+
+def test_mark_without_reason_is_ignored():
+    assert _nums("The ASR is 0.78. % numfmt-ok: 0.78\n") == [("0.78", "ratio")]
+
+
+def test_mark_on_another_line_does_not_exempt():
+    text = "The ASR is 0.78 \n% numfmt-ok: 0.78 -- wrong line\nin the end.\n"
+    assert _nums(text) == [("0.78", "ratio")]
+
+
+def test_stale_mark_is_reported():
+    text = "The ASR is 0.780. % numfmt-ok: 0.78 -- was two digits once\n"
+    assert N.unused_marks(text, "x.tex") == [("x.tex", 1, "0.78")]
+
+
+def test_report_line_matches_whole_numbers_not_prefixes():
+    # 「0.1」不能被归到含「0.198」的那一行，否则行内豁免对不上
+    text = "The ASR exceeds the floor by 0.018--0.198 here,\nand the rank correlation of the ASR is 0.1 in seed 42.\n"
+    assert [(i["number"], i["line"]) for i in N.scan_text(text)] == [("0.1", 2)]
+
+
+def test_thesis_has_no_stale_marks():
+    stale = [u for p in sorted(N.SECTIONS.glob("[0-9][0-9]_*.tex")) for u in N.unused_marks(p.read_text(encoding="utf-8"), p.name)]
+    assert stale == []

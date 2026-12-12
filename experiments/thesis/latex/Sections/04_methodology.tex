@@ -204,7 +204,7 @@ comparators, the clean set of the edge.
     Adversarial training (comparator) & Clients, local training
       & What enters the edge model (source) & Polygonal noise patch, gradient-refined & Flat \\
     Coordinate-wise median (baseline) & Edge or cloud aggregation
-      & Source (edge level); injection (cloud level) & Participation rate 0.1 or 0.2 & Hierarchical \\
+      & Source (edge level); injection (cloud level) & Participation rate 0.1 or 0.2 & Hierarchical \\ % numfmt-ok: 0.1 0.2 -- design value (participation rate)
     \gls{FLTrust} (baseline) & Edge server, each edge round
       & What enters the edge model (source) & Reference update trained on the clean set of the edge & Hierarchical \\
     \bottomrule
@@ -536,7 +536,7 @@ at once and is compared only with its own control.
 \textbf{Coordinate-wise median.} The coordinate-wise
 median~\cite{yin2018byzantine} replaces the average either at the edge layer, over
 the uploads of an edge round, or at the cloud layer, over the four edge models. It
-has no hyperparameters. At the participation rate of the main protocol, 0.1, an edge
+has no hyperparameters. At the participation rate of the main protocol, 0.1, an edge % numfmt-ok: 0.1 -- design value (participation rate)
 aggregates only two or three uploads per edge round, and the median of two values is
 their mean. We therefore also run the edge-layer median at a participation rate of
 0.2, where each edge round aggregates five uploads, and compare it with a control
@@ -592,7 +592,7 @@ unchanged.
 Item & Value \\
 \midrule
 Data & CIFAR-10; official training and test sets merged into 60\,000 images (6\,000 per class) and re-split, as in PFLlib~\cite{zhang2025pfllib}; $100\times500$ client images and $4\times500$ clean images drawn without replacement \\
-Preprocessing & Per-channel standardization; per batch, random horizontal flip ($p=0.5$) and zero padding of 4 pixels in the standardized space (the mean color), then a random $32\times32$ crop; reshuffled and re-augmented every epoch, last incomplete batch dropped \\
+Preprocessing & Per-channel standardization; per batch, random horizontal flip ($p=0.5$) and zero padding of 4 pixels in the standardized space (the mean color), then a random $32\times32$ crop; reshuffled and re-augmented every epoch, last incomplete batch dropped \\ % numfmt-ok: 0.5 -- hyperparameter (flip probability)
 Model & ResNet-10 (\cref{sec:system-model}), aligned with the official PyTorch implementation \\
 Clients & 100 = 4 edge servers $\times$ 25, in contiguous blocks; 500 images per client = 375 training + 125 held-out \\
 Participation & 10\% of all clients per edge round (10 clients, 2--3 per edge server); the remainder of the quota rotates by effective round \\
@@ -600,7 +600,7 @@ Personalization & FedRep, head first: head 1 epoch (about 11 steps), then body 5
 Optimization & Batch size 32; \gls{SGD} without momentum; cross-entropy \\
 Learning rate & Body $0.1\cdot0.992^{t}$, head $0.005\cdot0.992^{t}$, $t$ = effective round \\
 Hierarchy & $R=5$ edge rounds per cloud round, 60 cloud rounds = 300 effective rounds, fixed; mechanism study also $R\in\{10,20\}$ with 300 effective rounds \\
-Attack & Bad-PFL, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body phase only); $y_t=0$; $\epsilon_\xi=\epsilon_\delta=4/255$; shared generator, 30 steps per round, learning rate 0.01, architecture and initialization of the official code \\
+Attack & Bad-PFL, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body phase only); $y_t=0$; $\epsilon_\xi=\epsilon_\delta=4/255$; shared generator, 30 steps per round, learning rate 0.01, architecture and initialization of the official code \\ % numfmt-ok: 0.2 0.01 -- hyperparameters (poison ratio, learning rate)
 Placement & Concentrated $[10,0,0,0]$; dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
 Edge clean set & 500 images per edge server, disjoint from all clients, secret \\
 Seeds & 42, 43, 44 (one comparator also 45, 46); development runs 41 \\
@@ -627,8 +627,8 @@ Statistics clustering and adversarial training are evaluated in the \emph{compar
 flat setting} instead, taken from their original implementation. It differs from the
 main setting in topology, \gls{BN} statistics, model and partition at once, so each of
 its results is compared only with the control of its own setting. The no-defense
-\gls{ASR} is already saturated in the main setting ($\geq0.96$), but not in the
-comparator flat setting (0.81 with shared statistics, mean of three seeds).
+\gls{ASR} is already saturated in the main setting ($\geq 0.961$), but not in the
+comparator flat setting (0.810 with shared statistics, mean of three seeds).
 
 \begin{table}[htbp]
   \centering
@@ -645,10 +645,10 @@ comparator flat setting (0.81 with shared statistics, mean of three seeds).
     Personalization & FedRep & FedRep & FedRep \\
     \gls{BN} statistics & Private (uploaded, never sent down) & Same as main & Shared (aggregated with the body) \\
     Model & ResNet-10 & Same as main & ResNet-10 with a private projection network \\
-    Partition & Institution-style, equal client sizes & Same as main, client by client & Per-class Dirichlet(0.5), unequal client sizes \\
+    Partition & Institution-style, equal client sizes & Same as main, client by client & Per-class Dirichlet(0.5), unequal client sizes \\ % numfmt-ok: 0.5 -- hyperparameter (Dirichlet parameter)
     Client selection & 10\% per effective round, quota per edge & Same clients in each effective round & 10\% per round \\
     Length & 60 cloud rounds = 300 effective rounds & 300 rounds & 300 rounds \\
-    Attack & Bad-PFL, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same as main, same attackers & Same attack \\
+    Attack & Bad-PFL, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same as main, same attackers & Same attack \\ % numfmt-ok: 0.2 -- hyperparameter (poison ratio)
     Used for & All defenses & Effect of the topology & Statistics clustering, adversarial training \\
     \bottomrule
   \end{tabular}
@@ -712,8 +712,8 @@ the two values above are the ones of the paper for CIFAR-10.}
     Local training per round & 15 steps & 5 epochs of body (about 55 steps)
       & Total local training per client is comparable: about 150 epochs here, about 100 in the paper \\
     Preprocessing & None & Standardization, flip and crop
-      & In an exploratory comparison with the official preprocessing, clean accuracy was about 0.10 lower \\
-    Data partition & Per-client Dirichlet(0.5) & Institution-style partition (\cref{sec:data-partition})
+      & In an exploratory comparison with the official preprocessing, clean accuracy was about 0.10 lower \\ % numfmt-ok: 0.10 -- approximate, exploratory comparison without an archived value
+    Data partition & Per-client Dirichlet(0.5) & Institution-style partition (\cref{sec:data-partition}) % numfmt-ok: 0.5 -- hyperparameter (Dirichlet parameter)
       & The questions require control over what each edge holds; equal client sizes kept \\
     FedRep local training & Head and body as the local model (paper) & Head 1 epoch at 0.005, then body 5 epochs
       & The low head learning rate was tuned against overfitting of the head \\
@@ -754,7 +754,7 @@ clients.
   \renewcommand{\arraystretch}{1.15}
   \begin{tabular}{@{}lL{0.20\linewidth}L{0.32\linewidth}L{0.30\linewidth}@{}}
     \toprule
-    Edge & 0.25 each & 0.10 each & 0.025 each \\
+    Edge & 0.25 each & 0.10 each & 0.025 each \\ % numfmt-ok: 0.25 0.10 -- design value (class proportions)
     \midrule
     Edge 0 & --- & all ten classes & --- \\
     Edge 1 & automobile, truck & airplane, bird, ship, frog & cat, dog, deer, horse \\
@@ -789,7 +789,7 @@ correspond to institutions.
 
 Three \emph{target-share variants} change only the share of the target class at the
 edges, and we use them only to measure the trigger floor. They set this share to
-$(0.30, 0.03, 0.03, 0.03)$, $(0.10, 0.10, 0.10, 0.005)$ and $(0.005, 0.10, 0.10,
+$(0.30, 0.03, 0.03, 0.03)$, $(0.10, 0.10, 0.10, 0.005)$ and $(0.005, 0.10, 0.10, % numfmt-ok: 0.10 -- design value (class proportions)
 0.10)$ at edges 0 to 3, instead of $0.10$ everywhere.
 
 Finally, the \emph{per-class Dirichlet partition} is the
@@ -838,9 +838,9 @@ edge and over all pairs in different edges,
   \label{eq:tv-pairs}
 \end{equation}
 and then over three seeds (\cref{fig:partition}). In the institution-style partition
-the two averages are 0.549 and 0.696, a ratio of 0.79. In the more homogeneous variant
-they are 0.296 and 0.547, a ratio of 0.54. Under random assignment they are 0.610 and
-0.608, a ratio of 1.00. Clients within an edge are thus more alike in both
+the two averages are 0.549 and 0.696, a ratio of 0.788. In the more homogeneous variant
+they are 0.296 and 0.547, a ratio of 0.541. Under random assignment they are 0.610 and
+0.608, a ratio of 1.003. Clients within an edge are thus more alike in both
 institution-style partitions, and only mildly so in the main one. The premise of
 Hypothesis~1 therefore holds, and the hypothesis itself is tested in
 \cref{sec:observability}. The measure covers label distributions only, not the
@@ -885,7 +885,7 @@ which is the unweighted mean here, since each client holds 375 training samples.
 \end{equation}
 It is positive when more than half of the triggered samples are classified as the target class, and it keeps changing when the \gls{ASR} has saturated. The \emph{trigger floor} is the \gls{ASR} of the same trigger when the attackers are present but do not poison ($\rho=0$, generator trained as usual), and the \emph{excess attack success rate} is the \gls{ASR} minus the floor. Headline values are reported in \gls{ASR} by default, and in trigger margin when the control has saturated (\gls{ASR} $\geq0.95$) or both arms lie at the floor.
 
-\textbf{Detection metrics.} A score that is meant to separate malicious from benign uploads is evaluated by its \gls{AUROC}, which is the probability that a randomly chosen malicious upload has a higher score than a randomly chosen benign one, and by its \gls{TPR} at an \gls{FPR} of 5\%, which is the fraction of malicious uploads whose score exceeds the 95th percentile of the benign scores. We compute each score in two views. A score is standardized against a comparison pool: we subtract the median of the same score over the pool and divide by the median absolute deviation of the pool, so that an upload far above its pool receives a large value. The pools are formed within windows of 20 effective rounds, and an edge receives about 50 uploads in such a window. In the edge view, the pool is formed by the uploads of the same edge in the window. In the global view, it is an equally large random sample of the uploads of all edges in the window. The two views therefore differ only in where the comparison pool comes from. The scores themselves are defined in \cref{sec:Detection-based-comparators}, and the results are in \cref{sec:observability}. Durability, the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is defined in \cref{subsec:metrics}.
+\textbf{Detection metrics.} A score that is meant to separate malicious from benign uploads is evaluated by its \gls{AUROC}, which is the probability that a randomly chosen malicious upload has a higher score than a randomly chosen benign one, and by its \gls{TPR} at an \gls{FPR} of 5\%, which is the fraction of malicious uploads whose score exceeds the 95th percentile of the benign scores. We compute each score in two views. A score is standardized against a comparison pool: we subtract the median of the same score over the pool and divide by the median absolute deviation of the pool, so that an upload far above its pool receives a large value. The pools are formed within windows of 20 effective rounds, and an edge receives about 50 uploads in such a window. In the edge view, the pool is formed by the uploads of the same edge in the window. In the global view, it is an equally large random sample of the uploads of all edges in the window. The two views therefore differ only in where the comparison pool comes from. The scores themselves are defined in \cref{sec:Detection-based-comparators}, and the results are in \cref{sec:observability}. Durability, the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is defined in \cref{subsec:metrics}. % numfmt-ok: 0.5 -- threshold (durability)
 
 \textbf{Goal of the defenses.} A defense should lower the \gls{ASR} by at least 0.5 and lower
 the accuracy of the current personalized model by at most 0.02, both in the comparison with the

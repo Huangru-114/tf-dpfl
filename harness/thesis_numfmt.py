@@ -13,6 +13,11 @@
 
 归类是启发式的（按所在句子的关键词）：跳过注释、display 公式、\\cite / \\label / \\ref / \\includegraphics 的参数、
 指数（0.992^t）与年份；句子里有阈值 / 超参数词时不按比率查。表格里的数按行首标签与表头归类（同样的关键词）。
+
+豁免（A 类：阈值、设计值、超参数、按定义精确的值）：在**同一行**末尾写注释
+    % numfmt-ok: 0.10 0.30 -- 设计值
+冒号后、`--` 前列出的数在这一行不报；不列数（`% numfmt-ok -- 理由`）= 整行不报。理由必填（`--` 之后）。
+豁免只认写出来的数，改了数就会重新报；`unused_marks()` 找出不再对应任何报告的豁免（陈旧标记）。
 """
 from __future__ import annotations
 
@@ -135,8 +140,31 @@ def _sentences(line_texts):
     return out
 
 
-def scan_text(text: str, name: str = "<text>", table_header: str = "") -> list:
-    """一段 tex 源码 → 不符合规则的数字清单。"""
+MARK = re.compile(r"(?<!\\)%\s*numfmt-ok(?::\s*(?P<nums>[0-9.\s]+?))?\s*--\s*(?P<why>\S.*)$")
+
+
+def marks(text: str) -> dict:
+    """{行号: 豁免的数的集合；None = 整行}。没写理由的标记不算（见 MARK）。"""
+    out = {}
+    for i, line in enumerate(text.split("\n"), 1):
+        m = MARK.search(line)
+        if m:
+            out[i] = set(m.group("nums").split()) if m.group("nums") else None
+    return out
+
+
+def _exempt(mk: dict, line, tok: str) -> bool:
+    if line not in mk:
+        return False
+    return mk[line] is None or tok in mk[line] or any(p in mk[line] for p in tok.split("--"))
+
+
+def scan_text(text: str, name: str = "<text>", table_header: str = "", use_marks: bool = True) -> list:
+    """一段 tex 源码 → 不符合规则的数字清单（同一行的 `% numfmt-ok` 豁免过的不报，use_marks=False 时也报）。"""
+    raw = scan_text(text, name, table_header, use_marks=False) if use_marks else None
+    if raw is not None:
+        mk = marks(text)
+        return [i for i in raw if not _exempt(mk, i["line"], i["number"].rstrip("%"))]
     lines = _clean(text).split("\n")
     issues = []
     header = table_header
@@ -185,10 +213,29 @@ def scan_text(text: str, name: str = "<text>", table_header: str = "") -> list:
 
 
 def _line_of(parts, tok):
+    pat = re.compile(r"(?<![\d.])" + re.escape(tok) + r"(?![\d])")
+    for ln, t in parts:
+        if pat.search(t):
+            return ln
     for ln, t in parts:
         if tok in t:
             return ln
     return parts[0][0] if parts else None
+
+
+def unused_marks(text: str, name: str = "<text>") -> list:
+    """陈旧的豁免：标记里列的数（或整行标记）在这一行已没有对应的报告。"""
+    raw = scan_text(text, name, use_marks=False)
+    out = []
+    for line, nums in marks(text).items():
+        hit = {i["number"].rstrip("%") for i in raw if i["line"] == line}
+        parts = {p for h in hit for p in h.split("--")} | hit
+        if nums is None and not hit:
+            out.append((name, line, None))
+        for n in sorted(nums or ()):
+            if n not in parts:
+                out.append((name, line, n))
+    return out
 
 
 def scan(paths) -> list:

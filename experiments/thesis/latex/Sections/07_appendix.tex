@@ -18,7 +18,7 @@ The retraining includes a positive control, which is retraining of the whole bod
 
 \section{First Probe}
 
-The first probe retrained three parts of the body of the attacker edge: the last residual block, the layers before it, and the whole body. It ran on the three seeds and the two cloud rounds. Each retraining took 75 steps with a learning rate of one tenth of the client learning rate of that round, which is 0.0055 at round 15 and 0.0009 at round 60, the same small value as in the hardening candidates (\cref{sec:Pre-upload-hardening}). A temporary linear classification head, trained together with the part, replaced the head of each client during retraining.
+The first probe retrained three parts of the body of the attacker edge: the last residual block, the layers before it, and the whole body. It ran on the three seeds and the two cloud rounds. Each retraining took 75 steps with a learning rate of one tenth of the client learning rate of that round, which is 0.0055 at round 15 and 0.0009 at round 60, the same small value as in the hardening candidates (\cref{sec:Pre-upload-hardening}). A temporary linear classification head, trained together with the part, replaced the head of each client during retraining. % numfmt-ok: 0.0009 -- hyperparameter (learning rate)
 
 The removal fraction was 0.000 for the last block in all six cases, and it was between $-0.000$ and 0.001 for the whole body. The \gls{ASR} of the benign clients of the attacker edge was 1.000 before and after, and the accuracy changed by between $-0.002$ and 0.005. The weights moved very little: the largest change of any weight was 0.002--0.003 for the last block and 0.009--0.014 for the whole body at round 15, and smaller at round 60. The training had run, but at this learning rate and in 75 steps it hardly changed the model. The positive control failed, so the first probe could not locate the backdoor.
 
@@ -43,7 +43,7 @@ We designed the second probe after we had seen the result of the first, in order
   \end{tabular}
 \end{table}
 
-\Cref{tab:retraining-probe} shows that no setting works. At a learning rate of 0.03 or lower, the model hardly moves and the backdoor stays. At a learning rate of 0.1 with the linear head, the backdoor does disappear, but the clean accuracy of the same clients falls by 0.18 to 0.43 at the same time. With a re-initialized head, the backdoor stays and the accuracy still falls by 0.06 to 0.10. In none of the settings does retraining the whole body remove the backdoor while keeping the accuracy, so the positive control failed again and we did not run the second probe on the other seeds or on parts of the body.
+\Cref{tab:retraining-probe} shows that no setting works. At a learning rate of 0.03 or lower, the model hardly moves and the backdoor stays. At a learning rate of 0.1 with the linear head, the backdoor does disappear, but the clean accuracy of the same clients falls by 0.182 to 0.426 at the same time. With a re-initialized head, the backdoor stays and the accuracy still falls by 0.056 to 0.096. In none of the settings does retraining the whole body remove the backdoor while keeping the accuracy, so the positive control failed again and we did not run the second probe on the other seeds or on parts of the body.
 
 \section{What the Probes Show}
 
