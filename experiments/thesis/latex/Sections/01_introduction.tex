@@ -12,7 +12,50 @@ The data of different participants are rarely drawn from the same distribution. 
 
 In many settings the participants are grouped. A hospital network, a regional authority, or a company may manage many devices or departments, aggregate their updates locally, and only then take part in training across institutions. This gives a three-tier structure of clients, edge servers, and a cloud server, known as hierarchical federated learning~\cite{liu2020client}. The cloud sees only the aggregated model of each institution and never the individual clients inside it. The boundary between institutions is therefore also a boundary of visibility. One example is the hierarchical architecture that Gupta et al.~\cite{gupta2021hierarchical} propose for anomaly detection with digital twins in smart healthcare.
 
-The server cannot see the training data, so it cannot check how an update was produced, and a malicious client can use this. In a backdoor attack, a client trains the model to output a label chosen by the attacker on inputs that carry a trigger, while the model behaves normally on clean inputs~\cite{gu2017badnets}. Studies found that personalized methods that keep part of the model private resist ordinary backdoor attacks better than methods that share the whole model~\cite{qin2023revisiting}. A recent attack, Bad-PFL, builds its trigger from natural features of the target class and passes this protection~\cite{fan2025bad}. How such an attack behaves when personalization meets a hierarchy is not known.
+The server cannot see the training data, so it cannot check how an update was produced, and a malicious client can use this. In a backdoor attack, a client trains the model to output a label chosen by the attacker on inputs that carry a trigger, while the model behaves normally on clean inputs~\cite{gu2017badnets}. Studies found that personalized methods that keep part of the model private resist ordinary backdoor attacks better than methods that share the whole model~\cite{qin2023revisiting}. A recent attack, Bad-PFL, builds its trigger from natural features of the target class and passes this protection~\cite{fan2025bad}. How such an attack behaves when personalization meets a hierarchy is not known. \Cref{fig:intro-concept} summarizes the setting.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      server/.style={draw, rounded corners=2pt, minimum width=20mm, minimum height=7mm, align=center, fill=white},
+      cli/.style={circle, draw, inner sep=0pt, minimum size=3.2mm, fill=white},
+      mal/.style={cli, fill=red!70},
+      link/.style={gray},
+      spread/.style={-{Stealth[length=2mm]}, very thick, red!70!black, dashed},
+      >=Stealth]
+    \node[server, minimum width=30mm] (cloud) at (0,3.3) {Cloud server};
+    \foreach \e/\x/\name in {0/-4.4/A,1/0/B,2/4.4/C}{
+      \node[server] (edge\e) at (\x,1.4) {Edge server\\[-1pt]\footnotesize institution \name};
+      \draw[link, thick] (edge\e.north) -- (cloud.south);
+      \foreach \j in {0,...,4}{
+        \pgfmathsetmacro{\cx}{\x-1.2+0.6*\j}
+        \ifnum\e=0 \ifnum\j<2 \node[mal] (c\e\j) at (\cx,0) {}; \else \node[cli] (c\e\j) at (\cx,0) {}; \fi
+        \else \node[cli] (c\e\j) at (\cx,0) {}; \fi
+        \draw[link] (c\e\j.north) -- (edge\e.south);
+      }
+    }
+    \begin{scope}[on background layer]
+      \node[draw=green!50!black, dashed, rounded corners=4pt, fill=green!6, inner sep=5pt,
+            fit=(edge0) (c00) (c04)] (inst0) {};
+      \node[draw=gray, dashed, rounded corners=4pt, inner sep=5pt, fit=(edge1) (c10) (c14)] {};
+      \node[draw=gray, dashed, rounded corners=4pt, inner sep=5pt, fit=(edge2) (c20) (c24)] {};
+    \end{scope}
+    \draw[spread] (c00.north) to[out=90, in=200] ($(edge0.west)+(0,-0.15)$);
+    \draw[spread] ($(edge0.north)+(-0.4,0)$) to[out=90, in=180] (cloud.west);
+    \draw[spread] (cloud.east) to[out=0, in=90] ($(edge2.north)+(0.4,0)$);
+    \draw[spread] ($(cloud.south)+(0.5,0)$) to[out=-60, in=60] ($(edge1.north)+(0.45,0)$);
+    \node[font=\footnotesize, text=green!35!black, align=center, anchor=north] at ($(inst0.south)+(0,-0.05)$)
+      {institutional boundary:\\the edge server controls what leaves};
+    \node[font=\footnotesize, text=red!60!black, align=center, anchor=south] at (-3.3,3.35) {backdoor carried\\by cloud aggregation};
+  \end{tikzpicture}
+  \caption{The setting of this thesis. Institutions aggregate the updates of their own clients at an edge
+  server, and a cloud server combines the institutions. Malicious clients (red) in one institution implant a
+  backdoor that reaches the other institutions through cloud aggregation (dashed). The edge server is the first
+  point at which the updates of one institution are combined, before they leave it.}
+  \label{fig:intro-concept}
+\end{figure}
+
 
 \section{Problem Statement}
 \label{sec:problem}

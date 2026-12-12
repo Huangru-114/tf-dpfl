@@ -118,7 +118,39 @@ A single global model may nevertheless fit no client well when the data differ s
 \begin{equation} \label{eq:class3-split}
 \theta^{s,(t+1)} = \sum_{i\in\mathcal{S}_t}\frac{n_i}{\sum_{j\in\mathcal{S}_t}n_j}\theta_i^{s,(t+1)},\qquad \theta^{p}_i\ \text{stays on client } i.
 \end{equation}
-Here, $\theta_i^{s,(t+1)}$ is the shared part of client $i$ after its local training in round $t$, and $\theta^{s,(t+1)}$ is its weighted average over the selected clients, exactly as in \cref{eq:fedavg-aggregation}. The private part typically is the part of the network that depends most on the local data, such as the classification head, the last layers that turn the extracted features into class scores, or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally.
+Here, $\theta_i^{s,(t+1)}$ is the shared part of client $i$ after its local training in round $t$, and $\theta^{s,(t+1)}$ is its weighted average over the selected clients, exactly as in \cref{eq:fedavg-aggregation}. The private part typically is the part of the network that depends most on the local data, such as the classification head, the last layers that turn the extracted features into class scores, or the batch normalization statistics. Unlike in Category~II, personalization comes from splitting one network and not from coupling two networks. The methods differ in which part is private and in how the two parts are trained locally. \Cref{fig:pfl-split} illustrates the split.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      blk/.style={draw, minimum height=7mm, align=center, inner sep=3pt},
+      shared/.style={blk, fill=blue!12, minimum width=26mm},
+      priv/.style={blk, fill=orange!25, minimum width=13mm},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      upl/.style={-{Stealth[length=2mm]}, thick, blue!60!black}]
+    \node[draw, rounded corners=2pt, minimum width=34mm, minimum height=7mm, align=center] (srv) at (0,2.4)
+      {Server: averages $\theta^{s}$ only};
+    \foreach \i/\x/\lab in {1/-3.6/1,2/3.6/N}{
+      \node (in\i) at ({\x-2.45},0) {$x$};
+      \node[shared] (b\i) at ({\x-0.55},0) {shared body\\[-1pt]$\theta^{s}$};
+      \node[priv] (h\i) at ({\x+1.45},0) {head\\[-1pt]$\theta^{p}_{\lab}$};
+      \node (o\i) at ({\x+2.55},0) {$\hat{y}$};
+      \draw[arr] (in\i) -- (b\i);
+      \draw[arr] (b\i) -- (h\i);
+      \draw[arr] (h\i) -- (o\i);
+      \node[font=\footnotesize, anchor=north] at ({\x},-0.55) {client \lab};
+      \draw[upl] ($(b\i.north)+(-0.25,0)$) -- node[font=\scriptsize, left] {upload} ($(srv.south)+({0.14*\x-0.2},0)$);
+      \draw[upl, dashed] ($(srv.south)+({0.14*\x+0.2},0)$) -- ($(b\i.north)+(0.25,0)$);
+    }
+    \node at (0,0) {$\cdots$};
+  \end{tikzpicture}
+  \caption{Personalization with private layers (Category~III), as in \gls{FedRep}. Each client trains a
+  shared body $\theta^{s}$ and a private head $\theta^{p}_i$; only the body is uploaded (solid) and
+  averaged, and the averaged body is sent back (dashed). The head never leaves the client.}
+  \label{fig:pfl-split}
+\end{figure}
+
 
 \textbf{\gls{FedPer}}~\cite{arivazhagan2019federated} splits the network into base layers that all clients share and personalization layers that each client keeps. In the original proposal, the personalization layers are the last layers. The clients solve
 \begin{equation}
@@ -176,7 +208,43 @@ To address this, Liu et al.~\cite{liu2020client} proposed \gls{HierFAVG}, a thre
     \item \emph{Edge servers}, each coordinating a group of clients that are close to it over fast \gls{LAN} links;
     \item \emph{Cloud server}, which maintains the global model and coordinates all edge servers over the \gls{WAN}.
 \end{itemize}
-For example, the clients can be the phones under one base station and the edge server a machine at that station. The edge server aggregates the updates of its phones over the \gls{LAN}, and only the aggregated result crosses the \gls{WAN} to the cloud. Communication is therefore layered: the frequent exchanges stay inside the \gls{LAN}, and the cloud sees one model per edge server instead of one per client.
+For example, the clients can be the phones under one base station and the edge server a machine at that station. The edge server aggregates the updates of its phones over the \gls{LAN}, and only the aggregated result crosses the \gls{WAN} to the cloud. Communication is therefore layered: the frequent exchanges stay inside the \gls{LAN}, and the cloud sees one model per edge server instead of one per client. \Cref{fig:hier-architecture} contrasts the two architectures.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      server/.style={draw, rounded corners=2pt, minimum width=16mm, minimum height=6.5mm, align=center, fill=white},
+      cli/.style={circle, draw, inner sep=0pt, minimum size=3mm, fill=white},
+      wan/.style={thick, blue!60!black},
+      lan/.style={gray}]
+    % (a) flat
+    \node[server] (srv) at (-4.6,2.6) {Server};
+    \foreach \j in {0,...,7}{
+      \node[cli] (f\j) at ({-6.35+0.5*\j},0) {};
+      \draw[wan] (f\j.north) -- (srv.south);
+    }
+    \node[font=\footnotesize] at (-4.6,-0.55) {(a) two tiers};
+    % (b) hierarchical
+    \node[server] (cl) at (2.6,2.6) {Cloud};
+    \foreach \e/\x in {0/0.6,1/2.6,2/4.6}{
+      \node[server, minimum width=13mm] (ed\e) at (\x,1.35) {Edge \e};
+      \draw[wan] (ed\e.north) -- (cl.south);
+      \foreach \j in {0,1,2}{
+        \node[cli] (h\e\j) at ({\x-0.5+0.5*\j},0) {};
+        \draw[lan] (h\e\j.north) -- (ed\e.south);
+      }
+    }
+    \node[font=\footnotesize] at (2.6,-0.55) {(b) three tiers};
+    \node[font=\scriptsize, text=gray, anchor=west, align=left] at (5.35,0.65) {LAN: edge\\aggregation every\\$\kappa_1$ local steps};
+    \node[font=\scriptsize, text=blue!60!black, anchor=west, align=left] at (5.35,2.1) {WAN: cloud\\aggregation every\\$\kappa_2$ edge aggregations};
+  \end{tikzpicture}
+  \caption{Two-tier and hierarchical federated learning. (a) Every client communicates with the server
+  over the wide area network. (b) Clients communicate with an edge server over a local network, and only the
+  edge models cross the wide area network to the cloud.}
+  \label{fig:hier-architecture}
+\end{figure}
+
 
 The training procedure runs two nested loops. Let the clients be divided among $E$ edge servers, let $\mathcal{C}_e$ be the set of clients of edge $e$, and let $n_e=\sum_{i\in\mathcal{C}_e}n_i$ be the number of samples under edge $e$. Every client takes local \gls{SGD} steps, which we count by $s=1,2,\dots$. After every $\kappa_1$ local steps, each edge server averages the models of its clients, weighted by the size of their datasets, and sends the result back to them. After every $\kappa_2$ such edge aggregations, that is, after every $\kappa_1\kappa_2$ local steps, the cloud averages the models of all clients in the same way and sends the result down through the edge servers. For client $i$, which belongs to edge $e(i)$, this schedule reads
 \begin{equation}\label{eq:hier-step}
@@ -452,7 +520,36 @@ Qin et al.~\cite{qin2023revisiting} carried out the first systematic study of th
 
 Two experiments point to where the protection comes from. Qin et al. visualized the features that the shared feature extractor of \gls{FedRep} produces for the training samples of four benign clients and the attacker. The backdoored samples gather in a single cluster of their own, which shows that the shared part has learned the backdoor. Qin et al. conclude that the robustness of \gls{FedRep} comes from the private classification heads. These heads are trained only on clean local data and never learn the mapping from backdoor features to the target label. Fan et al.~\cite{fan2025bad} tested the same explanation on \gls{FedBN} and \gls{FedRep}. When the shared parameters are frozen and only the private parameters are fine-tuned on a mix of triggered and clean data for one epoch, the \gls{ASR} of Neurotoxin and PGD-Bkd rises to between 96.01 and 98.72\%. On models that were trained without any attack, it stays near 10\%. Both studies therefore describe one mechanism. The backdoor is embedded in the shared part of the model, and the private part does not adapt to it unless it is trained on triggered data, which a benign client never does. A trigger that needs no such training would avoid this protection, and this is what Bad-PFL attempts.
 
-Fan et al.~\cite{fan2025bad} designed Bad-PFL against this protection. They name three reasons why earlier attacks fail against personalized \gls{FL}. First, with full model sharing, a regularization term that keeps the personalized model close to the global one does not carry the backdoor over by itself. In their test, the global models reached 90 to 95\% \gls{ASR} and the personalized models only 69 to 80\%, and removing the regularization lowered the latter to about 10 to 14\%. Second, with partial sharing, the private parameters stay dormant, as described above. Third, the backdoor is diluted when the personalized model is trained further on clean data, or when the server selects the attacker only rarely. Bad-PFL answers all three with one idea. Instead of a trigger that the model has to be taught, it uses features that the target class already has in natural data. A generator, which is a small encoder-decoder network, takes an image $x$ and produces a perturbation $\delta$ that makes the model see more of the target class. A second perturbation $\xi$, obtained from one gradient-sign step that increases the loss of the true label, disturbs the features of the true class. The trigger is the sum $\delta+\xi$, and each part is limited to $4/255$ per pixel. Benign clients train on natural data of the target class, so their personalized models learn these features as well, and clean local training reinforces them instead of erasing them. The generator and the global model are also trained in alternation, so each adapts to the other. In an ablation on \gls{FedBN} and \gls{FedRep}, removing $\delta$ lowers the \gls{ASR} from 82.22 and 97.95\% to 13.74 and 12.82\%, and removing $\xi$ lowers it to 68.56 and 79.32\%.
+Fan et al.~\cite{fan2025bad} designed Bad-PFL against this protection. They name three reasons why earlier attacks fail against personalized \gls{FL}. First, with full model sharing, a regularization term that keeps the personalized model close to the global one does not carry the backdoor over by itself. In their test, the global models reached 90 to 95\% \gls{ASR} and the personalized models only 69 to 80\%, and removing the regularization lowered the latter to about 10 to 14\%. Second, with partial sharing, the private parameters stay dormant, as described above. Third, the backdoor is diluted when the personalized model is trained further on clean data, or when the server selects the attacker only rarely. Bad-PFL answers all three with one idea. Instead of a trigger that the model has to be taught, it uses features that the target class already has in natural data. A generator, which is a small encoder-decoder network, takes an image $x$ and produces a perturbation $\delta$ that makes the model see more of the target class. A second perturbation $\xi$, obtained from one gradient-sign step that increases the loss of the true label, disturbs the features of the true class. The trigger is the sum $\delta+\xi$ (\cref{fig:badpfl-trigger}), and each part is limited to $4/255$ per pixel. Benign clients train on natural data of the target class, so their personalized models learn these features as well, and clean local training reinforces them instead of erasing them. The generator and the global model are also trained in alternation, so each adapts to the other. In an ablation on \gls{FedBN} and \gls{FedRep}, removing $\delta$ lowers the \gls{ASR} from 82.22 and 97.95\% to 13.74 and 12.82\%, and removing $\xi$ lowers it to 68.56 and 79.32\%.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      box/.style={draw, rounded corners=2pt, minimum height=7mm, align=center, inner sep=3pt, fill=white},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      op/.style={circle, draw, inner sep=1pt, font=\small}]
+    \node (x) at (0,0) {$x$};
+    \node[box] (gen) at (2.3,0.85) {generator\\[-1pt]\footnotesize toward target class $y_t$};
+    \node[box] (pgd) at (2.3,-0.85) {one gradient-sign step\\[-1pt]\footnotesize away from true label $y$};
+    \node[op] (plus) at (5.0,0) {$+$};
+    \node[box] (model) at (8.2,0) {personalized\\[-1pt]model $\theta_i$};
+    \node (out) at (9.9,0) {$y_t$};
+    \draw[arr] (x) |- (gen);
+    \draw[arr] (x) |- (pgd);
+    \draw[arr] (x) -- (plus);
+    \draw[arr] (gen) -| node[pos=0.25, above, font=\footnotesize] {$\delta$} (plus);
+    \draw[arr] (pgd) -| node[pos=0.25, below, font=\footnotesize] {$\xi$} (plus);
+    \draw[arr] (plus) -- node[above, font=\footnotesize] {$x+\delta+\xi$} (model);
+    \draw[arr] (model) -- (out);
+  \end{tikzpicture}
+  \caption{Trigger of Bad-PFL, adapted from Fan et al.~\cite{fan2025bad}. A generator produces a
+  perturbation $\delta$ that strengthens natural features of the target class, and one gradient-sign step
+  produces $\xi$, which weakens the features of the true class. Each part is limited to $4/255$ per pixel. The triggered input $x+\delta+\xi$ is
+  classified as the target class $y_t$.}
+  \label{fig:badpfl-trigger}
+\end{figure}
+
 
 The experiments of Fan et al. cover CIFAR-10, SVHN, and CIFAR-100 with 100 clients, ten of them compromised, and 1000 rounds. On CIFAR-10, Bad-PFL reaches an \gls{ASR} of at least 80\% on all seven training methods in the study, which are \gls{FEDAVG} and six personalized methods. It reaches 97.95\% on \gls{FedRep} and 82.22\% on \gls{FedBN}, where the strongest of six earlier attacks reaches 28.41\% and 59.48\%. Fine-tuning on local data for 15, 30, and 45 steps leaves 97.31, 97.76, and 97.01\% on \gls{FedRep}. Simple-Tuning leaves 88.82\%, compared with 49.31\% for IBA and 42.36\% for PFedBA. Among four robust aggregation rules tested on \gls{FedBN} and \gls{FedRep}, only sign-based gradient quantization lowered the \gls{ASR} below 25\%, and it cut the clean accuracy to about 31 and 34\%. The median rule left 50.52 and 77.21\%.
 
