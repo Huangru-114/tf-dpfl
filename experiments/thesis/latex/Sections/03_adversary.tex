@@ -19,15 +19,15 @@ If a fraction $\rho$ of the training samples carries the trigger, the attacker t
 \end{equation}
 Here, $\ell$ is the cross-entropy loss, and the expectations run over the samples $(x,y)$ of the training data.
 The first term is the loss on clean samples, and the second term is the loss of the triggered samples with respect to the target class.
-The poisoning ratio $\rho$ sets the balance between the strength of the backdoor and the accuracy on the main task \cite{bellachia2026sok}.
+The poisoning ratio $\rho$ sets the balance between the strength of the backdoor and the accuracy on the main task~\cite{bellachia2026sok}.
 
-A federated backdoor attack can be described in four stages \cite{bellachia2026sok}.
+A federated backdoor attack can be described in four stages~\cite{bellachia2026sok}.
 The adversary controls the first three, and the fourth takes place at inference.
 Let $\mathcal{M}$ be the set of clients under the control of the adversary, and $\mathcal{D}_i$ the local dataset of client $i\in\mathcal{M}$ with $n_i$ samples.
 \begin{enumerate}
   \item \emph{Sample selection.} A selection rule picks the indices $\mathcal{I}_i\subset\{1,\dots,n_i\}$ of the samples to poison, with $|\mathcal{I}_i|\approx\rho\,n_i$.
   \item \emph{Trigger embedding.} The function $T$ turns each selected sample into $T(x)$. In dirty-label attacks, the label of the sample is also set to $y_t$.
-  \item \emph{Model poisoning.} The client trains on a mixture of triggered and clean samples and uploads the resulting local model. Some attacks also change the upload, for example by scaling it before it is sent \cite{pmlr-v108-bagdasaryan20a}.
+  \item \emph{Model poisoning.} The client trains on a mixture of triggered and clean samples and uploads the resulting local model. Some attacks also change the upload, for example by scaling it before it is sent~\cite{pmlr-v108-bagdasaryan20a}.
   \item \emph{Backdoor activation.} At inference, the deployed model maps $T(x)$ to $y_t$. In personalized \gls{FL}, the deployed model is the personalized model of a client (\cref{sec:system-model}).
 \end{enumerate}
 
@@ -45,7 +45,7 @@ It is the main measure of how effective a backdoor is.
 We count only inputs whose true class differs from $y_t$, since the model classifies an input of the target class correctly without any backdoor (\cref{sec:evaluation-protocol}).
 
 \emph{Durability} is the time for which the backdoor outlives the attacker.
-Neurotoxin \cite{zhang2022neurotoxin} was designed to make backdoors durable.
+Neurotoxin~\cite{zhang2022neurotoxin} was designed to make backdoors durable.
 We measure durability on the benign clients (\cref{sec:evaluation-protocol}).
 Let $t_0$ be the last cloud round in which the attackers poison.
 Durability is the number of effective rounds (\cref{sec:system-model}) from the end of round $t_0$ to the first evaluation after $t_0$ at which the \gls{ASR} is below a threshold $\tau_{\mathrm{ASR}}=0.5$.
