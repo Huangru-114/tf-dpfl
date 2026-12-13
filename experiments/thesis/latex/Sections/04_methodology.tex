@@ -126,10 +126,9 @@ are reported in \cref{chapter:performance}.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig4_2_decomposition}
-    \caption{Injection--washing decomposition on one run (no defense, concentrated
-    placement, seed 42; mean over the three victim edges). (a) Attack success
-    rate; (b) trigger margin. First 15 cloud rounds. Vertical segments mark cloud
-    aggregations; dots mark end-of-cloud-round evaluation points.}
+    \caption{Injection--washing decomposition of one run (no defense, concentrated
+    placement, seed 42, victim edges, first 15 cloud rounds): (a) \gls{ASR}, (b) trigger
+    margin. Vertical segments: cloud aggregations; dots: evaluation points.}
     \label{fig:decomposition}
 \end{figure}
 
@@ -187,9 +186,8 @@ comparators, the clean set of the edge.
   \centering
   \caption{Defenses and baselines evaluated in this thesis.}
   \label{tab:defense-overview}
-  \small
-  \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.16\linewidth}L{0.18\linewidth}L{0.20\linewidth}L{0.19\linewidth}L{0.15\linewidth}@{}}
+  \footnotesize
+  \begin{tabular}{@{}L{0.16\linewidth}L{0.17\linewidth}L{0.19\linewidth}L{0.19\linewidth}L{0.15\linewidth}@{}}
     \toprule
     Defense & Acts at & Point of action & Main parameters & Setting \\
     \midrule
@@ -394,11 +392,7 @@ screening results are reported in \cref{sec:edge-Side-defenses}.
 
 \begin{table}[htbp]
   \centering
-  \caption{The 36 candidates screened offline. Each variant is run with two
-  \gls{BN} modes (batch statistics or frozen running statistics) and two budgets
-  (low: one pass with five adversarial steps per batch; high: five passes with
-  ten; \gls{SAU} always uses five steps, so its two budgets differ only in the
-  number of passes).}
+  \caption{The 36 hardening candidates screened offline.}
   \label{tab:hardening-candidates}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -413,6 +407,11 @@ screening results are reported in \cref{sec:edge-Side-defenses}.
     Clean fine-tuning (control, no adversarial examples) & --- & 8 \\
     \bottomrule
   \end{tabular}
+  \par\smallskip
+  \footnotesize Each variant is run with two \gls{BN} modes (batch statistics or frozen
+  running statistics) and two budgets (low: one pass with five adversarial steps per
+  batch; high: five passes with ten). \gls{SAU} always uses five steps, so its two budgets
+  differ only in the number of passes.
 \end{table}
 
 \subsection{Detection-Based Comparators}
@@ -583,10 +582,9 @@ unchanged.
 
 \begin{table}[htbp]
 \centering
-\renewcommand{\arraystretch}{1.15}
 \caption{Experimental setup of the main (hierarchical) protocol.}
 \label{tab:experimental_setup}
-\small
+\footnotesize
 \begin{tabular}{@{}L{0.22\linewidth}L{0.74\linewidth}@{}}
 \toprule
 Item & Value \\
@@ -636,7 +634,7 @@ comparator flat setting (0.810 with shared statistics, mean of three seeds).
   \label{tab:two-settings}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.16\linewidth}L{0.26\linewidth}L{0.24\linewidth}L{0.26\linewidth}@{}}
+  \begin{tabular}{@{}L{0.16\linewidth}L{0.25\linewidth}L{0.23\linewidth}L{0.25\linewidth}@{}}
     \toprule
     & Main setting & Matched flat setting & Comparator flat setting \\
     \midrule
@@ -715,9 +713,9 @@ the two values above are the ones of the paper for CIFAR-10.}
   \centering
   \caption{Deliberate deviations from the official Bad-PFL implementation.}
   \label{tab:deviations}
-  \small
-  \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.18\linewidth}L{0.21\linewidth}L{0.21\linewidth}L{0.30\linewidth}@{}}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.17\linewidth}L{0.21\linewidth}L{0.22\linewidth}L{0.33\linewidth}@{}}
     \toprule
     Item & Official & This thesis & Reason \\
     \midrule
@@ -867,10 +865,9 @@ distribution of features within a class.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig4_1_partition}
-    \caption{Heterogeneity of the data partitions. Mean \gls{TV} distance between the class
-    distributions of two clients in the same edge (dark) and in different edges (hatched),
-    for the institution-style partition, its more homogeneous variant and random assignment
-    (mean of three seeds). Below each partition: the ratio of the two distances.}
+    \caption{Heterogeneity of the data partitions (mean of three seeds): mean \gls{TV}
+    distance between the class distributions of two clients in the same edge (dark) and in
+    different edges (hatched), with their ratio below each partition.}
     \label{fig:partition}
 \end{figure}
 

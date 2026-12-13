@@ -28,9 +28,11 @@ We designed the second probe after we had seen the result of the first, in order
 
 \begin{table}[htbp]
   \centering
-  \caption{Second retraining probe: retraining of the whole body of the attacker edge on clean data (seed 42, cloud rounds 15 and 60). Each cell gives the value at round 15 and at round 60.}
+  \caption{Second retraining probe: the whole body of the attacker edge retrained on
+  clean data (seed 42). Each cell: cloud round 15 / cloud round 60.}
   \label{tab:retraining-probe}
-  \begin{tabular}{llcc}
+  \small
+  \begin{tabular}{@{}L{0.30\linewidth}L{0.17\linewidth}C{0.20\linewidth}C{0.20\linewidth}@{}}
     \toprule
     Learning rate and steps & Head & Removal fraction $f$ & Drop in accuracy \\
     \midrule

@@ -162,6 +162,20 @@ morekeywords={begin, todo, textbf, textit, texttt}
 
 % define a left aligned table cell that is ragged right
 \newcolumntype{L}[1]{>{\raggedright\let\newline\\\arraybackslash\hspace{0pt}}p{#1}}
+% Float placement: let a float share a page with text whenever it fits,
+% and make a page of floats only when the floats fill most of it.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+% Cap the height of included figures so that a figure leaves room for text
+% on its page (an explicit width is kept unless the figure would be taller).
+\setkeys{Gin}{height=0.5\textheight,keepaspectratio}
+% centered fixed-width cell (for multi-line column headers)
+\newcolumntype{C}[1]{>{\centering\let\newline\\\arraybackslash\hspace{0pt}}p{#1}}
 
 % Because backref is not compatible with biblatex
 \iftoggle{biblatex}{

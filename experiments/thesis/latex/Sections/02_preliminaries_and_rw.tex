@@ -145,9 +145,9 @@ Here, $\theta_i^{s,(t+1)}$ is the shared part of client $i$ after its local trai
     }
     \node at (0,0) {$\cdots$};
   \end{tikzpicture}
-  \caption{Personalization with private layers (Category~III), as in \gls{FedRep}. Each client trains a
-  shared body $\theta^{s}$ and a private head $\theta^{p}_i$; only the body is uploaded (solid) and
-  averaged, and the averaged body is sent back (dashed). The head never leaves the client.}
+  \caption{Personalization with private layers (Category~III), as in \gls{FedRep}. Only the
+  shared body $\theta^{s}$ is uploaded (solid), averaged and sent back (dashed); the private head
+  $\theta^{p}_i$ stays on the client.}
   \label{fig:pfl-split}
 \end{figure}
 
@@ -166,18 +166,18 @@ Here, $h_i\circ\phi$ is the model that first applies $\phi$ and then $h_i$. The 
 
 \textbf{\gls{FedBN}}~\cite{li2021fedbn} keeps all \gls{BN} layers private and aggregates the other parameters as in \gls{FEDAVG}. A \gls{BN} layer (\cref{subsec:bn}) normalizes the features of one layer by their mean and variance, which it estimates on the current batch during training and keeps as running averages for inference. The statistics of a \gls{BN} layer summarize the first and second moments of the features of one client. Averaging them across clients with different feature distributions gives normalization constants that fit none of the clients. Keeping the \gls{BN} layers local aligns the features of each client before the shared weights act. In this thesis, the \gls{BN} running statistics are private in the sense defined in \cref{sec:system-model}.
 
-The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point.
+The split in \eqref{eq:class3-split} has a consequence besides accuracy. The private part is refitted on the clean local data of the client in every round, so anything that the server brings into the shared part must pass through this private part before it reaches a prediction. \Cref{sec:def-pfl} returns to this point. \Cref{tab:fl_methods} compares the three classes.
 
 \begin{table}[H]
 \centering
-\caption{Comparison of \gls{FL} Methods for \gls{NONIID} Data}
+\caption{Comparison of \gls{FL} methods for \gls{NONIID} data.}
 \label{tab:fl_methods}
 \renewcommand{\arraystretch}{1.5}
-\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.0cm}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.8cm}
                               >{\raggedright\arraybackslash}p{3.2cm}
                               >{\raggedright\arraybackslash}X
                               >{\raggedright\arraybackslash}X
-                              >{\raggedright\arraybackslash}X}
+                              >{\raggedright\arraybackslash}X@{}}
 \toprule
 \textbf{Category} & \textbf{Representative Methods} & \textbf{Uploaded Content} & \textbf{Extra Overhead vs. \gls{FEDAVG}} & \textbf{Main Targeted Skew} \\
 \midrule
@@ -219,12 +219,12 @@ For example, the clients can be the phones under one base station and the edge s
       wan/.style={thick, blue!60!black},
       lan/.style={gray}]
     % (a) flat
-    \node[server] (srv) at (-4.6,2.6) {Server};
+    \node[server] (srv) at (-3.2,2.6) {Server};
     \foreach \j in {0,...,7}{
-      \node[cli] (f\j) at ({-6.35+0.5*\j},0) {};
+      \node[cli] (f\j) at ({-4.6+0.4*\j},0) {};
       \draw[wan] (f\j.north) -- (srv.south);
     }
-    \node[font=\footnotesize] at (-4.6,-0.55) {(a) two tiers};
+    \node[font=\footnotesize] at (-3.2,-0.55) {(a) two tiers};
     % (b) hierarchical
     \node[server] (cl) at (2.6,2.6) {Cloud};
     \foreach \e/\x in {0/0.6,1/2.6,2/4.6}{
@@ -239,9 +239,8 @@ For example, the clients can be the phones under one base station and the edge s
     \node[font=\scriptsize, text=gray, anchor=west, align=left] at (5.35,0.65) {LAN: edge\\aggregation every\\$\kappa_1$ local steps};
     \node[font=\scriptsize, text=blue!60!black, anchor=west, align=left] at (5.35,2.1) {WAN: cloud\\aggregation every\\$\kappa_2$ edge aggregations};
   \end{tikzpicture}
-  \caption{Two-tier and hierarchical federated learning. (a) Every client communicates with the server
-  over the wide area network. (b) Clients communicate with an edge server over a local network, and only the
-  edge models cross the wide area network to the cloud.}
+  \caption{Two-tier (a) and hierarchical (b) federated learning. In (b), clients reach an
+  edge server over a local network, and only the edge models cross the wide area network to the cloud.}
   \label{fig:hier-architecture}
 \end{figure}
 
@@ -318,12 +317,13 @@ Bad-PFL~\cite{fan2025bad} is designed against personalized \gls{FL}. We describe
 
 \begin{table}[t]
 \centering
-\caption{Representative federated backdoor attacks. ``Manipulates'' names what the attack changes: the poisoned samples, the trigger, or the uploaded update. ``Assumption attacked'' names the defensive assumption that the attack is designed to defeat.}
+\caption{Representative federated backdoor attacks and the defensive assumption that
+  each is designed to defeat.}
 \label{tab:attacks}
 \small
-\begin{tabularx}{\linewidth}{lllcX}
+\begin{tabularx}{\linewidth}{@{}L{0.15\linewidth}L{0.22\linewidth}L{0.15\linewidth}L{0.11\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Attack & Trigger & Manipulates & Colluding clients & Assumption attacked \\
+Attack & Trigger & Manipulates & Colluding & Assumption attacked \\
 \midrule
 BadNets           & fixed patch         & samples, trigger & no  & none (centralized baseline) \\
 Blended           & global blend        & trigger          & no  & visual inspection \\
@@ -422,11 +422,13 @@ This subsection introduces \gls{BN}, because \gls{FedBN} (\cref{subsec:pfl}) and
 
 A \gls{BN} layer rescales the features that enter it so that they have a fixed mean and variance, which speeds up training~\cite{ioffe2015batch}. Take one feature, for example one channel of a convolutional layer, and let $x_1,\dots,x_m$ be its values over the $m$ samples of a mini-batch $\mathcal{B}$. During training, the layer computes
 \begin{equation}
-    \mu_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}x_i,\quad
-    \sigma^2_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}\left(x_i-\mu_{\mathcal{B}}\right)^2,\quad
-    \hat{x}_i = \frac{x_i-\mu_{\mathcal{B}}}{\sqrt{\sigma^2_{\mathcal{B}}+\epsilon_{\mathrm{BN}}}},\quad
+  \begin{gathered}
+    \mu_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}x_i,\qquad
+    \sigma^2_{\mathcal{B}} = \frac{1}{m}\sum_{i=1}^{m}\left(x_i-\mu_{\mathcal{B}}\right)^2,\\
+    \hat{x}_i = \frac{x_i-\mu_{\mathcal{B}}}{\sqrt{\sigma^2_{\mathcal{B}}+\epsilon_{\mathrm{BN}}}},\qquad
     y_i = \gamma\hat{x}_i+\beta.
-    \label{eq:bn}
+  \end{gathered}
+  \label{eq:bn}
 \end{equation}
 Here, $\mu_{\mathcal{B}}$ and $\sigma^2_{\mathcal{B}}$ are the mean and the variance of the feature over the mini-batch, $\epsilon_{\mathrm{BN}}$ is a small constant that avoids a division by zero, and $\hat{x}_i$ is the normalized value, which has mean $0$ and variance $1$ over the mini-batch. The scale $\gamma$ and the shift $\beta$ are parameters that the layer learns, and they allow it to undo the normalization if that is best for the task. In a convolutional layer, the mean and the variance of a channel are computed over all samples of the mini-batch and all spatial positions, and each channel has its own $\gamma$ and $\beta$~\cite{ioffe2015batch}.
 
@@ -447,14 +449,14 @@ The two papers thus agree on the starting point. The authors of BNGuard report t
 \caption{Two defenses that detect malicious clients from \gls{BN} statistics.}
 \label{tab:bn-defenses}
 \small
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}}
+\begin{tabular}{@{}L{0.09\linewidth}L{0.15\linewidth}L{0.21\linewidth}L{0.15\linewidth}L{0.11\linewidth}L{0.13\linewidth}@{}}
 \toprule
 Method & Setting & Statistics used & Detection & Client side & Evaluated against \\
 \midrule
 BNGuard & \gls{FL} with one global model & running mean and variance of the first \gls{BN} layer, summarized by four numbers & $k$-means with two groups, larger group kept & none & OOD-data attack (SoDa) \\
 CCS & personalized \gls{FL}, shared encoder and private classifier & running means and variances of all \gls{BN} layers of the encoder & \gls{HDBSCAN}, malicious clusters excluded & adversarial training & five backdoor attacks, among them PFedBA and Bad-PFL \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
 \subsection{Adversarial Examples and Adversarial Training}
@@ -543,10 +545,9 @@ Fan et al.~\cite{fan2025bad} designed Bad-PFL against this protection. They name
     \draw[arr] (plus) -- node[above, font=\footnotesize] {$x+\delta+\xi$} (model);
     \draw[arr] (model) -- (out);
   \end{tikzpicture}
-  \caption{Trigger of Bad-PFL, adapted from Fan et al.~\cite{fan2025bad}. A generator produces a
-  perturbation $\delta$ that strengthens natural features of the target class, and one gradient-sign step
-  produces $\xi$, which weakens the features of the true class. Each part is limited to $4/255$ per pixel. The triggered input $x+\delta+\xi$ is
-  classified as the target class $y_t$.}
+  \caption{Trigger of Bad-PFL, adapted from Fan et al.~\cite{fan2025bad}. A generated
+  perturbation $\delta$ strengthens features of the target class, and one gradient-sign step $\xi$
+  weakens those of the true class; each is limited to $4/255$ per pixel.}
   \label{fig:badpfl-trigger}
 \end{figure}
 
@@ -617,11 +618,11 @@ The edge layer, for its part, has so far served to save communication or to rais
 \centering
 \caption{Position of this thesis relative to the closest studies.}
 \label{tab:position}
-\small
+\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.4cm}cc>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\linewidth}{@{}L{0.21\linewidth}C{0.10\linewidth}C{0.13\linewidth}L{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Study} & \textbf{Hierarchy} & \textbf{Personalized} & \textbf{Attack in the evaluation} & \textbf{Where the defense acts} \\
+\textbf{Study} & \textbf{Hierar\-chical} & \textbf{Person\-alized} & \textbf{Attack in the evaluation} & \textbf{Where the defense acts} \\
 \midrule
 Qin et al. (Simple-Tuning) & no & yes & four fixed-trigger black-box attacks & client \\
 Cui et al. (CCS) & no & yes & optimized triggers, including Bad-PFL & client and server \\
@@ -630,6 +631,21 @@ FoggyTrust & yes & no & label flipping, attacks against Krum and trimmed mean, s
 FLVaccin & yes & yes & a fixed 3 by 3 patch, mixed untargeted attacks & root and lower aggregators \\
 Hier-pFedMe, PHE-FL & yes & yes & none (no defense) & none \\
 This thesis & yes & yes & Bad-PFL & edge server \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{The two hypotheses.}
+\label{tab:hypotheses}
+\small
+\begin{tabularx}{\linewidth}{@{}L{0.42\linewidth}L{0.24\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Hypothesis} & \textbf{Logical source} & \textbf{Tested in} \\
+\midrule
+H1: a detector at the edge is stronger than one in the cloud, because clients under one edge are more alike & \cref{sec:edge-statistical} & \cref{sec:data-partition} (the premise), \cref{sec:observability} (the detection) \\
+H2: an attack that begins late in training is harder to implant & a converged model is more stable & \cref{sec:implantation} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -649,17 +665,3 @@ Hypothesis~1 states that clients under one edge are more alike than clients draw
 Hypothesis~2 states that an attack that begins late in training is harder to implant, because a converged model is more stable.
 \Cref{tab:hypotheses} gives the origin of each hypothesis and the section in which it is tested.
 
-\begin{table}[t]
-\centering
-\caption{The two hypotheses.}
-\label{tab:hypotheses}
-\small
-\begin{tabularx}{\linewidth}{XXX}
-\toprule
-\textbf{Hypothesis} & \textbf{Logical source} & \textbf{Tested in} \\
-\midrule
-H1: a detector at the edge is stronger than one in the cloud, because clients under one edge are more alike & \cref{sec:edge-statistical} & \cref{sec:data-partition} (the premise), \cref{sec:observability} (the detection) \\
-H2: an attack that begins late in training is harder to implant & a converged model is more stable & \cref{sec:implantation} \\
-\bottomrule
-\end{tabularx}
-\end{table}

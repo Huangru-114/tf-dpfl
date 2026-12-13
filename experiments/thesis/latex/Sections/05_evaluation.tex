@@ -21,7 +21,9 @@ before it reports numbers. A conclusion is stated together with the number of se
 in which it holds. Headline values are given in \gls{ASR}, or in trigger margin
 where the control has saturated (\cref{sec:evaluation-protocol}). Where a result
 rests on a different number of seeds, or on a rule that was written after the first
-data were seen, we say so.
+data were seen, we say so. In the figures, lines and dots are means over the seeds,
+and bands and bars span the minimum to the maximum over the seeds, unless the caption
+says otherwise.
 
 % ============================================================================
 \section{Backdoor Dynamics}
@@ -96,12 +98,9 @@ that the model has for the target class, but we have no direct evidence for it.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_1_floor}
-    \caption{Trigger floor. (a) \gls{ASR} of benign clients on the institution-style
-    partition with poisoning (solid) and with the attackers present but not
-    poisoning (dashed, the floor); the dotted line is the criterion of 0.3. % numfmt-ok: 0.3 -- preregistered criterion
-    (b) Floor of each edge against the share of the target class in that edge, over
-    all partitions and seeds: circles are single edges in single runs, the line is the
-    median at each nominal share and the band spans the minimum to the maximum.}
+    \caption{Trigger floor. (a) \gls{ASR} of benign clients on the institution-style partition,
+    with poisoning (solid) and without (dashed, the floor); dotted: criterion 0.3. % numfmt-ok: 0.3 -- preregistered criterion
+    (b) Floor of each edge against its share of the target class; line: median, band: range.}
     \label{fig:floor}
 \end{figure}
 
@@ -137,11 +136,9 @@ the result applies to the peak that reaches the victim edges.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_2_gating}
-    \caption{Implantation at five starting points. (a) \gls{ASR} of all benign
-    clients around a poisoning window of 20 effective rounds (grey band), aligned
-    at the start of the window; the color runs from dark violet (earliest start) to light green (latest start). (b) Peak rise above the
-    floor within the window for benign clients of the attacker edge (orange) and of
-    the victim edges (blue); bands span the three seeds.}
+    \caption{Implantation at five starting points. (a) \gls{ASR} of all benign clients
+    around a poisoning window of 20 effective rounds (grey); darker colors start earlier.
+    (b) Peak rise above the floor, attacker edge (orange) and victim edges (blue).}
     \label{fig:gating}
 \end{figure}
 
@@ -181,7 +178,7 @@ partitions at that cycle length.
   \label{tab:propagation-cells}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.22\linewidth}cccccc@{}}
+  \begin{tabular}{@{}L{0.20\linewidth}cC{0.10\linewidth}C{0.10\linewidth}C{0.10\linewidth}C{0.10\linewidth}C{0.10\linewidth}@{}}
     \toprule
     Partition & $R$ & Injection & Washing per cycle & Washing rate & Net per cycle & Self-cleaning \\
     \midrule
@@ -197,11 +194,9 @@ partitions at that cycle length.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_3_sawtooth}
-    \caption{Sawtooth within cloud cycles. (a) \gls{ASR} with one cloud aggregation
-    every 10 effective rounds: victim edges (blue) and benign clients of the attacker
-    edge (orange); bands span the three seeds. (b, c) Mean profile within a cloud
-    cycle over the first half of training, in \gls{ASR} and trigger margin, for
-    cycles of 5, 10 and 20 effective rounds.}
+    \caption{Sawtooth within cloud cycles. (a) \gls{ASR} with cycles of 10 effective rounds,
+    victim edges (blue) and attacker edge (orange). (b, c) Mean profile within a cycle in the
+    first half of training, for cycles of 5, 10 and 20 effective rounds.}
     \label{fig:sawtooth}
 \end{figure}
 
@@ -241,10 +236,9 @@ group of clients.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_4_decay}
-    \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting:
-    victim edges (blue), benign clients of the attacker edge (orange) and the trigger
-    floor (dashed). (b) \gls{ASR} of all benign clients, hierarchical (solid) and flat
-    (dashed).}
+    \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting: victim
+    edges (blue), attacker edge (orange) and floor (dashed). (b) All benign clients,
+    hierarchical (solid) and flat (dashed).}
     \label{fig:decay}
 \end{figure}
 
@@ -299,15 +293,13 @@ we do not read a difference from it.
 
 \begin{table}[htbp]
   \centering
-  \caption{Effect of the aggregation topology (seeds 42 / 43; \gls{ASR} and accuracy over
-  effective rounds 255--300). $T_{0.5}$ is the first effective round at which the % numfmt-ok: 0.5 -- threshold in the name T_0.5
-  \gls{ASR} of all benign clients exceeds 0.5. In the matched flat setting, the victim and
-  attacker groups are the clients of the victim edges and of the attacker edge of the
-  main setting.}
+  \caption{Effect of the aggregation topology (seeds 42 / 43; mean over effective rounds
+  255--300). $T_{0.5}$: first effective round at which the \gls{ASR} of all benign clients % numfmt-ok: 0.5 -- threshold in the name T_0.5
+  exceeds 0.5.}
   \label{tab:topology}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.17\linewidth}L{0.24\linewidth}ccc@{}}
+  \begin{tabular}{@{}L{0.15\linewidth}L{0.22\linewidth}C{0.16\linewidth}C{0.16\linewidth}C{0.16\linewidth}@{}}
     \toprule
     Placement & Quantity & Main ($R=5$) & Main with $R=1$ & Matched flat \\
     \midrule
@@ -326,11 +318,9 @@ we do not read a difference from it.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_6_topology}
-    \caption{Effect of the aggregation topology (seeds 42 and 43). (a, b) Concentrated
-    attackers: \gls{ASR} of the victim groups and personalized accuracy. (c, d) Dispersed
-    attackers: \gls{ASR} of all benign clients and personalized accuracy. Main setting with
-    $R=5$ (solid), main setting with $R=1$ (dashed) and matched flat setting (dash-dotted);
-    lines are means and bands span the two seeds.}
+    \caption{Effect of the aggregation topology (seeds 42 and 43). \gls{ASR} and
+    personalized accuracy with concentrated (a, b) and dispersed (c, d) attackers: main setting
+    with $R=5$ (solid) and $R=1$ (dashed), matched flat setting (dash-dotted).}
     \label{fig:topology}
 \end{figure}
 
@@ -404,10 +394,9 @@ more alike in this partition (\cref{sec:data-partition}).
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_5_observability}
-    \caption{Observability from the edge. (a) \gls{AUROC} of each score for the edge view
-    (filled) and the global view (hollow); marker shape indicates the seed and the
-    dotted line is the threshold of 0.7. (b) Receiver operating characteristic curves of the weight-update norm
-    for the edge view (solid) and the global view (dashed).}
+    \caption{Observability from the edge. (a) \gls{AUROC} of each score in the edge view
+    (filled) and the global view (hollow); markers: seeds; dotted: threshold of 0.7. (b) Receiver operating
+    characteristic curves of the weight-update norm, edge view (solid) and global view (dashed).}
     \label{fig:observability}
 \end{figure}
 
@@ -430,7 +419,8 @@ attacker in \cref{sec:eval-adaptive}.
   \label{tab:observability-auroc}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.17\linewidth}L{0.13\linewidth}cccc@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}L{0.16\linewidth}L{0.12\linewidth}C{0.145\linewidth}C{0.145\linewidth}C{0.145\linewidth}C{0.145\linewidth}@{}}
     \toprule
     Partition & Placement & Weight norm & Statistics norm & Cosine & Functional score \\
     \midrule
@@ -496,10 +486,9 @@ partition, and it stays at 1.000 on the variant.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_1_edge_shared_block}
-    \caption{Edge-shared block with concentrated attackers. \gls{ASR} of benign clients
-    in the victim edges (left) and in the attacker edge (right), on the
-    institution-style partition (top) and its more homogeneous variant (bottom),
-    without defense (grey) and with $B=1$ (green, dashed).}
+    \caption{Edge-shared block with concentrated attackers: \gls{ASR} in the victim
+    edges (left) and the attacker edge (right), institution-style (top) and more homogeneous
+    (bottom) partition, without defense (grey) and with $B=1$ (green, dashed).}
     \label{fig:edge-shared-block}
 \end{figure}
 
@@ -516,11 +505,9 @@ and 0.018 more accuracy in the three seeds.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_2_sharing_depth}
-    \caption{Trade-off of the sharing depth on the institution-style partition
-    (green) and on the per-class Dirichlet partition (grey, dashed). Horizontal axis:
-    share of the body that is aggregated across edges (log scale), with the number of
-    blocks kept within the edge in (a). (a) \gls{ASR} of the victim edges. (b) Accuracy
-    cost against full sharing, paired by seed; the dotted line is 0.02.} % numfmt-ok: 0.02 -- accuracy limit
+    \caption{Trade-off of the sharing depth on the institution-style (green) and
+    per-class Dirichlet (grey, dashed) partitions. (a) \gls{ASR} of the victim edges. (b) Accuracy
+    cost against full sharing; dotted: 0.02.} % numfmt-ok: 0.02 -- accuracy limit
     \label{fig:sharing-depth}
 \end{figure}
 
@@ -565,10 +552,9 @@ defense is therefore nearly ineffective: the \gls{ASR} of all benign clients goe
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_3_threat_boundary}
-    \caption{Threat boundary of edge-shared blocks, with 9, 1, 0 and 0 attackers in the
-    four edges. \gls{ASR} of the benign clients of each edge without defense (grey) and
-    with $B=1$ (green); dots are means and bars span the minimum to the maximum over
-    the seeds.}
+    \caption{Threat boundary of edge-shared blocks with 9, 1, 0 and 0 attackers in the
+    four edges: \gls{ASR} of the benign clients of each edge without defense (grey) and with
+    $B=1$ (green).}
     \label{fig:threat-boundary}
 \end{figure}
 
@@ -594,10 +580,9 @@ evaluation, and a stronger white-box search might find more.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_1b_whitebox_transfer}
-    \caption{Origin of the residual in the victim edges (cloud round 60, concentrated
-    placement). Six ways of building the trigger. (a) \gls{ASR} of the victim edges. (b)
-    Trigger margin. Without defense (grey) and with $B=1$ (green); dots are means and
-    bars span the minimum to the maximum over the seeds.}
+    \caption{Origin of the residual in the victim edges for six ways of building the
+    trigger (cloud round 60, concentrated placement): (a) \gls{ASR}, (b) trigger margin, without
+    defense (grey) and with $B=1$ (green).}
     \label{fig:whitebox-transfer}
 \end{figure}
 
@@ -639,13 +624,10 @@ benign clients with hardening is 0.653, far above the trigger floor of 0.055--0.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_4_hardening}
-    \caption{Pre-upload hardening. (a) Offline screening: each point is one candidate on
-    one snapshot, with the drop in clean accuracy against the cut of the injection;
-    shapes denote families, the filled purple diamonds are the configuration used online
-    and dotted lines are the thresholds; the reduction of the injection is the share of
-    the next injection into the victim edges that the hardening removes, and points
-    outside the axes are not shown. (b, c) \gls{ASR} online in the victim edges and
-    in the attacker edge, without defense (grey) and with hardening (purple).}
+    \caption{Pre-upload hardening. (a) Offline screening: drop in clean accuracy against
+    the reduction of the injection, per candidate and snapshot; purple diamonds: configuration
+    used online; dotted: thresholds. (b, c) Online \gls{ASR} in the victim and the attacker edges,
+    without defense (grey) and with hardening (purple).}
     \label{fig:hardening}
 \end{figure}
 
@@ -684,11 +666,9 @@ and for both components, which are also in the figure.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_5_flat_clustering}
-    \caption{Clustering on batch-normalization statistics in the flat setting. Drop in
-    \gls{ASR} against drop in accuracy per seed for clustering alone, clustering with a cache
-    pool, adversarial training alone, and both components. (b) is a zoom into accuracy drops
-    below 0.035, with arrows for the effect of the cache pool on the two seeds where
-    clustering alone failed. Dotted lines: the goal of \cref{sec:evaluation-protocol}.}
+    \caption{Clustering on \gls{BN} statistics in the flat setting: drop in \gls{ASR}
+    against drop in accuracy per seed for each combination of components. (b) Zoom below an
+    accuracy drop of 0.035; arrows: effect of the cache pool. Dotted: the goal of \cref{sec:evaluation-protocol}.}
     \label{fig:flat-clustering}
 \end{figure}
 
@@ -708,11 +688,9 @@ measured without filtering overestimates what filtering achieves online.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_6_reference_scoring}
-    \caption{Separability of the reference scores without filtering. \gls{AUROC} of
-    attackers against benign uploads for each candidate score, with concentrated (filled
-    circles) and dispersed (hollow squares) attackers, without (grey) and with (green)
-    $B=1$; (a) institution-style partition, (b) more homogeneous variant. The shaded
-    row is the score selected for the partition; the dotted line is 0.75.} % numfmt-ok: 0.75 -- threshold
+    \caption{Separability of the reference scores without filtering: \gls{AUROC} of
+    each score with concentrated (filled) and dispersed (hollow) attackers, without (grey) and
+    with (green) $B=1$. Shaded: selected score; dotted: 0.75.} % numfmt-ok: 0.75 -- threshold
     \label{fig:reference-scoring}
 \end{figure}
 
@@ -752,23 +730,18 @@ strength of the backdoor are both measured on models of the same edge.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_7_filtering_feedback}
-    \caption{Filtering with reference scores. (a, b) \gls{ASR} in the victim edges and in
-    the attacker edge for no defense, $B=1$, filtering and filtering with $B=1$. (c) Seed 42
-    with filtering: median score per cloud round of attacker uploads (solid) and benign
-    uploads (dashed) in the attacker edge; the dotted line is the threshold. (d) Median
-    score of the attackers against the \gls{ASR} of the attacker edge in the previous cloud
-    round, with scoring only (open) and with filtering (filled).}
+    \caption{Filtering with reference scores. (a, b) \gls{ASR} in the victim edges
+    and the attacker edge. (c) Median scores in the attacker edge, seed 42. (d) Median score of
+    the attackers against the \gls{ASR} of the attacker edge one cloud round earlier.}
     \label{fig:filtering-feedback}
 \end{figure}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_7b_shift_vs_strength}
-    \caption{Shift of the batch-normalization statistics against the strength of the
-    backdoor. (a) 108 edge models; horizontal axis: median trigger margin of the benign
-    clients of the edge; vertical axis: mean divergence between the statistics of the
-    clean images of the edge with and without the trigger (log scale). Color: role of the
-    edge; filled shape: cloud round. (b) Spearman correlations; the dotted line is 0.5.}
+    \caption{Shift of the \gls{BN} statistics under the trigger against the strength
+    of the backdoor. (a) 108 edge models; color: role of the edge; shape: cloud round. (b) Spearman
+    correlations.}
     \label{fig:shift-vs-strength}
 \end{figure}
 
@@ -787,11 +760,9 @@ only the institution-style partition.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_8_benign_misjudgement}
-    \caption{Benign clients that are wrongly filtered. Empirical distribution over benign
-    clients of the share of their uploads that is discarded, with filtering (dotted) and
-    with filtering and $B=1$ (dash-dotted), for benign clients in the victim edges and in
-    the attacker edge with concentrated attackers, and with dispersed attackers. The
-    dotted vertical line is the nominal rate of 0.10.}
+    \caption{Benign clients that are wrongly filtered: distribution of the share of
+    uploads discarded per benign client, with filtering (dotted) and with filtering and $B=1$
+    (dash-dotted). Vertical line: nominal rate of 0.10.}
     \label{fig:benign-misjudgement}
 \end{figure}
 
@@ -829,10 +800,9 @@ of all benign clients is lower by only 0.010--0.039, and the accuracy differs by
 
 \begin{table}[htbp]
   \centering
-  \caption{Honest and forging attackers under dispersed placement, $B=0$. Mean of three
-  seeds, with the minimum and maximum in parentheses. The \gls{AUROC} values are those of
-  the global view; the pass rate is the share of attacker uploads whose reference score
-  lies below the deployed threshold.}
+  \caption{Honest and forging attackers under dispersed placement, $B=0$ (minimum and
+  maximum in parentheses; \gls{AUROC} in the global view). Pass rate: share of attacker uploads
+  scored below the threshold.}
   \label{tab:eval-adaptive}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -853,12 +823,9 @@ of all benign clients is lower by only 0.010--0.039, and the accuracy differs by
     \centering
     \includegraphics[width=\linewidth]{fig6_11_adaptive_attacker}
     \caption{Adaptive attacker that forges the \gls{BN} statistics. (a) \gls{AUROC} of three
-    scores under dispersed placement, honest (open circles) and forging (crosses) attackers;
-    markers are seeds and bars are means. (b) Median reference score per cloud round of the
-    attackers' uploads and of the benign uploads, seed 42, dispersed placement; the dotted
-    line is the filtering threshold. (c) \gls{ASR} of the victim edges with concentrated
-    attackers: no defense, $B=1$ with honest statistics, $B=1$ with forged statistics, and
-    the random-direction placebo; lines are means and bands span the seeds.}
+    scores, honest (circles) and forging (crosses) attackers, dispersed placement. (b) Median
+    reference score per cloud round, seed 42; dotted: threshold. (c) \gls{ASR} of the victim
+    edges, concentrated attackers.}
     \label{fig:adaptive}
 \end{figure}
 
@@ -977,15 +944,14 @@ placement rests on one seed.
 \cref{tab:defense-summary}, and add it and the median at a participation rate of 0.2 to
 \cref{fig:comparison}.}
 
-\begin{table}[htbp]
+\begin{table}[t]
   \centering
-  \caption{All defenses (mean of three seeds). Victim edges and attacker edge: concentrated
-  placement. Dispersed: all benign clients under dispersed placement. Compute is the
-  time of the defense itself.}
+  \caption{All defenses. Victim and attacker edges: concentrated placement;
+  dispersed: all benign clients. Compute: time of the defense itself.}
   \label{tab:defense-summary}
   \small
   \renewcommand{\arraystretch}{1.15}
-  \begin{tabular}{@{}L{0.28\linewidth}ccccc@{}}
+  \begin{tabular}{@{}L{0.27\linewidth}C{0.105\linewidth}C{0.105\linewidth}C{0.105\linewidth}C{0.105\linewidth}C{0.13\linewidth}@{}}
     \toprule
     Setting & Victim edges & Attacker edge & Dispersed & Accuracy drop & GPU-hours \\
     \midrule
@@ -1008,10 +974,9 @@ placement rests on one seed.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_9_comparison}
-    \caption{Overview of all defenses. Columns: \gls{ASR} in the victim edges, in the attacker
-    edge and over all benign clients under dispersed placement; drop in clean accuracy
-    (dotted: 0.02); compute of the defense per run in GPU-hours. Dots are means and bars % numfmt-ok: 0.02 -- accuracy limit
-    span the minimum to the maximum over the seeds.}
+    \caption{Overview of all defenses: \gls{ASR} in the victim edges, in the attacker edge
+    and under dispersed placement, drop in clean accuracy (dotted: 0.02) and compute in % numfmt-ok: 0.02 -- accuracy limit
+    GPU-hours.}
     \label{fig:comparison}
 \end{figure}
 
@@ -1033,10 +998,9 @@ in two of the three seeds in the first half of training (0.059 and 0.073 against
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_10_injection_washing}
-    \caption{Injection--washing decomposition per defense (victim edges, concentrated
-    attackers, first half of training). Injection, washing and net change per cycle in
-    \gls{ASR} (top) and trigger margin (bottom); dots are means and bars span the minimum to the maximum over the
-    seeds.}
+    \caption{Injection, washing and net change per cycle for each defense, in
+    \gls{ASR} (top) and trigger margin (bottom); victim edges, concentrated attackers, first half
+    of training.}
     \label{fig:injection-washing}
 \end{figure}
 

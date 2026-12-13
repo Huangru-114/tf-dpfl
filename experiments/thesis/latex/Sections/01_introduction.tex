@@ -49,10 +49,9 @@ The server cannot see the training data, so it cannot check how an update was pr
       {institutional boundary:\\the edge server controls what leaves};
     \node[font=\footnotesize, text=red!60!black, align=center, anchor=south] at (-3.3,3.35) {backdoor carried\\by cloud aggregation};
   \end{tikzpicture}
-  \caption{The setting of this thesis. Institutions aggregate the updates of their own clients at an edge
-  server, and a cloud server combines the institutions. Malicious clients (red) in one institution implant a
-  backdoor that reaches the other institutions through cloud aggregation (dashed). The edge server is the first
-  point at which the updates of one institution are combined, before they leave it.}
+  \caption{Setting of this thesis. Edge servers aggregate the clients of each institution,
+  and a cloud server combines the edges. A backdoor implanted by malicious clients (red) reaches
+  the other institutions through cloud aggregation (dashed).}
   \label{fig:intro-concept}
 \end{figure}
 
