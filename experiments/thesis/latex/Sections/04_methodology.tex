@@ -654,6 +654,24 @@ comparator flat setting (0.810 with shared statistics, mean of three seeds).
   \end{tabular}
 \end{table}
 
+\textbf{Adaptive attacker.} To test requirement D3, we also run an attacker that
+forges the \gls{BN} statistics in its upload (\cref{sec:eval-adaptive}). It poisons
+and trains the shared generator as the honest attacker does. During the body phase,
+at every step and before the trigger is added, it passes the clean images of the batch
+through the current weights in training mode and accumulates their statistics with the
+momentum of the model. It uploads these statistics instead of those of the poisoned
+training, and its uploaded weights are unchanged. We run it in two settings, each with
+seeds 42, 43 and 44 and each compared with the honest attacker of the same seed. With
+dispersed attackers and $B=0$, where the statistics norm separates the attackers
+(\cref{sec:observability}), we ask whether forging lowers the \gls{AUROC} of that score
+and whether it lowers the \gls{ASR}. With concentrated attackers and $B=1$, the setting
+of the edge-shared blocks, the edge computes the reference score of every upload but
+discards none. In this second setting we also run a placebo attacker. In each channel
+it either uploads the forged value or changes the honest value by a similar amount in
+the opposite direction, chosen at random. Its change is therefore about as large as that of
+the forging attacker but has no consistent direction. Both questions use a threshold
+of 0.10.
+
 \textbf{Compute.} All runs were executed on a GPU cluster. A run of the hierarchical
 main setting needs about 17\,GiB of GPU memory. We therefore ran the three seeds of
 one configuration in parallel on one GPU, and such a job took 3.9--4.4 hours of
