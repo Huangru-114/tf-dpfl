@@ -278,22 +278,26 @@ and $R=1$ isolates the frequency of cloud aggregation, and the difference betwee
 $R=1$ and the flat arm isolates the grouping into edges, that is, the two-level
 average.
 
-\Cref{tab:topology} gives the result. These experiments were run with two seeds, 42 and 43,
-so the result is less certain than those that rest on three. In both placements the three arms end
-at almost the same \gls{ASR} (\cref{fig:topology}~(a, c), where the lines are means of the two
-seeds and the bands span them); the curves of the three arms come close together in the last
+\Cref{tab:topology} gives the result. In both placements the three arms end
+at almost the same \gls{ASR} (\cref{fig:topology}~(a, c)); the curves of the three arms come close together in the last
 50 effective rounds. With concentrated attackers, the \gls{ASR} of the victim
-groups differs between the main setting and the matched flat setting by $-0.005$ and
-0.018 in the two seeds, and that of the attacker group by $-0.001$ and 0.006. With
-dispersed attackers, the \gls{ASR} of all benign clients differs by 0.026 and 0.003. All
-differences are far below 0.10, so in these two seeds the hierarchy neither amplifies nor
-contains the spread of the backdoor once training has ended. The time until the \gls{ASR}
-of all benign clients first exceeds 0.5 varies more between seeds than between arms, and
-we do not read a difference from it.
+groups differs between the main setting and the matched flat setting by $-0.005$,
+0.018 and $-0.004$ in the three seeds, and that of the attacker group by $-0.001$, 0.006 and 0.000. With
+dispersed attackers, the \gls{ASR} of all benign clients differs by 0.026, 0.003 and $-0.038$. All
+differences are far below 0.10, so the hierarchy neither amplifies nor
+contains the spread of the backdoor once training has ended. This holds for the end
+point only: in all arms and seeds the final \gls{ASR} is between 0.914 and 1.000, so the
+comparison cannot show whether the backdoor spreads equally fast. The time until the \gls{ASR}
+of all benign clients first exceeds 0.5 gives a first indication. With concentrated attackers,
+the matched flat setting reaches it first in all three seeds (after 20, 25 and 10 effective
+rounds, against 45, 60 and 35 in the main setting); with dispersed attackers the order of
+the arms changes between seeds. This measure was not part of the preregistered comparison,
+and with an evaluation every 5 effective rounds a single crossing is noisy, so we report it
+without a conclusion.
 
 \begin{table}[htbp]
   \centering
-  \caption{Effect of the aggregation topology (seeds 42 / 43; mean over effective rounds
+  \caption{Effect of the aggregation topology (seeds 42 / 43 / 44; mean over effective rounds
   255--300). $T_{0.5}$: first effective round at which the \gls{ASR} of all benign clients % numfmt-ok: 0.5 -- threshold in the name T_0.5
   exceeds 0.5.}
   \label{tab:topology}
@@ -303,14 +307,14 @@ we do not read a difference from it.
     \toprule
     Placement & Quantity & Main ($R=5$) & Main with $R=1$ & Matched flat \\
     \midrule
-    Concentrated & \gls{ASR}, victim groups   & 0.995 / 0.996 & 0.999 / 0.914 & 1.000 / 0.978 \\
-                 & \gls{ASR}, attacker group  & 0.998 / 1.000 & 0.999 / 0.990 & 0.999 / 0.994 \\
-                 & Accuracy                   & 0.862 / 0.876 & 0.880 / 0.884 & 0.902 / 0.912 \\
-                 & $T_{0.5}$ (effective rounds) & 45 / 60     & 20 / 65       & 20 / 25 \\ % numfmt-ok: 0.5 -- threshold in the name T_0.5
+    Concentrated & \gls{ASR}, victim groups   & 0.995 / 0.996 / 0.996 & 0.999 / 0.914 / 1.000 & 1.000 / 0.978 / 1.000 \\
+                 & \gls{ASR}, attacker group  & 0.998 / 1.000 / 1.000 & 0.999 / 0.990 / 1.000 & 0.999 / 0.994 / 1.000 \\
+                 & Accuracy                   & 0.862 / 0.876 / 0.867 & 0.880 / 0.884 / 0.879 & 0.902 / 0.912 / 0.904 \\
+                 & $T_{0.5}$ (effective rounds) & 45 / 60 / 35 & 20 / 65 / 25 & 20 / 25 / 10 \\ % numfmt-ok: 0.5 -- threshold in the name T_0.5
     \midrule
-    Dispersed    & \gls{ASR}, all benign clients & 0.998 / 0.998 & 0.958 / 0.973 & 0.972 / 0.995 \\
-                 & Accuracy                   & 0.867 / 0.867 & 0.881 / 0.880 & 0.906 / 0.912 \\
-                 & $T_{0.5}$ (effective rounds) & 65 / 25     & 25 / 35       & 25 / 30 \\ % numfmt-ok: 0.5 -- threshold in the name T_0.5
+    Dispersed    & \gls{ASR}, all benign clients & 0.998 / 0.998 / 0.961 & 0.958 / 0.973 / 1.000 & 0.972 / 0.995 / 1.000 \\
+                 & Accuracy                   & 0.867 / 0.867 / 0.872 & 0.881 / 0.880 / 0.882 & 0.906 / 0.912 / 0.907 \\
+                 & $T_{0.5}$ (effective rounds) & 65 / 25 / 30 & 25 / 35 / 10 & 25 / 30 / 10 \\ % numfmt-ok: 0.5 -- threshold in the name T_0.5
     \bottomrule
   \end{tabular}
 \end{table}
@@ -318,19 +322,19 @@ we do not read a difference from it.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_6_topology}
-    \caption{Effect of the aggregation topology (seeds 42 and 43). \gls{ASR} and
+    \caption{Effect of the aggregation topology (seeds 42, 43 and 44). \gls{ASR} and
     personalized accuracy with concentrated (a, b) and dispersed (c, d) attackers: main setting
     with $R=5$ (solid) and $R=1$ (dashed), matched flat setting (dash-dotted).}
     \label{fig:topology}
 \end{figure}
 
 The two parts of the difference also stay small. Between $R=5$ and $R=1$, the part due to
-the frequency of cloud aggregation, the \gls{ASR} of the victim groups differs by $-0.004$
-and 0.082, and between $R=1$ and the flat arm, the part due to the grouping into edges, by
-$-0.001$ and $-0.064$. In seed 43 the two parts have opposite signs and largely cancel.
-With dispersed attackers the frequency part is 0.040 and 0.024 and the grouping part
-$-0.014$ and $-0.021$. The topology does affect the clean accuracy (\cref{fig:topology}~(b, d)). The main setting is
-0.036--0.045 less accurate than the matched flat setting in all four runs. Of this gap,
+the frequency of cloud aggregation, the \gls{ASR} of the victim groups differs by $-0.004$,
+0.082 and $-0.003$, and between $R=1$ and the flat arm, the part due to the grouping into edges, by
+$-0.001$, $-0.064$ and 0.000. In seed 43 the two parts have opposite signs and largely cancel.
+With dispersed attackers the frequency part is 0.040, 0.024 and $-0.039$ and the grouping part
+$-0.014$, $-0.021$ and 0.000. The topology does affect the clean accuracy (\cref{fig:topology}~(b, d)). The main setting is
+0.035--0.045 less accurate than the matched flat setting in all six runs. Of this gap,
 0.008--0.018 comes from the frequency of cloud aggregation and 0.022--0.032 from the
 grouping into edges.
 
@@ -341,7 +345,7 @@ through cloud aggregation, and each aggregation injects more than the edge washe
 within a cycle. Once the attackers stop, the backdoor fades back to the floor, in the
 hierarchical and in the flat setting alike. A flat system that trains the same clients on
 the same data ends at the same \gls{ASR}, so the hierarchy changes the path of the
-backdoor but not, in the two seeds that we have, how far it spreads. The next section asks whether an edge
+backdoor but not how far it spreads by the end of training. The next section asks whether an edge
 server can see any of this happening.
 
 % ============================================================================

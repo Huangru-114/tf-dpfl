@@ -1327,7 +1327,7 @@ def plot_retraining(d: dict):
 # 5.1.5 聚合拓扑（MTH1 / MTF，两个种子）与 5.3.4 伪造统计量（BNFD / BNFC / BNFS）
 # ══════════════════════════════════════════════════════════════════════════
 
-TOPO_SEEDS = (42, 43)
+TOPO_SEEDS = (42, 43, 44)
 TOPO_ARMS = (("H5", "SNAP", "main setting ($R=5$)", TS.GRAY_RAMP[4], "-", "o"),
              ("H1", "MTH1", "main setting with $R=1$", TS.MATLAB[0], "--", "s"),
              ("F", "MTF", "matched flat setting", TS.MATLAB[1], "-.", "^"))

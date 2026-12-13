@@ -22,7 +22,7 @@ the \gls{ASR} at the end of each cycle rises until it saturates (\cref{sec:propa
 After the attackers stop, the backdoor fades back to the trigger floor, in the hierarchical and
 in the flat system alike (\cref{sec:decay}). A flat system that trains the same clients on the
 same data ends at the same \gls{ASR}, so the hierarchy changes the path of the backdoor but
-not how far it spreads (\cref{sec:topology}, two seeds).
+not how far it spreads by the end of training (\cref{sec:topology}; the final \gls{ASR} is saturated in all arms, so the speed of spread is not resolved).
 
 \textbf{RQ2: What can an edge server observe about the backdoor, and when can it intervene?}
 In our setting the edge has no detection advantage over the cloud. With dispersed attackers
@@ -146,7 +146,7 @@ personalization method (FedRep), one main attack (Bad-PFL) and one topology of f
 alike in the main partition. We did not test attacks with a fixed trigger.
 
 \textbf{Seeds.} The main results rest on three seeds, so small effects cannot be resolved.
-Several results rest on fewer: the effect of the topology on two seeds, and hardening under
+Several results rest on fewer: hardening under
 dispersed placement, the offline screening and the feedback loop of filtering on one.
 
 \textbf{Untested settings.} Hardening ran online in one configuration only, so the results do
