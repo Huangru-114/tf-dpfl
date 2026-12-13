@@ -1,3 +1,10 @@
+# 交接 —— 阶段三 · 2026-12-13：**FLTP 已回传、判 `pass`（F-151）→ FLT 6 个配置已生成，等集群交**
+
+集群（先 `git pull`）：`PACK=3 RUN_GROUPS=FLT bash experiments/defense/edge-native/submit.sh`（6 run，FLTrust 显存没在三跑包里测过 → 第一包按探路规则走）。
+回传后：`python3 harness/baseline_verdict.py flt --placement collocated --ctrl <SNAP 集中 s42–44> --flt <FLT 集中 s42–44>`，分散同理（N-022）。MTH1 / MTF 的 s44 用户 12-13 已交。
+
+---
+
 # 交接 —— 阶段三 · 2026-12-10：**第一批补实验回传（`6e17e5d`）：BNFD / MEDH 已判定，MTH1 / MTF 各缺 s44，FLTP 没回**
 
 | 组 | 状态 | 判定 / 读数 |

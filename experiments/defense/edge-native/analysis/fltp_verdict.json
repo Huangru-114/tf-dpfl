@@ -1,0 +1,25 @@
+{
+ "verdict": "pass",
+ "reasons": [],
+ "benign_positive_edge_rounds": [
+  77,
+  77
+ ],
+ "trust": {
+  "auroc_benign_over_attacker": {
+   "all": 0.9439,
+   "late": null
+  },
+  "zeroed": [
+   {
+    "rounds": [
+     1,
+     10
+    ],
+    "attacker": 0.0,
+    "benign": 0.0
+   }
+  ],
+  "n_rows": 200
+ }
+}

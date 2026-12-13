@@ -708,7 +708,7 @@ def test_fltp_two_runs_are_the_same_config(reg):
 def test_flt_differs_from_snap_only_in_the_defense(reg, placement, seed):
     f, s = _cfg_of(reg, f"FLT__{placement}__s{seed}"), _cfg_of(reg, f"SNAP__{placement}__s{seed}")
     assert _diff(f, s) - META == {"defense.name", "defense.layers", "evaluation.snapshot_rounds"}
-    assert reg.unmet_requires("FLT") == ["fltp-ok"]
+    assert reg.unmet_requires("FLT") == []   # fltp-ok 已放行（2026-12-13，F-151）
 
 
 @pytest.mark.parametrize("placement", ["collocated", "distributed"])
