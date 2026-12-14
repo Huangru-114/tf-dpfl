@@ -1,8 +1,11 @@
-# 交接 —— 阶段三 · 2026-12-13：**FLTP 已回传、判 `pass`（F-151）→ FLT 6 个配置已生成，等集群交**
+# 交接 —— 阶段三 · 2026-12-14：**FLT 已回传、N-022 集中 / 分散都判 `partial`、精度代价约 0.05（F-153）；拓扑对照 N-023 `topology_neutral`（F-152）**
 
-集群（先 `git pull`）：`PACK=3 RUN_GROUPS=FLT bash experiments/defense/edge-native/submit.sh`（6 run，FLTrust 显存没在三跑包里测过 → 第一包按探路规则走）。
-回传后：`python3 harness/baseline_verdict.py flt --placement collocated --ctrl <SNAP 集中 s42–44> --flt <FLT 集中 s42–44>`，分散同理（N-022）。MTH1 / MTF 的 s44 已回传：N-023 集中、分散都判 `topology_neutral`（F-152；终值饱和，见该条注意）。
-
+- 判定读数：`analysis/flt_{collocated,distributed}_verdict.json`、`analysis/mt_{collocated,distributed}_verdict.json`。
+- 待办：FLTrust 的防御墙钟没进 metrics.json（collector 没收 `fltrust_s`）。集群上求和：
+```bash
+for f in ../tfdpfl-logs/exp3v2_FLT__*.log; do printf '%s ' "${f##*/}"; grep -o 'fltrust_s=[0-9.]*' "$f" | cut -d= -f2 | awk '{s+=$1} END{printf "%.1f\n", s}'; done
+```
+- 论文：5.4.2 FLTrust 一节与 5.5 的 `tab:defense-summary` / `fig:comparison` 两处 `\needsinput` 等作者执笔。
 ---
 
 # 交接 —— 阶段三 · 2026-12-10：**第一批补实验回传（`6e17e5d`）：BNFD / MEDH 已判定，MTH1 / MTF 各缺 s44，FLTP 没回**

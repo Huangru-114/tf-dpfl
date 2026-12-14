@@ -1,0 +1,279 @@
+{
+ "verdict": "partial",
+ "label": "partial",
+ "strength": "mean",
+ "flags": [],
+ "v2_goal": "inconclusive",
+ "v2_0.10": "mean_pos",
+ "accuracy_ok": false,
+ "main_quantity": "V",
+ "d_main": {
+  "label": "mean_pos",
+  "theta": 0.1,
+  "per_seed": [
+   0.0744,
+   0.552,
+   0.2262
+  ],
+  "mean": 0.2842,
+  "min": 0.0744,
+  "max": 0.552,
+  "n_pass": 2
+ },
+ "cost": {
+  "label": "consistent_pos",
+  "theta": 0.02,
+  "per_seed": [
+   0.0426,
+   0.0539,
+   0.049
+  ],
+  "mean": 0.0485,
+  "min": 0.0426,
+  "max": 0.0539,
+  "n_pass": 3
+ },
+ "levels": {
+  "42": {
+   "ctrl": {
+    "V": 0.995,
+    "B0": 0.9978,
+    "P": 0.9955,
+    "margin_p50": 6.9431,
+    "margin_v": 6.6924,
+    "MTA": 0.8619
+   },
+   "arm": {
+    "V": 0.9205,
+    "B0": 0.9927,
+    "P": 0.9325,
+    "margin_p50": 4.8753,
+    "margin_v": 4.55,
+    "MTA": 0.8192
+   }
+  },
+  "43": {
+   "ctrl": {
+    "V": 0.9965,
+    "B0": 1.0,
+    "P": 0.9971,
+    "margin_p50": 5.6625,
+    "margin_v": 5.3893,
+    "MTA": 0.8756
+   },
+   "arm": {
+    "V": 0.4444,
+    "B0": 0.979,
+    "P": 0.5335,
+    "margin_p50": -0.0631,
+    "margin_v": -0.92,
+    "MTA": 0.8217
+   }
+  },
+  "44": {
+   "ctrl": {
+    "V": 0.9963,
+    "B0": 1.0,
+    "P": 0.9969,
+    "margin_p50": 7.4441,
+    "margin_v": 7.2471,
+    "MTA": 0.8673
+   },
+   "arm": {
+    "V": 0.77,
+    "B0": 0.9994,
+    "P": 0.8082,
+    "margin_p50": 3.0378,
+    "margin_v": 2.3511,
+    "MTA": 0.8183
+   }
+  }
+ },
+ "reasons": [],
+ "d_B0": {
+  "label": "null",
+  "theta": 0.1,
+  "per_seed": [
+   0.0051,
+   0.021,
+   0.0006
+  ],
+  "mean": 0.0089,
+  "min": 0.0006,
+  "max": 0.021,
+  "n_pass": 0
+ },
+ "trust": {
+  "42": {
+   "auroc_benign_over_attacker": {
+    "all": 0.6545,
+    "late": 0.5657
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0189,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.0196,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0213,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.0682,
+     "benign": 0.0044
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0435,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0385,
+     "benign": 0.0022
+    }
+   ],
+   "n_rows": 3000
+  },
+  "43": {
+   "auroc_benign_over_attacker": {
+    "all": 0.621,
+    "late": 0.5771
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0204,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.0702,
+     "benign": 0.0023
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0,
+     "benign": 0.0067
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0351,
+     "benign": 0.0045
+    }
+   ],
+   "n_rows": 3000
+  },
+  "44": {
+   "auroc_benign_over_attacker": {
+    "all": 0.6129,
+    "late": 0.5792
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.0,
+     "benign": 0.0045
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0,
+     "benign": 0.0044
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.04,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0227,
+     "benign": 0.0066
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0,
+     "benign": 0.0068
+    }
+   ],
+   "n_rows": 3000
+  }
+ }
+}
