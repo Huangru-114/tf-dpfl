@@ -1788,5 +1788,5 @@ A = E0 良性端主列攻击成功率（ξ 在当前攻击者模型上重求）�
 - 分散（主量 P = 全体良性端）：dP = 0.285 / 0.028 / 0.088（均值 0.134，1 / 3 种子 ≥ 0.10）；FLTrust 臂 P = 0.713 / 0.969 / 0.874。margin 中位数 5.23 → 1.69、7.22 → 6.07、4.42 → 3.40。
 - 精度代价 c（MTA 对照 − FLTrust）：集中 0.043 / 0.054 / 0.049，分散 0.054 / 0.051 / 0.051 → `accuracy_ok = false`。
 - 只报告：信任分 AUROC（良性端高于攻击者）全程 0.61–0.74、第 51–60 云轮 0.57–0.71（探路 FLTP 前 4 云轮的 0.944 没有延续）；被置零的上传比例攻击者每 10 云轮 0–10%、良性端 0–1.3% → FLTrust 几乎不把攻击者截成 0，只是降权。
-- ⚠ 防御墙钟（N-022「只报告」第三项）**没有进 metrics.json**：`[FLTrust]` 行有 `fltrust_s`，但 `collect_metrics._collect_fltrust_scores` 没收这一列。要从集群日志求和（current-focus 2026-12-13 节有命令），或改 collector 后重新 collect。
+- 防御墙钟（N-022「只报告」第三项；collector 没收 `fltrust_s`，用户 12-14 从集群日志求和）：集中 941.0 / 992.3 / 960.1 s，分散 957.3 / 944.6 / 954.5 s（约 0.26–0.28 h / run，约占 round_time 合计 10.6–11.1 k s 的 9%）。
 - 论文 5.4.2 写的是「concentrated attackers and three seeds」，实际还有分散三个种子；两处 `\needsinput`（5.4.2、`tab:defense-summary` / `fig:comparison`）等作者执笔。

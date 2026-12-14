@@ -1,10 +1,7 @@
 # 交接 —— 阶段三 · 2026-12-14：**FLT 已回传、N-022 集中 / 分散都判 `partial`、精度代价约 0.05（F-153）；拓扑对照 N-023 `topology_neutral`（F-152）**
 
 - 判定读数：`analysis/flt_{collocated,distributed}_verdict.json`、`analysis/mt_{collocated,distributed}_verdict.json`。
-- 待办：FLTrust 的防御墙钟没进 metrics.json（collector 没收 `fltrust_s`）。集群上求和：
-```bash
-for f in ../tfdpfl-logs/exp3v2_FLT__*.log; do printf '%s ' "${f##*/}"; grep -o 'fltrust_s=[0-9.]*' "$f" | cut -d= -f2 | awk '{s+=$1} END{printf "%.1f\n", s}'; done
-```
+- FLTrust 防御墙钟（从日志求和）：每 run 约 941–992 s（F-153）。
 - 论文：5.4.2 FLTrust 一节与 5.5 的 `tab:defense-summary` / `fig:comparison` 两处 `\needsinput` 等作者执笔。
 - 12-13：FLTP 探路 `pass`（F-151）→ FLT 6 run 已交并回传。
 
