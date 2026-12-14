@@ -6,6 +6,8 @@
 for f in ../tfdpfl-logs/exp3v2_FLT__*.log; do printf '%s ' "${f##*/}"; grep -o 'fltrust_s=[0-9.]*' "$f" | cut -d= -f2 | awk '{s+=$1} END{printf "%.1f\n", s}'; done
 ```
 - 论文：5.4.2 FLTrust 一节与 5.5 的 `tab:defense-summary` / `fig:comparison` 两处 `\needsinput` 等作者执笔。
+- 12-13：FLTP 探路 `pass`（F-151）→ FLT 6 run 已交并回传。
+
 ---
 
 # 交接 —— 阶段三 · 2026-12-10：**第一批补实验回传（`6e17e5d`）：BNFD / MEDH 已判定，MTH1 / MTF 各缺 s44，FLTP 没回**
