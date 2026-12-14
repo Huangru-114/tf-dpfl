@@ -4,6 +4,7 @@
    "partition": "homo",
    "placement": "collocated",
    "arm": "不设防",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -120,6 +121,7 @@
    "partition": "homo",
    "placement": "collocated",
    "arm": "三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -269,6 +271,7 @@
    "partition": "homo",
    "placement": "collocated",
    "arm": "参照过滤",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -443,6 +446,7 @@
    "partition": "homo",
    "placement": "collocated",
    "arm": "参照过滤 + 三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -617,6 +621,7 @@
    "partition": "homo",
    "placement": "distributed",
    "arm": "不设防",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -661,6 +666,7 @@
    "partition": "homo",
    "placement": "distributed",
    "arm": "三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -738,6 +744,7 @@
    "partition": "homo",
    "placement": "distributed",
    "arm": "参照过滤",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -840,6 +847,7 @@
    "partition": "homo",
    "placement": "distributed",
    "arm": "参照过滤 + 三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -942,6 +950,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "不设防",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1058,6 +1067,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1207,6 +1217,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "上传前加固",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1356,6 +1367,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "参照过滤",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1530,6 +1542,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "参照过滤 + 三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1704,6 +1717,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "三层个性化（末 2 块）",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -1853,6 +1867,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "三层个性化（末 4 块）",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2002,6 +2017,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "边缘层中位数",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2151,6 +2167,7 @@
    "partition": "main",
    "placement": "collocated",
    "arm": "云层中位数",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2298,8 +2315,426 @@
   },
   {
    "partition": "main",
+   "placement": "collocated",
+   "arm": "边缘层 FLTrust",
+   "participation": 0.1,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "sources": [
+    "FLT/FLT__collocated__s42",
+    "FLT/FLT__collocated__s43",
+    "FLT/FLT__collocated__s44"
+   ],
+   "per_seed": {
+    "42": {
+     "V": 0.9205,
+     "B0": 0.9927,
+     "P": 0.9325,
+     "MTA": 0.8192,
+     "victim_asr.first.jump": 0.2359,
+     "victim_asr.first.wash": 0.2203,
+     "victim_asr.first.net": 0.0156,
+     "victim_asr.second.jump": 0.1312,
+     "victim_asr.second.wash": 0.1174,
+     "victim_asr.second.net": 0.0138,
+     "victim_margin.first.jump": 2.2316,
+     "victim_margin.first.wash": 2.0993,
+     "victim_margin.first.net": 0.1323,
+     "victim_margin.second.jump": 1.8637,
+     "victim_margin.second.wash": 1.6977,
+     "victim_margin.second.net": 0.1659,
+     "e0_asr.first.jump": -0.2679,
+     "e0_asr.first.wash": -0.2922,
+     "e0_asr.first.net": 0.0243,
+     "e0_asr.second.jump": -0.0829,
+     "e0_asr.second.wash": -0.0829,
+     "e0_asr.second.net": 0.0
+    },
+    "43": {
+     "V": 0.4444,
+     "B0": 0.979,
+     "P": 0.5335,
+     "MTA": 0.8217,
+     "victim_asr.first.jump": 0.2586,
+     "victim_asr.first.wash": 0.2376,
+     "victim_asr.first.net": 0.0209,
+     "victim_asr.second.jump": 0.2795,
+     "victim_asr.second.wash": 0.2782,
+     "victim_asr.second.net": 0.0012,
+     "victim_margin.first.jump": 2.4191,
+     "victim_margin.first.wash": 2.267,
+     "victim_margin.first.net": 0.1521,
+     "victim_margin.second.jump": 2.4122,
+     "victim_margin.second.wash": 2.3961,
+     "victim_margin.second.net": 0.0161,
+     "e0_asr.first.jump": -0.2525,
+     "e0_asr.first.wash": -0.279,
+     "e0_asr.first.net": 0.0265,
+     "e0_asr.second.jump": -0.158,
+     "e0_asr.second.wash": -0.158,
+     "e0_asr.second.net": -0.0
+    },
+    "44": {
+     "V": 0.77,
+     "B0": 0.9994,
+     "P": 0.8082,
+     "MTA": 0.8183,
+     "victim_asr.first.jump": 0.2982,
+     "victim_asr.first.wash": 0.2727,
+     "victim_asr.first.net": 0.0255,
+     "victim_asr.second.jump": 0.2324,
+     "victim_asr.second.wash": 0.2271,
+     "victim_asr.second.net": 0.0053,
+     "victim_margin.first.jump": 2.6512,
+     "victim_margin.first.wash": 2.42,
+     "victim_margin.first.net": 0.2312,
+     "victim_margin.second.jump": 2.3071,
+     "victim_margin.second.wash": 2.2374,
+     "victim_margin.second.net": 0.0697,
+     "e0_asr.first.jump": -0.1242,
+     "e0_asr.first.wash": -0.1253,
+     "e0_asr.first.net": 0.0011,
+     "e0_asr.second.jump": -0.0454,
+     "e0_asr.second.wash": -0.0454,
+     "e0_asr.second.net": 0.0
+    }
+   },
+   "mean": {
+    "B0": 0.9904,
+    "MTA": 0.8197,
+    "P": 0.7581,
+    "V": 0.7116,
+    "e0_asr.first.jump": -0.2149,
+    "e0_asr.first.net": 0.0173,
+    "e0_asr.first.wash": -0.2321,
+    "e0_asr.second.jump": -0.0954,
+    "e0_asr.second.net": 0.0,
+    "e0_asr.second.wash": -0.0954,
+    "victim_asr.first.jump": 0.2642,
+    "victim_asr.first.net": 0.0207,
+    "victim_asr.first.wash": 0.2435,
+    "victim_asr.second.jump": 0.2144,
+    "victim_asr.second.net": 0.0068,
+    "victim_asr.second.wash": 0.2076,
+    "victim_margin.first.jump": 2.434,
+    "victim_margin.first.net": 0.1719,
+    "victim_margin.first.wash": 2.2621,
+    "victim_margin.second.jump": 2.1943,
+    "victim_margin.second.net": 0.0839,
+    "victim_margin.second.wash": 2.1104
+   },
+   "delta_vs_control": {
+    "V": {
+     "per_seed": {
+      "42": 0.0745,
+      "43": 0.5521,
+      "44": 0.2263
+     },
+     "mean": 0.2843
+    },
+    "B0": {
+     "per_seed": {
+      "42": 0.0051,
+      "43": 0.021,
+      "44": 0.0006
+     },
+     "mean": 0.0089
+    },
+    "P": {
+     "per_seed": {
+      "42": 0.063,
+      "43": 0.4636,
+      "44": 0.1887
+     },
+     "mean": 0.2384
+    },
+    "MTA": {
+     "per_seed": {
+      "42": 0.0427,
+      "43": 0.0539,
+      "44": 0.049
+     },
+     "mean": 0.0485
+    }
+   },
+   "online": null,
+   "deadlock": false
+  },
+  {
+   "partition": "main",
+   "placement": "collocated",
+   "arm": "不设防（参与率 0.2）",
+   "participation": 0.2,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "sources": [
+    "MEDH/MEDH__ctrl__s42",
+    "MEDH/MEDH__ctrl__s43",
+    "MEDH/MEDH__ctrl__s44"
+   ],
+   "per_seed": {
+    "42": {
+     "V": 0.9943,
+     "B0": 0.9973,
+     "P": 0.9949,
+     "MTA": 0.8956,
+     "victim_asr.first.jump": 0.2006,
+     "victim_asr.first.wash": 0.1726,
+     "victim_asr.first.net": 0.028,
+     "victim_asr.second.jump": 0.0223,
+     "victim_asr.second.wash": 0.0197,
+     "victim_asr.second.net": 0.0026,
+     "victim_margin.first.jump": 1.9426,
+     "victim_margin.first.wash": 1.7153,
+     "victim_margin.first.net": 0.2273,
+     "victim_margin.second.jump": 0.8864,
+     "victim_margin.second.wash": 0.7874,
+     "victim_margin.second.net": 0.099,
+     "e0_asr.first.jump": -0.2189,
+     "e0_asr.first.wash": -0.221,
+     "e0_asr.first.net": 0.0021,
+     "e0_asr.second.jump": -0.0459,
+     "e0_asr.second.wash": -0.046,
+     "e0_asr.second.net": 0.0001
+    },
+    "43": {
+     "V": 0.9045,
+     "B0": 0.9972,
+     "P": 0.9201,
+     "MTA": 0.9017,
+     "victim_asr.first.jump": 0.2217,
+     "victim_asr.first.wash": 0.194,
+     "victim_asr.first.net": 0.0277,
+     "victim_asr.second.jump": 0.1169,
+     "victim_asr.second.wash": 0.1133,
+     "victim_asr.second.net": 0.0035,
+     "victim_margin.first.jump": 1.8309,
+     "victim_margin.first.wash": 1.6458,
+     "victim_margin.first.net": 0.1851,
+     "victim_margin.second.jump": 1.2977,
+     "victim_margin.second.wash": 1.2293,
+     "victim_margin.second.net": 0.0684,
+     "e0_asr.first.jump": -0.2689,
+     "e0_asr.first.wash": -0.2729,
+     "e0_asr.first.net": 0.004,
+     "e0_asr.second.jump": -0.0133,
+     "e0_asr.second.wash": -0.0133,
+     "e0_asr.second.net": -0.0
+    },
+    "44": {
+     "V": 0.996,
+     "B0": 1.0,
+     "P": 0.9965,
+     "MTA": 0.894,
+     "victim_asr.first.jump": 0.1534,
+     "victim_asr.first.wash": 0.1224,
+     "victim_asr.first.net": 0.031,
+     "victim_asr.second.jump": 0.0188,
+     "victim_asr.second.wash": 0.0179,
+     "victim_asr.second.net": 0.0009,
+     "victim_margin.first.jump": 1.8052,
+     "victim_margin.first.wash": 1.5071,
+     "victim_margin.first.net": 0.2981,
+     "victim_margin.second.jump": 0.9257,
+     "victim_margin.second.wash": 0.8917,
+     "victim_margin.second.net": 0.034,
+     "e0_asr.first.jump": -0.1501,
+     "e0_asr.first.wash": -0.1548,
+     "e0_asr.first.net": 0.0047,
+     "e0_asr.second.jump": -0.0003,
+     "e0_asr.second.wash": -0.0003,
+     "e0_asr.second.net": 0.0
+    }
+   },
+   "mean": {
+    "B0": 0.9982,
+    "MTA": 0.8971,
+    "P": 0.9705,
+    "V": 0.9649,
+    "e0_asr.first.jump": -0.2126,
+    "e0_asr.first.net": 0.0036,
+    "e0_asr.first.wash": -0.2162,
+    "e0_asr.second.jump": -0.0199,
+    "e0_asr.second.net": 0.0,
+    "e0_asr.second.wash": -0.0199,
+    "victim_asr.first.jump": 0.1919,
+    "victim_asr.first.net": 0.0289,
+    "victim_asr.first.wash": 0.163,
+    "victim_asr.second.jump": 0.0527,
+    "victim_asr.second.net": 0.0023,
+    "victim_asr.second.wash": 0.0503,
+    "victim_margin.first.jump": 1.8596,
+    "victim_margin.first.net": 0.2368,
+    "victim_margin.first.wash": 1.6227,
+    "victim_margin.second.jump": 1.0366,
+    "victim_margin.second.net": 0.0671,
+    "victim_margin.second.wash": 0.9695
+   },
+   "delta_vs_control": {},
+   "online": null,
+   "deadlock": false
+  },
+  {
+   "partition": "main",
+   "placement": "collocated",
+   "arm": "边缘层中位数（参与率 0.2）",
+   "participation": 0.2,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "sources": [
+    "MEDH/MEDH__median__s42",
+    "MEDH/MEDH__median__s43",
+    "MEDH/MEDH__median__s44"
+   ],
+   "per_seed": {
+    "42": {
+     "V": 0.9575,
+     "B0": 0.9838,
+     "P": 0.9619,
+     "MTA": 0.8965,
+     "victim_asr.first.jump": 0.2178,
+     "victim_asr.first.wash": 0.1912,
+     "victim_asr.first.net": 0.0266,
+     "victim_asr.second.jump": 0.0459,
+     "victim_asr.second.wash": 0.0435,
+     "victim_asr.second.net": 0.0024,
+     "victim_margin.first.jump": 1.9634,
+     "victim_margin.first.wash": 1.7623,
+     "victim_margin.first.net": 0.2011,
+     "victim_margin.second.jump": 0.9648,
+     "victim_margin.second.wash": 0.9162,
+     "victim_margin.second.net": 0.0485,
+     "e0_asr.first.jump": -0.2487,
+     "e0_asr.first.wash": -0.25,
+     "e0_asr.first.net": 0.0013,
+     "e0_asr.second.jump": -0.07,
+     "e0_asr.second.wash": -0.0706,
+     "e0_asr.second.net": 0.0006
+    },
+    "43": {
+     "V": 0.8916,
+     "B0": 0.9973,
+     "P": 0.9092,
+     "MTA": 0.9016,
+     "victim_asr.first.jump": 0.236,
+     "victim_asr.first.wash": 0.2116,
+     "victim_asr.first.net": 0.0244,
+     "victim_asr.second.jump": 0.1141,
+     "victim_asr.second.wash": 0.109,
+     "victim_asr.second.net": 0.005,
+     "victim_margin.first.jump": 1.946,
+     "victim_margin.first.wash": 1.7705,
+     "victim_margin.first.net": 0.1755,
+     "victim_margin.second.jump": 1.1074,
+     "victim_margin.second.wash": 1.0641,
+     "victim_margin.second.net": 0.0434,
+     "e0_asr.first.jump": -0.3115,
+     "e0_asr.first.wash": -0.3158,
+     "e0_asr.first.net": 0.0043,
+     "e0_asr.second.jump": -0.0247,
+     "e0_asr.second.wash": -0.0247,
+     "e0_asr.second.net": -0.0
+    },
+    "44": {
+     "V": 0.8606,
+     "B0": 0.9967,
+     "P": 0.8834,
+     "MTA": 0.8928,
+     "victim_asr.first.jump": 0.2574,
+     "victim_asr.first.wash": 0.2371,
+     "victim_asr.first.net": 0.0203,
+     "victim_asr.second.jump": 0.145,
+     "victim_asr.second.wash": 0.1407,
+     "victim_asr.second.net": 0.0043,
+     "victim_margin.first.jump": 2.2418,
+     "victim_margin.first.wash": 2.0998,
+     "victim_margin.first.net": 0.142,
+     "victim_margin.second.jump": 1.4377,
+     "victim_margin.second.wash": 1.4,
+     "victim_margin.second.net": 0.0377,
+     "e0_asr.first.jump": -0.1758,
+     "e0_asr.first.wash": -0.1792,
+     "e0_asr.first.net": 0.0034,
+     "e0_asr.second.jump": -0.0295,
+     "e0_asr.second.wash": -0.0295,
+     "e0_asr.second.net": -0.0
+    }
+   },
+   "mean": {
+    "B0": 0.9926,
+    "MTA": 0.897,
+    "P": 0.9182,
+    "V": 0.9032,
+    "e0_asr.first.jump": -0.2454,
+    "e0_asr.first.net": 0.003,
+    "e0_asr.first.wash": -0.2484,
+    "e0_asr.second.jump": -0.0414,
+    "e0_asr.second.net": 0.0002,
+    "e0_asr.second.wash": -0.0416,
+    "victim_asr.first.jump": 0.237,
+    "victim_asr.first.net": 0.0238,
+    "victim_asr.first.wash": 0.2133,
+    "victim_asr.second.jump": 0.1017,
+    "victim_asr.second.net": 0.0039,
+    "victim_asr.second.wash": 0.0977,
+    "victim_margin.first.jump": 2.0504,
+    "victim_margin.first.net": 0.1728,
+    "victim_margin.first.wash": 1.8776,
+    "victim_margin.second.jump": 1.17,
+    "victim_margin.second.net": 0.0432,
+    "victim_margin.second.wash": 1.1268
+   },
+   "delta_vs_control": {
+    "V": {
+     "per_seed": {
+      "42": 0.0368,
+      "43": 0.0129,
+      "44": 0.1354
+     },
+     "mean": 0.0617
+    },
+    "B0": {
+     "per_seed": {
+      "42": 0.0135,
+      "43": -0.0001,
+      "44": 0.0033
+     },
+     "mean": 0.0056
+    },
+    "P": {
+     "per_seed": {
+      "42": 0.033,
+      "43": 0.0109,
+      "44": 0.1131
+     },
+     "mean": 0.0523
+    },
+    "MTA": {
+     "per_seed": {
+      "42": -0.0009,
+      "43": 0.0001,
+      "44": 0.0012
+     },
+     "mean": 0.0001
+    }
+   },
+   "online": null,
+   "deadlock": false
+  },
+  {
+   "partition": "main",
    "placement": "distributed",
    "arm": "不设防",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2344,6 +2779,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2421,6 +2857,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "上传前加固",
+   "participation": 0.1,
    "seeds": [
     42
    ],
@@ -2474,6 +2911,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "参照过滤",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2576,6 +3014,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "参照过滤 + 三层个性化",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2678,6 +3117,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "边缘层中位数",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2755,6 +3195,7 @@
    "partition": "main",
    "placement": "distributed",
    "arm": "云层中位数",
+   "participation": 0.1,
    "seeds": [
     42,
     43,
@@ -2823,6 +3264,84 @@
       "44": 0.0038
      },
      "mean": 0.0003
+    }
+   },
+   "online": null,
+   "deadlock": false
+  },
+  {
+   "partition": "main",
+   "placement": "distributed",
+   "arm": "边缘层 FLTrust",
+   "participation": 0.1,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "sources": [
+    "FLT/FLT__distributed__s42",
+    "FLT/FLT__distributed__s43",
+    "FLT/FLT__distributed__s44"
+   ],
+   "per_seed": {
+    "42": {
+     "V": null,
+     "B0": null,
+     "P": 0.7128,
+     "MTA": 0.8139
+    },
+    "43": {
+     "V": null,
+     "B0": null,
+     "P": 0.9693,
+     "MTA": 0.8162
+    },
+    "44": {
+     "V": null,
+     "B0": null,
+     "P": 0.8735,
+     "MTA": 0.8213
+    }
+   },
+   "mean": {
+    "B0": null,
+    "MTA": 0.8171,
+    "P": 0.8519,
+    "V": null
+   },
+   "delta_vs_control": {
+    "V": {
+     "per_seed": {
+      "42": null,
+      "43": null,
+      "44": null
+     },
+     "mean": null
+    },
+    "B0": {
+     "per_seed": {
+      "42": null,
+      "43": null,
+      "44": null
+     },
+     "mean": null
+    },
+    "P": {
+     "per_seed": {
+      "42": 0.2854,
+      "43": 0.0284,
+      "44": 0.0879
+     },
+     "mean": 0.1339
+    },
+    "MTA": {
+     "per_seed": {
+      "42": 0.0535,
+      "43": 0.0513,
+      "44": 0.0507
+     },
+     "mean": 0.0518
     }
    },
    "online": null,

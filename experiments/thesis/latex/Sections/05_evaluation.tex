@@ -909,14 +909,28 @@ or three values.
 \label{sec:baselines-fltrust}
 
 \gls{FLTrust} runs at the edge layer with the clean set of each edge as its root
-dataset, at the participation rate of the main protocol, with $B=0$, with concentrated
-attackers and three seeds. Its control is the run without defense of the same
+dataset, at the participation rate of the main protocol, with $B=0$, under both
+placements and with three seeds. Its control is the run without defense of the same
 placement and seed. The quantities and the goal are those of the median.
 
-\needsinput{Results of edge-layer FLTrust are pending: a pilot of two short runs, then
-three runs with concentrated attackers (about 4.4 GPU hours). Report the drop in the ASR of
-the victim edges and of the attacker edge, the accuracy cost, and how often attacker and
-benign uploads receive a trust score of zero.}
+\gls{FLTrust} weakens the backdoor in part, at a clear cost in accuracy. With concentrated
+attackers, the \gls{ASR} of the victim edges goes from 0.995, 0.997 and 0.996 without
+defense to 0.921, 0.444 and 0.770, a drop of 0.074, 0.552 and 0.226 (mean 0.284). The
+trigger margin in the victim edges falls from 6.69, 5.39 and 7.25 to 4.55, $-0.92$ and 2.35.
+The attacker edge is not protected: its \gls{ASR} stays at 0.979--0.999, a drop of at most
+0.021. With dispersed attackers, the \gls{ASR} of all benign clients goes from 0.998, 0.998
+and 0.961 to 0.713, 0.969 and 0.874, a drop of 0.285, 0.028 and 0.088 (mean 0.134). Under
+both placements the mean drop is above 0.10 but the drop varies strongly between seeds, and % numfmt-ok: 0.10 -- threshold of the decision rule
+it reaches the goal of 0.5 only in one seed with concentrated attackers. The clean accuracy
+falls by 0.043--0.054 in all six runs, above the accuracy limit of 0.02, so no run meets the
+goal. The defense itself takes 941--992\,s per run, about 0.3 GPU hours.
+
+\gls{FLTrust} mostly lowers the weight of the attackers instead of excluding them. Over a
+run, the trust score separates benign uploads from attacker uploads with an \gls{AUROC} of
+0.613--0.743, and 0.566--0.706 in the last ten cloud rounds. In each block of ten cloud rounds,
+at most 9.8\% of the attacker uploads and at most 1.3\% of the benign uploads receive a
+trust score of zero. In the pilot, which covered the first four cloud rounds, the
+\gls{AUROC} was 0.944, so the separation is good early in training and does not last.
 
 We do not evaluate weaker attacks with a fixed trigger, such as BadNets, Blended and
 DBA. Bad-PFL is designed against the protection that personalization gives
@@ -928,25 +942,6 @@ system.
 % ============================================================================
 \section{Comparison of the Defenses}
 \label{sec:comparison}
-
-\Cref{tab:defense-summary} and \cref{fig:comparison} put all defenses next to each other.
-In the table, each row is one defense, the three columns of \gls{ASR} are the victim edges,
-the attacker edge and all benign clients under dispersed placement, and the last two columns
-are the drop in accuracy and the compute of the defense itself. In the figure, panels (a) to
-(c) show the three columns of \gls{ASR}, panel (d) the drop in accuracy, where the dotted
-line is the accuracy limit of \cref{sec:evaluation-protocol}, and panel (e) the compute,
-with dots for the means and bars from the minimum to the maximum over the seeds.
-Edge-shared blocks give the lowest \gls{ASR} of the single defenses on the victim edges at
-an accuracy cost of 0.002, and filtering together with edge-shared blocks gives the lowest overall
-(0.184). Only filtering reaches the attacker edge (0.781--0.800). The medians have almost no
-effect, also with five uploads per edge round (0.904 against 0.965 without defense at the
-same participation rate), and hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
-above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
-placement rests on one seed.
-
-\needsinput{When the results of edge-layer \gls{FLTrust} are in, add its row to
-\cref{tab:defense-summary}, and add it and the median at a participation rate of 0.2 to
-\cref{fig:comparison}.}
 
 \begin{table}[t]
   \centering
@@ -963,7 +958,8 @@ placement rests on one seed.
     Median, edge layer       & 0.976 & 1.000 & 0.950 & 0.002 & negligible \\
     Median, cloud layer      & 0.935 & 0.998 & 0.991 & 0.001 & negligible \\
     No defense, participation 0.2$^{\dagger}$ & 0.965 & 0.998 & ---  & ---   & 0 \\
-    Median, edge layer, participation 0.2$^{\dagger}$ & 0.904 & 0.993 & --- & 0.000 & negligible \\
+    Median, edge layer, participation 0.2$^{\dagger}$ & 0.903 & 0.993 & --- & 0.000 & negligible \\
+    \gls{FLTrust}, edge layer & 0.712 & 0.990 & 0.852 & 0.049 & 0.27 \\
     Edge-shared block ($B=1$) & 0.281 & 0.988 & 0.956 & 0.002 & 0 \\
     Pre-upload hardening     & 0.587 & 0.983 & 0.713$^{*}$ & 0.012 & 3.7 \\
     Reference filtering      & 0.536 & 0.781 & 0.607 & 0.021 & 0.24 \\
@@ -984,6 +980,33 @@ placement rests on one seed.
     \label{fig:comparison}
 \end{figure}
 
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{fig6_10_injection_washing}
+    \caption{Injection, washing and net change per cycle for each defense, in
+    \gls{ASR} (top) and trigger margin (bottom); victim edges, concentrated attackers, first half
+    of training.}
+    \label{fig:injection-washing}
+\end{figure}
+
+\Cref{tab:defense-summary} and \cref{fig:comparison} put all defenses next to each other.
+In the table, each row is one defense, the three columns of \gls{ASR} are the victim edges,
+the attacker edge and all benign clients under dispersed placement, and the last two columns
+are the drop in accuracy and the compute of the defense itself. In the figure, panels (a) to
+(c) show the three columns of \gls{ASR}, panel (d) the drop in accuracy, where the dotted
+line is the accuracy limit of \cref{sec:evaluation-protocol}, and panel (e) the compute,
+with dots for the means and bars from the minimum to the maximum over the seeds.
+Edge-shared blocks give the lowest \gls{ASR} of the single defenses on the victim edges at
+an accuracy cost of 0.002, and filtering together with edge-shared blocks gives the lowest overall
+(0.184). Only filtering reaches the attacker edge (0.781--0.800). The medians have almost no
+effect, also with five uploads per edge round (0.903 against 0.965 without defense at the
+same participation rate). Edge-layer \gls{FLTrust} lowers the \gls{ASR} of the victim edges to
+0.712 on average (0.444--0.921 over the seeds) and that of all benign clients under dispersed
+placement to 0.852, but it costs 0.049 in accuracy, the most of all defenses, and it leaves
+the attacker edge at 0.990. Hardening needs the most compute. The accuracy cost of filtering, 0.021, is just
+above the accuracy limit of \cref{sec:evaluation-protocol}, and hardening under dispersed
+placement rests on one seed.
+
 We use the injection--washing decomposition of \cref{sec:I_W-decomposicion} to see where each
 defense acts (\cref{fig:injection-washing}, where the upper row gives the injection, the washing
 and the net change per cloud cycle in \gls{ASR} and the lower row the same three in trigger
@@ -998,15 +1021,6 @@ and the net change per cycle falls by about a third in \gls{ASR}, from 0.030 to 
 two measures disagree about how much it acts on the injection. Filtering reduces the injection
 in two of the three seeds in the first half of training (0.059 and 0.073 against 0.220 and
 0.148), and not in the second half.
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{fig6_10_injection_washing}
-    \caption{Injection, washing and net change per cycle for each defense, in
-    \gls{ASR} (top) and trigger margin (bottom); victim edges, concentrated attackers, first half
-    of training.}
-    \label{fig:injection-washing}
-\end{figure}
 
 No defense protects every group of clients. Edge-shared blocks and pre-upload hardening lower
 the \gls{ASR} of the victim edges, by 0.715 and 0.409, but leave the attacker edge at 0.988 and

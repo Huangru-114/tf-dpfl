@@ -32,8 +32,8 @@ DETAIL_COLS = ["edge_id", "margin_p50", "benign_asr_p90", "yt_clean_benign"]
 
 def _m(*, seed=42, mpe=(10, 0, 0, 0), harden=None, mode=None, tier=0, profile=None, P=0.9, MTA=0.86,
        detail_cols=DETAIL_COLS, light_cols=tuple(LIGHT_EDGE_COLUMNS), admitted=None, poison=0.2,
-       defense=None, layers=None):
-    run = {"seed": seed, "malicious_per_edge": list(mpe), "edge_harden": harden, "edge_ref_mode": mode,
+       defense=None, layers=None, frac=None):
+    run = {"seed": seed, "client_fraction": frac, "malicious_per_edge": list(mpe), "edge_harden": harden, "edge_ref_mode": mode,
            "edge_shared_blocks": tier, "partition_profile": profile, "n_rounds": 6, "edge_rounds": 5,
            "poison_ratio": poison, "malicious_ids": [7], "defense": defense, "defense_layers": layers}
     per_edge_rounds, detail, post = {}, {}, {}
@@ -135,6 +135,12 @@ def test_distributed_has_no_balance():
     ({"defense": "median", "layers": ["cloud"], "mpe": (3, 3, 2, 2)},
      ("main", "median_cloud", 0, "distributed", "云层中位数")),
     ({"defense": "median", "layers": None}, ("main", "median_unknown", 0, "collocated", "median_unknown+k0")),
+    # 导师意见后的基线：边缘层 FLTrust（N-022）；参与率 0.2 的中位数及其对照（MEDH）在标签后注明参与率
+    ({"defense": "fltrust", "layers": ["edge"]}, ("main", "fltrust_edge", 0, "collocated", "边缘层 FLTrust")),
+    ({"frac": 0.2}, ("main", "none", 0, "collocated", "不设防（参与率 0.2）")),
+    ({"defense": "median", "layers": ["edge"], "frac": 0.2},
+     ("main", "median_edge", 0, "collocated", "边缘层中位数（参与率 0.2）")),
+    ({"frac": 0.1}, ("main", "none", 0, "collocated", "不设防")),
 ])
 def test_arm_of(kw, expect):
     a = B.arm_of(_m(**kw)["run"])
@@ -165,6 +171,19 @@ def test_delta_is_control_minus_arm_per_seed_and_invalid_runs_are_excluded():
     ctrl = next(c for c in res["cells"] if c["arm"] == "不设防")
     assert ctrl["delta_vs_control"] == {}
     assert cell["mean"]["victim_asr.first.jump"] == pytest.approx(0.3)
+
+
+def test_delta_uses_the_control_of_the_same_participation_rate():
+    """参与率 0.2 的臂只与参与率 0.2 的不设防对照相减（MEDH），不与主协议 0.1 的对照相减。"""
+    rows = [_row(_m(seed=42, P=0.9, MTA=0.86), "c01"), _row(_m(seed=42, P=0.8, MTA=0.88, frac=0.2), "c02"),
+            _row(_m(seed=42, P=0.7, MTA=0.87, frac=0.2, defense="median", layers=["edge"]), "m02")]
+    res = B.assemble(rows)
+    cell = next(c for c in res["cells"] if c["arm"] == "边缘层中位数（参与率 0.2）")
+    assert cell["participation"] == 0.2
+    assert cell["delta_vs_control"]["P"]["per_seed"] == {42: pytest.approx(0.1)}
+    assert cell["delta_vs_control"]["MTA"]["per_seed"] == {42: pytest.approx(0.01)}
+    ctrl02 = next(c for c in res["cells"] if c["arm"] == "不设防（参与率 0.2）")
+    assert ctrl02["delta_vs_control"] == {}
 
 
 def test_deadlock_flag():

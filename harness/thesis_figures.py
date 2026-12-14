@@ -449,9 +449,21 @@ def plot_views(d: dict):
 
 ARM_KEY = {("none", 0): "none", ("none", 1): "tier", ("harden", 0): "harden",
            ("filter", 0): "filter", ("filter", 1): "filter+tier",
-           ("median_edge", 0): "median_edge", ("median_cloud", 0): "median_cloud"}   # 中位数基线（补充实验 D4，F-132）
+           ("median_edge", 0): "median_edge", ("median_cloud", 0): "median_cloud",   # 中位数基线（补充实验 D4，F-132）
+           ("fltrust_edge", 0): "fltrust"}                                             # 边缘层 FLTrust（N-022，F-153）
 ARM_ORDER = ("none", "tier", "harden", "filter", "filter+tier")
-COMPARE_ARMS = ("none", "median_edge", "median_cloud") + ARM_ORDER[1:]             # 6.9：对照与已知防御在前，本文的防御在后
+COMPARE_ARMS = ("none", "median_edge", "median_cloud", "none@0.2", "median_edge@0.2", "fltrust") + ARM_ORDER[1:]
+# 6.9：对照与已知防御在前，本文的防御在后；参与率 0.2 的两行（MEDH）只与彼此相减
+# FLTrust 的防御墙钟：collector 没收 fltrust_s，F-153 由用户从集群日志求和（秒 / run）
+FLTRUST_DEFENSE_S = {("collocated", 42): 941.0, ("collocated", 43): 992.3, ("collocated", 44): 960.1,
+                     ("distributed", 42): 957.3, ("distributed", 43): 944.6, ("distributed", 44): 954.5}
+
+
+def arm_key(a: dict) -> str:
+    """DB.arm_of 的结果 → 图上用的臂键；主协议以外的参与率在键后加「@参与率」。"""
+    k = ARM_KEY.get((a["defense"], a["tier"]), a["arm"])
+    pr = a.get("participation", DB.BASE_PARTICIPATION)
+    return k if abs(pr - DB.BASE_PARTICIPATION) < 1e-9 else f"{k}@{pr:g}"
 EDGE_REF_PROBE = ROOT / "experiments/defense/edge-native/analysis/edge_ref_probe.json"
 P0_SCREEN = ROOT / "experiments/defense/edge-native/analysis/p0/SNAP__collocated__s42.screen.json"
 CCSD5 = ROOT / "experiments/defense/edge-native/analysis/ccsd5_verdict.json"
@@ -477,6 +489,9 @@ def _digest(m: dict, probe: dict) -> dict:
         out["compute_h"] = sum(h.get("seconds") or 0.0 for h in m.get("harden") or []) / 3600
     elif a["defense"] == "filter":
         out["compute_h"] = ((m.get("timing_summary") or {}).get("edge_ref_total_s") or 0.0) / 3600
+    elif a["defense"] == "fltrust_edge":
+        sec = FLTRUST_DEFENSE_S.get((a["placement"], run.get("seed")))
+        out["compute_h"] = None if sec is None else sec / 3600
     t = m.get("edge_ref_scores") or {}
     cols = t.get("columns") or []
     if cols:
@@ -532,7 +547,7 @@ def digests(results_dir: Path = P2_EDGE) -> dict:
             if not (run.get("poison_ratio") or 0) > 0:
                 continue
             a = DB.arm_of(run)
-            key = (a["partition"], a["placement"], ARM_KEY.get((a["defense"], a["tier"]), a["arm"]), run.get("seed"))
+            key = (a["partition"], a["placement"], arm_key(a), run.get("seed"))
             if key not in out:
                 out[key] = {"source": f"{g}/{p.stem.replace('.metrics', '')}", **_digest(m, probe)}
             del m
@@ -1004,6 +1019,8 @@ def data_comparison() -> dict | None:
     D = digests()
     cells = {(c["partition"], c["placement"], c["arm"]): c for c in res["cells"]}
     lab2key = {DB.ARM_LABELS[k]: v for k, v in ARM_KEY.items()}
+    for k in ("none", "median_edge"):                    # 参与率 0.2（MEDH）：DB 的标签后注明参与率
+        lab2key[DB.ARM_LABELS[next(kk for kk, vv in ARM_KEY.items() if vv == k)] + "（参与率 0.2）"] = f"{k}@0.2"
     out = {"cols": {}, "arms": list(COMPARE_ARMS)}
     for arm_label, key in lab2key.items():
         c = cells.get(("main", "collocated", arm_label))
@@ -1012,7 +1029,7 @@ def data_comparison() -> dict | None:
         out["cols"].setdefault("compromised", {})[key] = {s: q.get("B0") for s, q in (c or {}).get("per_seed", {}).items()}
         out["cols"].setdefault("dispersed", {})[key] = {s: q.get("P") for s, q in (dd or {}).get("per_seed", {}).items()}
         out["cols"].setdefault("acc_drop", {})[key] = ((c or {}).get("delta_vs_control", {}).get("MTA") or {}).get("per_seed") \
-            or ({s: 0.0 for s in (c or {}).get("per_seed", {})} if key == "none" else {})
+            or ({s: 0.0 for s in (c or {}).get("per_seed", {})} if key.startswith("none") else {})
         out["cols"].setdefault("compute", {})[key] = {k[3]: v["compute_h"] for k, v in D.items()
                                                       if k[:3] == ("main", "collocated", key)}
     if not out["cols"]["victim"].get("tier"):
@@ -1021,7 +1038,7 @@ def data_comparison() -> dict | None:
 
 
 COMPARE_COLS = (("victim", "victim\nedges", (0, 1)), ("compromised", "attacker\nedge", (0, 1)),
-                ("dispersed", "dispersed\nattackers", (0, 1)), ("acc_drop", "accuracy\ndrop", (-0.01, 0.035)),
+                ("dispersed", "dispersed\nattackers", (0, 1)), ("acc_drop", "accuracy\ndrop", (-0.01, 0.06)),
                 ("compute", "GPU-hours\nper run", (0, 4.2)))
 
 
@@ -1040,7 +1057,7 @@ def _dot_rows(ax, values: dict, arms, xlim, threshold=None):
 
 
 def plot_comparison(d: dict):
-    fig, axes = TS.figure(2, 3, height=4.0, sharey=True)
+    fig, axes = TS.figure(2, 3, height=5.0, sharey=True)
     arms = d["arms"]
     xlabels = {"victim": "attack success rate,\nvictim edges", "compromised": "attack success rate,\nattacker edge",
                "dispersed": "attack success rate,\ndispersed attackers", "acc_drop": "drop in clean accuracy",

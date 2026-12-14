@@ -46,7 +46,10 @@ is only partly effective at a high compute cost (\cref{sec:eval-hardening}). Of 
 comparators, reference filtering is the only defense that reaches the attacker edge, but its
 effect weakens as the backdoor feeds back into the scores, and statistics clustering protects
 only part of the seeds (\cref{sec:eval-detection}). The coordinate-wise median has almost no
-effect, also with five uploads per edge round (\cref{sec:baselines-median}). No defense that
+effect, also with five uploads per edge round (\cref{sec:baselines-median}). Edge-layer
+\gls{FLTrust} lowers the \gls{ASR} of the victim edges by 0.284 on average, but unevenly across
+seeds, at an accuracy cost of 0.049, and it does not protect the attacker edge
+(\cref{sec:baselines-fltrust}). No defense that
 we tested protects every group of clients (\cref{tab:defense-summary}).
 
 % ============================================================================
@@ -150,12 +153,8 @@ Several results rest on fewer: hardening under
 dispersed placement, the offline screening and the feedback loop of filtering on one.
 
 \textbf{Untested settings.} Hardening ran online in one configuration only, so the results do
-not show whether a stronger setting would reach the goal. Edge-layer \gls{FLTrust} is
-described in \cref{sec:defense-baselines} but has not been evaluated.
-
-\needsinput{Results of edge-layer FLTrust are pending (\cref{sec:baselines-fltrust}). When
-they are in, replace the last sentence of the limitation above and add FLTrust to the answer
-to RQ3.}
+not show whether a stronger setting would reach the goal. Edge-layer \gls{FLTrust} ran in
+its standard form only; we did not tune its root dataset or its learning procedure.
 
 \textbf{Deviations.} Some thresholds were written after the first data had been seen, as
 stated at the start of \cref{chapter:performance}, and our implementation deviates from the
@@ -184,8 +183,7 @@ the last blocks and triggers that survive unlearning, are the natural next step,
 targets one of the defenses that worked best.
 
 \textbf{Other attacks and defenses.} Attacks with a fixed trigger, such as BadNets, Blended and
-DBA, and representative hierarchical defenses such as edge-layer \gls{FLTrust} would place the
-results in a wider frame.
+DBA, and further hierarchical defenses would place the results in a wider frame.
 
 \textbf{Stronger hardening and combinations.} Hardening after every edge round could reach the
 attacker edge, and hardening together with edge-shared blocks could combine the two terms of

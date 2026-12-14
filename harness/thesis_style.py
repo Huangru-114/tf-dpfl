@@ -76,6 +76,11 @@ GRAY_RAMP = ("#acaba6", "#8f8e89", "#73726d", "#575652", "#3a3936")
 # 对背景对比度（2026-11-23 实测）：不设防 #52514e 7.7:1、云层 #73726d 4.7:1、边缘层 #8f8e89 3.2:1，都 ≥ 3:1（图形元素门槛）。
 ARM["median_edge"] = {"color": MATLAB[6], "ls": (0, (1, 1)), "marker": "P", "label": "coordinate-wise median at edges"}
 ARM["median_cloud"] = {"color": MATLAB[6], "ls": (0, (3, 1)), "marker": "X", "label": "coordinate-wise median at the cloud"}
+# 导师意见后的基线（D-149 … D-153）：边缘层 FLTrust（N-022 / F-153）与参与率 0.2 的中位数及其对照（MEDH，N-021 / F-149）。
+# 同属「已知防御的对照基线」，沿用中位数的深红；参与率 0.2 的不设防沿用不设防的灰。
+ARM["fltrust"] = {"color": MATLAB[6], "ls": (0, (5, 2)), "marker": "*", "label": "FLTrust at edges"}
+ARM["none@0.2"] = {"color": INK_2, "ls": "-", "marker": "o", "label": "no defense, participation 0.2"}
+ARM["median_edge@0.2"] = {"color": MATLAB[6], "ls": (0, (1, 1)), "marker": "P", "label": "median at edges, participation 0.2"}
 # 6.2 共享深度权衡的两个划分：本文的机构式划分用边缘级共享块的绿（同一个实体：隔离多少块）；旧的逐类 Dirichlet 划分作复现序列、灰色虚线。
 PARTITION = {
     "main": {"color": MATLAB[4], "ls": "-", "marker": "s", "label": "institution-style partition"},
