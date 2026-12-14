@@ -1,0 +1,167 @@
+{
+ "verdict": "topology_neutral",
+ "strength": null,
+ "main": {
+  "P": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    0.0264,
+    0.003,
+    -0.0382
+   ],
+   "mean": -0.0029,
+   "min": -0.0382,
+   "max": 0.0264,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  }
+ },
+ "decomposition": {
+  "P": {
+   "frequency": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     0.0404,
+     0.0244,
+     -0.0386
+    ],
+    "mean": 0.0087,
+    "min": -0.0386,
+    "max": 0.0404,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   },
+   "grouping": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     -0.014,
+     -0.0214,
+     0.0004
+    ],
+    "mean": -0.0117,
+    "min": -0.0214,
+    "max": 0.0004,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   }
+  }
+ },
+ "report": {
+  "d_MTA_H5_minus_F": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    -0.0385,
+    -0.0448,
+    -0.0351
+   ],
+   "mean": -0.0395,
+   "min": -0.0448,
+   "max": -0.0351,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  },
+  "d_P_H5_minus_F": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    0.0264,
+    0.003,
+    -0.0382
+   ],
+   "mean": -0.0029,
+   "min": -0.0382,
+   "max": 0.0264,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  },
+  "T50": {
+   "H5": {
+    "42": 65,
+    "43": 25,
+    "44": 30
+   },
+   "H1": {
+    "42": 25,
+    "43": 35,
+    "44": 10
+   },
+   "F": {
+    "42": 25,
+    "43": 30,
+    "44": 10
+   }
+  },
+  "levels": {
+   "H5": {
+    "42": {
+     "V": null,
+     "B0": null,
+     "P": 0.9982,
+     "MTA": 0.8674
+    },
+    "43": {
+     "V": null,
+     "B0": null,
+     "P": 0.9977,
+     "MTA": 0.8675
+    },
+    "44": {
+     "V": null,
+     "B0": null,
+     "P": 0.9614,
+     "MTA": 0.872
+    }
+   },
+   "H1": {
+    "42": {
+     "V": null,
+     "B0": null,
+     "P": 0.9578,
+     "MTA": 0.8809
+    },
+    "43": {
+     "V": null,
+     "B0": null,
+     "P": 0.9733,
+     "MTA": 0.8799
+    },
+    "44": {
+     "V": null,
+     "B0": null,
+     "P": 1.0,
+     "MTA": 0.8824
+    }
+   },
+   "F": {
+    "42": {
+     "V": null,
+     "B0": null,
+     "P": 0.9718,
+     "MTA": 0.9059
+    },
+    "43": {
+     "V": null,
+     "B0": null,
+     "P": 0.9947,
+     "MTA": 0.9123
+    },
+    "44": {
+     "V": null,
+     "B0": null,
+     "P": 0.9996,
+     "MTA": 0.9072
+    }
+   }
+  }
+ },
+ "reasons": []
+}

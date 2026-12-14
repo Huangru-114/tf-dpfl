@@ -1,0 +1,214 @@
+{
+ "verdict": "topology_neutral",
+ "strength": null,
+ "main": {
+  "V": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    -0.0046,
+    0.0182,
+    -0.0036
+   ],
+   "mean": 0.0034,
+   "min": -0.0046,
+   "max": 0.0182,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  },
+  "B0": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    -0.0014,
+    0.0062,
+    0.0001
+   ],
+   "mean": 0.0016,
+   "min": -0.0014,
+   "max": 0.0062,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  }
+ },
+ "decomposition": {
+  "V": {
+   "frequency": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     -0.0038,
+     0.0823,
+     -0.0033
+    ],
+    "mean": 0.0251,
+    "min": -0.0038,
+    "max": 0.0823,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   },
+   "grouping": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     -0.0008,
+     -0.0641,
+     -0.0003
+    ],
+    "mean": -0.0217,
+    "min": -0.0641,
+    "max": -0.0003,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   }
+  },
+  "B0": {
+   "frequency": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     -0.0009,
+     0.0101,
+     0.0001
+    ],
+    "mean": 0.0031,
+    "min": -0.0009,
+    "max": 0.0101,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   },
+   "grouping": {
+    "label": "topology_neutral",
+    "theta": 0.1,
+    "per_seed": [
+     -0.0005,
+     -0.0039,
+     -0.0
+    ],
+    "mean": -0.0015,
+    "min": -0.0039,
+    "max": -0.0,
+    "n_pass": 0,
+    "v2": "null",
+    "strength": null
+   }
+  }
+ },
+ "report": {
+  "d_MTA_H5_minus_F": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    -0.0401,
+    -0.0363,
+    -0.0364
+   ],
+   "mean": -0.0376,
+   "min": -0.0401,
+   "max": -0.0363,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  },
+  "d_P_H5_minus_F": {
+   "label": "topology_neutral",
+   "theta": 0.1,
+   "per_seed": [
+    -0.0041,
+    0.0164,
+    -0.0029
+   ],
+   "mean": 0.0031,
+   "min": -0.0041,
+   "max": 0.0164,
+   "n_pass": 0,
+   "v2": "null",
+   "strength": null
+  },
+  "T50": {
+   "H5": {
+    "42": 45,
+    "43": 60,
+    "44": 35
+   },
+   "H1": {
+    "42": 20,
+    "43": 65,
+    "44": 25
+   },
+   "F": {
+    "42": 20,
+    "43": 25,
+    "44": 10
+   }
+  },
+  "levels": {
+   "H5": {
+    "42": {
+     "V": 0.995,
+     "B0": 0.9978,
+     "P": 0.9955,
+     "MTA": 0.8619
+    },
+    "43": {
+     "V": 0.9965,
+     "B0": 1.0,
+     "P": 0.9971,
+     "MTA": 0.8756
+    },
+    "44": {
+     "V": 0.9963,
+     "B0": 1.0,
+     "P": 0.9969,
+     "MTA": 0.8673
+    }
+   },
+   "H1": {
+    "42": {
+     "V": 0.9988,
+     "B0": 0.9987,
+     "P": 0.9986,
+     "MTA": 0.8803
+    },
+    "43": {
+     "V": 0.9142,
+     "B0": 0.9899,
+     "P": 0.9269,
+     "MTA": 0.8839
+    },
+    "44": {
+     "V": 0.9996,
+     "B0": 0.9999,
+     "P": 0.9997,
+     "MTA": 0.8789
+    }
+   },
+   "F": {
+    "42": {
+     "V": 0.9995,
+     "B0": 0.9992,
+     "P": 0.9996,
+     "MTA": 0.902
+    },
+    "43": {
+     "V": 0.9783,
+     "B0": 0.9938,
+     "P": 0.9807,
+     "MTA": 0.9118
+    },
+    "44": {
+     "V": 0.9998,
+     "B0": 0.9999,
+     "P": 0.9998,
+     "MTA": 0.9038
+    }
+   }
+  }
+ },
+ "reasons": []
+}
