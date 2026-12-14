@@ -1,0 +1,417 @@
+{
+ "note": "exploratory two-seed preview (s42/s43) of N-023; not a verdict; produced 2026-12-12 with harness/matched_topology.py quantities/t50/judge with SEEDS restricted",
+ "quantities": {
+  "collocated.H5.42": {
+   "V": 0.994967,
+   "B0": 0.9978,
+   "P": 0.9955,
+   "MTA": 0.86185,
+   "T50": 45
+  },
+  "collocated.H5.43": {
+   "V": 0.996467,
+   "B0": 1.0,
+   "P": 0.9971,
+   "MTA": 0.87556,
+   "T50": 60
+  },
+  "collocated.H1.42": {
+   "V": 0.998767,
+   "B0": 0.9987,
+   "P": 0.9986,
+   "MTA": 0.88033,
+   "T50": 20
+  },
+  "collocated.H1.43": {
+   "V": 0.914167,
+   "B0": 0.9899,
+   "P": 0.9269,
+   "MTA": 0.8839,
+   "T50": 65
+  },
+  "collocated.F.42": {
+   "V": 0.999549,
+   "B0": 0.9992,
+   "P": 0.9996,
+   "MTA": 0.90198,
+   "T50": 20
+  },
+  "collocated.F.43": {
+   "V": 0.978252,
+   "B0": 0.993755,
+   "P": 0.9807,
+   "MTA": 0.91185,
+   "T50": 25
+  },
+  "distributed.H5.42": {
+   "V": null,
+   "B0": null,
+   "P": 0.9982,
+   "MTA": 0.86739,
+   "T50": 65
+  },
+  "distributed.H5.43": {
+   "V": null,
+   "B0": null,
+   "P": 0.9977,
+   "MTA": 0.86746,
+   "T50": 25
+  },
+  "distributed.H1.42": {
+   "V": null,
+   "B0": null,
+   "P": 0.9578,
+   "MTA": 0.88092,
+   "T50": 25
+  },
+  "distributed.H1.43": {
+   "V": null,
+   "B0": null,
+   "P": 0.9733,
+   "MTA": 0.87993,
+   "T50": 35
+  },
+  "distributed.F.42": {
+   "V": null,
+   "B0": null,
+   "P": 0.9718,
+   "MTA": 0.90591,
+   "T50": 25
+  },
+  "distributed.F.43": {
+   "V": null,
+   "B0": null,
+   "P": 0.9947,
+   "MTA": 0.91231,
+   "T50": 30
+  }
+ },
+ "judge": {
+  "collocated": {
+   "verdict": "topology_neutral",
+   "strength": null,
+   "main": {
+    "V": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      -0.0046,
+      0.0182
+     ],
+     "mean": 0.0068,
+     "min": -0.0046,
+     "max": 0.0182,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    },
+    "B0": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      -0.0014,
+      0.0062
+     ],
+     "mean": 0.0024,
+     "min": -0.0014,
+     "max": 0.0062,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    }
+   },
+   "decomposition": {
+    "V": {
+     "frequency": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       -0.0038,
+       0.0823
+      ],
+      "mean": 0.0393,
+      "min": -0.0038,
+      "max": 0.0823,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     },
+     "grouping": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       -0.0008,
+       -0.0641
+      ],
+      "mean": -0.0324,
+      "min": -0.0641,
+      "max": -0.0008,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     }
+    },
+    "B0": {
+     "frequency": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       -0.0009,
+       0.0101
+      ],
+      "mean": 0.0046,
+      "min": -0.0009,
+      "max": 0.0101,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     },
+     "grouping": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       -0.0005,
+       -0.0039
+      ],
+      "mean": -0.0022,
+      "min": -0.0039,
+      "max": -0.0005,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     }
+    }
+   },
+   "report": {
+    "d_MTA_H5_minus_F": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      -0.0401,
+      -0.0363
+     ],
+     "mean": -0.0382,
+     "min": -0.0401,
+     "max": -0.0363,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    },
+    "d_P_H5_minus_F": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      -0.0041,
+      0.0164
+     ],
+     "mean": 0.0061,
+     "min": -0.0041,
+     "max": 0.0164,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    },
+    "T50": {
+     "H5": {
+      "42": 45,
+      "43": 60
+     },
+     "H1": {
+      "42": 20,
+      "43": 65
+     },
+     "F": {
+      "42": 20,
+      "43": 25
+     }
+    },
+    "levels": {
+     "H5": {
+      "42": {
+       "V": 0.995,
+       "B0": 0.9978,
+       "P": 0.9955,
+       "MTA": 0.8619
+      },
+      "43": {
+       "V": 0.9965,
+       "B0": 1.0,
+       "P": 0.9971,
+       "MTA": 0.8756
+      }
+     },
+     "H1": {
+      "42": {
+       "V": 0.9988,
+       "B0": 0.9987,
+       "P": 0.9986,
+       "MTA": 0.8803
+      },
+      "43": {
+       "V": 0.9142,
+       "B0": 0.9899,
+       "P": 0.9269,
+       "MTA": 0.8839
+      }
+     },
+     "F": {
+      "42": {
+       "V": 0.9995,
+       "B0": 0.9992,
+       "P": 0.9996,
+       "MTA": 0.902
+      },
+      "43": {
+       "V": 0.9783,
+       "B0": 0.9938,
+       "P": 0.9807,
+       "MTA": 0.9118
+      }
+     }
+    }
+   },
+   "reasons": []
+  },
+  "distributed": {
+   "verdict": "topology_neutral",
+   "strength": null,
+   "main": {
+    "P": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      0.0264,
+      0.003
+     ],
+     "mean": 0.0147,
+     "min": 0.003,
+     "max": 0.0264,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    }
+   },
+   "decomposition": {
+    "P": {
+     "frequency": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       0.0404,
+       0.0244
+      ],
+      "mean": 0.0324,
+      "min": 0.0244,
+      "max": 0.0404,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     },
+     "grouping": {
+      "label": "topology_neutral",
+      "theta": 0.1,
+      "per_seed": [
+       -0.014,
+       -0.0214
+      ],
+      "mean": -0.0177,
+      "min": -0.0214,
+      "max": -0.014,
+      "n_pass": 0,
+      "v2": "null",
+      "strength": null
+     }
+    }
+   },
+   "report": {
+    "d_MTA_H5_minus_F": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      -0.0385,
+      -0.0448
+     ],
+     "mean": -0.0417,
+     "min": -0.0448,
+     "max": -0.0385,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    },
+    "d_P_H5_minus_F": {
+     "label": "topology_neutral",
+     "theta": 0.1,
+     "per_seed": [
+      0.0264,
+      0.003
+     ],
+     "mean": 0.0147,
+     "min": 0.003,
+     "max": 0.0264,
+     "n_pass": 0,
+     "v2": "null",
+     "strength": null
+    },
+    "T50": {
+     "H5": {
+      "42": 65,
+      "43": 25
+     },
+     "H1": {
+      "42": 25,
+      "43": 35
+     },
+     "F": {
+      "42": 25,
+      "43": 30
+     }
+    },
+    "levels": {
+     "H5": {
+      "42": {
+       "V": null,
+       "B0": null,
+       "P": 0.9982,
+       "MTA": 0.8674
+      },
+      "43": {
+       "V": null,
+       "B0": null,
+       "P": 0.9977,
+       "MTA": 0.8675
+      }
+     },
+     "H1": {
+      "42": {
+       "V": null,
+       "B0": null,
+       "P": 0.9578,
+       "MTA": 0.8809
+      },
+      "43": {
+       "V": null,
+       "B0": null,
+       "P": 0.9733,
+       "MTA": 0.8799
+      }
+     },
+     "F": {
+      "42": {
+       "V": null,
+       "B0": null,
+       "P": 0.9718,
+       "MTA": 0.9059
+      },
+      "43": {
+       "V": null,
+       "B0": null,
+       "P": 0.9947,
+       "MTA": 0.9123
+      }
+     }
+    }
+   },
+   "reasons": []
+  }
+ }
+}

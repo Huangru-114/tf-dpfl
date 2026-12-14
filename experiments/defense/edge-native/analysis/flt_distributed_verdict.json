@@ -1,0 +1,266 @@
+{
+ "verdict": "partial",
+ "label": "partial",
+ "strength": "mean",
+ "flags": [],
+ "v2_goal": "null",
+ "v2_0.10": "mean_pos",
+ "accuracy_ok": false,
+ "main_quantity": "P",
+ "d_main": {
+  "label": "mean_pos",
+  "theta": 0.1,
+  "per_seed": [
+   0.2854,
+   0.0284,
+   0.0879
+  ],
+  "mean": 0.1339,
+  "min": 0.0284,
+  "max": 0.2854,
+  "n_pass": 1
+ },
+ "cost": {
+  "label": "consistent_pos",
+  "theta": 0.02,
+  "per_seed": [
+   0.0535,
+   0.0512,
+   0.0507
+  ],
+  "mean": 0.0518,
+  "min": 0.0507,
+  "max": 0.0535,
+  "n_pass": 3
+ },
+ "levels": {
+  "42": {
+   "ctrl": {
+    "V": null,
+    "B0": null,
+    "P": 0.9982,
+    "margin_p50": 5.2297,
+    "margin_v": null,
+    "MTA": 0.8674
+   },
+   "arm": {
+    "V": null,
+    "B0": null,
+    "P": 0.7128,
+    "margin_p50": 1.6878,
+    "margin_v": null,
+    "MTA": 0.8139
+   }
+  },
+  "43": {
+   "ctrl": {
+    "V": null,
+    "B0": null,
+    "P": 0.9977,
+    "margin_p50": 7.2232,
+    "margin_v": null,
+    "MTA": 0.8675
+   },
+   "arm": {
+    "V": null,
+    "B0": null,
+    "P": 0.9693,
+    "margin_p50": 6.0662,
+    "margin_v": null,
+    "MTA": 0.8162
+   }
+  },
+  "44": {
+   "ctrl": {
+    "V": null,
+    "B0": null,
+    "P": 0.9614,
+    "margin_p50": 4.4232,
+    "margin_v": null,
+    "MTA": 0.872
+   },
+   "arm": {
+    "V": null,
+    "B0": null,
+    "P": 0.8735,
+    "margin_p50": 3.4014,
+    "margin_v": null,
+    "MTA": 0.8213
+   }
+  }
+ },
+ "reasons": [],
+ "trust": {
+  "42": {
+   "auroc_benign_over_attacker": {
+    "all": 0.7431,
+    "late": 0.7061
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.098,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0426,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.0741,
+     "benign": 0.0045
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0256,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0,
+     "benign": 0.0044
+    }
+   ],
+   "n_rows": 3000
+  },
+  "43": {
+   "auroc_benign_over_attacker": {
+    "all": 0.6698,
+    "late": 0.6255
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0,
+     "benign": 0.0044
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.0351,
+     "benign": 0.0068
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0,
+     "benign": 0.011
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0,
+     "benign": 0.0132
+    }
+   ],
+   "n_rows": 3000
+  },
+  "44": {
+   "auroc_benign_over_attacker": {
+    "all": 0.6887,
+    "late": 0.6614
+   },
+   "zeroed": [
+    {
+     "rounds": [
+      1,
+      10
+     ],
+     "attacker": 0.0,
+     "benign": 0.0
+    },
+    {
+     "rounds": [
+      11,
+      20
+     ],
+     "attacker": 0.0,
+     "benign": 0.0045
+    },
+    {
+     "rounds": [
+      21,
+      30
+     ],
+     "attacker": 0.0,
+     "benign": 0.0044
+    },
+    {
+     "rounds": [
+      31,
+      40
+     ],
+     "attacker": 0.0213,
+     "benign": 0.0044
+    },
+    {
+     "rounds": [
+      41,
+      50
+     ],
+     "attacker": 0.0213,
+     "benign": 0.0022
+    },
+    {
+     "rounds": [
+      51,
+      60
+     ],
+     "attacker": 0.0476,
+     "benign": 0.0044
+    }
+   ],
+   "n_rows": 3000
+  }
+ }
+}

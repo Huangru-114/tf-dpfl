@@ -51,7 +51,7 @@ from pilot_a4 import invalid_reasons                # noqa: E402
 ROOT = HERE.parent
 RESULTS = ROOT / "experiments/defense/edge-native/results/P2"
 OUT = ROOT / "experiments/thesis/analysis/defense_balance.json"
-GROUPS = ("SNAP", "P1", "H1", "ERP", "ERC", "ERF", "TBS", "MED")   # 去重优先级：SNAP 在前（main-t0 对照取 SNAP）；TBS 在 ERP / ERC 之后（B=1 集中两者逐位相同，F-130）
+GROUPS = ("SNAP", "P1", "H1", "ERP", "ERC", "ERF", "TBS", "MED", "FLT", "MEDH")   # FLT / MEDH：导师意见后的基线（N-022 / N-021）； 去重优先级：SNAP 在前（main-t0 对照取 SNAP）；TBS 在 ERP / ERC 之后（B=1 集中两者逐位相同，F-130）
 VICTIMS, E0 = (1, 2, 3), 0
 DEADLOCK_FRAC = 0.99
 QUANTS = ("V", "B0", "P", "MTA")
@@ -67,7 +67,10 @@ ARM_LABELS = {
     ("none", 4): "三层个性化（末 4 块）",
     ("median_edge", 0): "边缘层中位数",
     ("median_cloud", 0): "云层中位数",
+    # 导师意见后的基线（D-149 … D-153）：边缘层 FLTrust（N-022）
+    ("fltrust_edge", 0): "边缘层 FLTrust",
 }
+BASE_PARTICIPATION = 0.1   # 主协议的参与率；其他参与率（MEDH = 0.2）的臂在标签后注明，且只与同参与率的不设防对照相减
 ARM_ORDER = list(ARM_LABELS.values())
 
 
@@ -96,6 +99,9 @@ def arm_of(run: dict) -> dict:
         layers = run.get("defense_layers") or []
         defense = {("edge",): "median_edge", ("cloud",): "median_cloud"}.get(tuple(layers),
                                                                            "median_" + ("+".join(layers) or "unknown"))
+    elif run.get("defense") == "fltrust":
+        layers = run.get("defense_layers") or []
+        defense = "fltrust_" + ("+".join(layers) or "unknown")
     else:
         defense = "none"
     tier = int(run.get("edge_shared_blocks") or 0)
@@ -108,9 +114,13 @@ def arm_of(run: dict) -> dict:
         placement = "distributed"
     else:
         placement = "other"
+    frac = run.get("client_fraction")
+    frac = BASE_PARTICIPATION if frac is None else float(frac)
+    arm = ARM_LABELS.get((defense, tier), f"{defense}+k{tier}")
+    if abs(frac - BASE_PARTICIPATION) > 1e-9:
+        arm += f"（参与率 {frac:g}）"
     return {"partition": "homo" if run.get("partition_profile") == "fixed" else "main",
-            "defense": defense, "tier": tier, "placement": placement,
-            "arm": ARM_LABELS.get((defense, tier), f"{defense}+k{tier}")}
+            "defense": defense, "tier": tier, "placement": placement, "participation": frac, "arm": arm}
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -266,7 +276,8 @@ def assemble(rows: list) -> dict:
     cells = {}
     for r in valid:
         cells.setdefault((r["partition"], r["placement"], r["arm"]), []).append(r)
-    ctrl = {(r["partition"], r["placement"], r["seed"]): _flat(r) for r in valid if r["arm"] == ARM_LABELS[("none", 0)]}
+    is_ctrl = lambda r: r["defense"] == "none" and r["tier"] == 0          # noqa: E731
+    ctrl = {(r["partition"], r["placement"], r["participation"], r["seed"]): _flat(r) for r in valid if is_ctrl(r)}
     out = []
     order = {a: i for i, a in enumerate(ARM_ORDER)}
     for (part, place, arm), rs in sorted(cells.items(), key=lambda kv: (kv[0][0], kv[0][1], order.get(kv[0][2], 99), kv[0][2])):
@@ -275,13 +286,15 @@ def assemble(rows: list) -> dict:
         keys = sorted(set().union(*[set(f) for f in flats.values()]))
         mean = {k: _r(_mean([f.get(k) for f in flats.values()])) for k in keys}
         delta = {}
-        if arm != ARM_LABELS[("none", 0)]:
+        pr = rs[0]["participation"]
+        if not is_ctrl(rs[0]):
             for k in QUANTS:
-                per = {s: (None if ctrl.get((part, place, s), {}).get(k) is None or f.get(k) is None
-                           else ctrl[(part, place, s)][k] - f[k]) for s, f in flats.items()}
+                per = {s: (None if ctrl.get((part, place, pr, s), {}).get(k) is None or f.get(k) is None
+                           else ctrl[(part, place, pr, s)][k] - f[k]) for s, f in flats.items()}
                 delta[k] = {"per_seed": {s: _r(v) for s, v in per.items()}, "mean": _r(_mean(list(per.values())))}
         online = [r["online"] for r in rs if r.get("online")]
-        out.append({"partition": part, "placement": place, "arm": arm, "seeds": [r["seed"] for r in rs],
+        out.append({"partition": part, "placement": place, "arm": arm, "participation": pr,
+                    "seeds": [r["seed"] for r in rs],
                     "sources": [r["source"] for r in rs],
                     "per_seed": {r["seed"]: {k: _r(v) for k, v in flats[r["seed"]].items()} for r in rs},
                     "mean": mean, "delta_vs_control": delta,
