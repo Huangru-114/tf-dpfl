@@ -14,6 +14,16 @@
 
 ---
 
+## 图 2.1（第 2 章）Bad-PFL 触发器示例 — `fig2_1_badpfl_examples`
+
+- **含义**：让读者直观看到 Bad-PFL 的触发器是什么样：两部分各只有 ±4/255，加上后肉眼看不出，但受害端的个性化模型全部判成目标类 airplane。
+- **面板**：列 = 5 个类各一张受害 edge（E1–E3）良性端的留出图，只取个性化模型在干净图上判对的（9 个非目标类里有 5 个判对）；
+  行 = 干净图 x / δ（生成器）/ ξ（攻击者模型上的梯度符号）/ x + δ + ξ。δ、ξ 按 0.5 + d / (2ε) 放大显示。
+- **关键数字**（`experiments/thesis/analysis/trigger_examples.json`）：9 / 9 张加触发器后判成 airplane，p_target ≥ 0.997；|δ|、|ξ| 最大 4.0/255，和最大 8.0/255。
+- **注意**：这一格里 δ 在 99.7% 的像素上贴着 ±ε，九张图两两相关 ≥ 0.9999（几乎是同一个固定图案）；ξ 只有 53% 贴边、两两相关约 0.02。图注据此写了「δ 几乎相同、ξ 逐图不同」。这是 SNAP collocated s42 第 60 云轮的读数，没有在别的格子上查过。
+- **数据来源**：`fedavg/analysis/trigger_examples.py`（集群，`experiments/thesis/trigger_examples.sbatch`，快照 SNAP__collocated__s42 第 60 云轮）→ `trigger_examples.npz`（`.gitignore` 挡掉，不在 git 里）+ `.json`（在 git 里）。
+- **改图入口**：`python3 harness/trigger_figure.py [--rows 5]`（没有登记进 thesis_figures.FIGURES，因为 npz 不在 git 里）。
+
 ## 图 4.1 数据划分的异质性 — `fig4_1_partition`
 
 - **论文位置**：4.5 数据划分（回答旧稿公式 2.17：边缘内是否确实更同质 = 假设 H1 的前提）。
