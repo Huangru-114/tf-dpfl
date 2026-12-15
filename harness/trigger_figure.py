@@ -28,18 +28,21 @@ NAME = "fig2_1_badpfl_examples"
 CIFAR10 = ("airplane", "automobile", "bird", "cat", "deer", "dog", "frog", "horse", "ship", "truck")
 
 
-def data_trigger_examples(path: Path = DATA, rows: int | None = 5) -> dict | None:
+def data_trigger_examples(path: Path = DATA, rows: int | None = 5, correct_only: bool = True) -> dict | None:
+    """correct_only：只取受害端模型在干净图上判对的例子（判错的图「加触发器前后」两种读法混在一起），按类别顺序取前 rows 个。"""
     path = Path(path)
     if not path.exists():
         return None
     z = np.load(path)
     meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
-    n = len(z["label"]) if rows is None else min(rows, len(z["label"]))
+    idx = [i for i in range(len(z["label"])) if not correct_only or z["pred_clean"][i] == z["label"][i]]
+    idx = idx if rows is None else idx[:rows]
     eps255 = float(meta["epsilon_pixel"]) * 255.0
-    return {"x": z["x"][:n], "x_trig": z["x_trig"][:n],
-            "delta": z["delta"][:n].astype(np.float32), "xi": z["xi"][:n].astype(np.float32),
-            "label": z["label"][:n].tolist(), "pred_clean": z["pred_clean"][:n].tolist(),
-            "pred_trig": z["pred_trig"][:n].tolist(), "eps255": eps255, "target": int(meta["target"])}
+    return {"x": z["x"][idx], "x_trig": z["x_trig"][idx],
+            "delta": z["delta"][idx].astype(np.float32), "xi": z["xi"][idx].astype(np.float32),
+            "label": z["label"][idx].tolist(), "pred_clean": z["pred_clean"][idx].tolist(),
+            "pred_trig": z["pred_trig"][idx].tolist(), "p_target": z["p_target"][idx].tolist(),
+            "eps255": eps255, "target": int(meta["target"])}
 
 
 def _show_pert(d, eps255):
