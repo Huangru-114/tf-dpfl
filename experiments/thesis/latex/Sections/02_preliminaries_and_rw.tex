@@ -568,7 +568,7 @@ SHIELD~\cite{Siriwardhana2025SHIELD} applies HDBSCAN recursively at each level.
 Lower aggregators upload several cluster means instead of a single aggregate, and only the top level chooses among them.
 The method needs no reference data and does not assume a benign majority.
 It was evaluated on hierarchies with 250 clients in 25 user networks, and with 100 clients for CIFAR-10, against source-to-target label flipping, six untargeted attacks, and one model-poisoning backdoor whose strength varies.
-RoHFL~\cite{TODO-RoHFL2023} adds reputation scores to norm and similarity checks in vehicular networks.
+RoHFL~\cite{zhou2023rohfl}, designed for vehicular networks, damps scaled updates with a logarithm-based normalization and weights the uploads by reputation scores, and it treats the intermediate aggregation nodes as possible attackers as well.
 Al-Maslamani et al.~\cite{AlMaslamani2023} run FoolsGold at each edge server and select clients by reinforcement learning, and they evaluated this on MNIST.
 SHFL~\cite{Tavallaie2024SHFL} selects clients at the edge level and aggregates at the cloud with a method based on convex optimization.
 FoggyTrust~\cite{Rassou2026FoggyTrust} gives each aggregation node below the root a small set of clean data and runs FLTrust within its group, for groups of clients that it assumes to be alike.

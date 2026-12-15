@@ -44,7 +44,7 @@
 
 | # | 位置 | 问题 | 核对时打开 / 运行 | 怎么处理 |
 |---|---|---|---|---|
-| P0-1 | 2.9 相关工作（p. 35），`02:571`，PDF 上显示为 **[?]** | `\cite{TODO-RoHFL2023}`：RoHFL 没有 bib 条目 | `T/latex/main.bib`；`E/LITERATURE.md` 第 77 行附近（旧记录）；FACTCHECK 2.9-2 | 找到 RoHFL 原文补进 bib，并核「车联网、范数 / 相似度检查加信誉分、非定向攻击」这句 |
+| P0-1 ✔（12-15：bib `zhou2023rohfl` 已加、句子按摘要改写；剩「攻击种类」一句要全文） | 2.9 相关工作（p. 35），`02:571`，原先 PDF 上显示为 **[?]** | `\cite{TODO-RoHFL2023}`：RoHFL 没有 bib 条目 | `T/latex/main.bib`；`E/LITERATURE.md` 第 77 行附近（旧记录）；FACTCHECK 2.9-2 | 找到 RoHFL 原文补进 bib，并核「车联网、范数 / 相似度检查加信誉分、非定向攻击」这句 |
 | P0-2 | 参考文献 | 5 条未核：`kerckhoffs1883cryptographie`、`LP2024`、`hsieh2020non`、`GDPR2016`、`CCPA2018` | `main.bib` 里这 5 条；`T/reviews/bib-check-2026-12-12.md` | 逐条打开 DOI / 官方页，对标题、年份、作者 |
 | P0-3 | 4.5 Alignment（p. 61），`04:706–710`，PDF 上是**红框** | `\needsinput`：官方 Bad-PFL 代码在不分层设置下复现出的精度 / ASR，以及哪两个结果没复现；确认 80.29% / 97.95% 是原文 CIFAR-10 FedRep 的值 | 原文 `fan2025bad` 表 1（第 7 页，FedRep 列）；FACTCHECK 2.8-13；你自己 Phase 1 的复现记录（`experiments/attack/bad-pfl/exp00*.notes.md` 是早期移植记录，可能有线索） | 补上数字，或者删掉红框连同那句话 |
 | P0-4 | 第 5 章 11 处有效数字 | 洗掉速率 4 位（`05:170` ×2、表 5.2 ×5）；`05:791` 的 0.0985（离门槛 0.1 只差 0.0015）；表 5.7 的 GPU 小时 0.27 / 0.24 / 0.24 | `python3 harness/thesis_numfmt.py`；`T/analysis/numfmt_triage.md`；`T/STYLE.md` §四 | 定下来是保留（在 tex 同一行加 `% numfmt-ok: 数 -- 理由`）还是改。之前的建议：全部保留，表 5.7 加表注 |
