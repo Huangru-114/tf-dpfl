@@ -2,8 +2,8 @@
 \label{chapter:methodology}
 
 \Cref{chapter:adversary} fixed the system under study: a cloud server, four edge
-servers that each stand for one institution, and 100 clients that train FedRep
-personalized models, attacked by the Bad-PFL adversary. This chapter describes how
+servers that each stand for one institution, and 100 clients that train \gls{FedRep}
+personalized models, attacked by the \gls{BadPFL} adversary. This chapter describes how
 we study that system. \Cref{sec:research-approach} presents the research approach,
 \cref{sec:I_W-decomposicion} the injection--washing decomposition, and
 \cref{sec:defense-design} the defenses that we design and compare.
@@ -15,9 +15,8 @@ results follow in \cref{chapter:performance}.
 \section{Research Approach}
 \label{sec:research-approach}
 
-\textbf{Three phases.}
 \Cref{fig:research-process} shows the three phases of the work. Phase~1 confirmed,
-with the official Bad-PFL code in the flat (two-tier) setting of the original
+with the official \gls{BadPFL} code in the flat (two-tier) setting of the original
 paper, that the attack behaves as reported (\cref{sec:alignment}). The findings of
 Phase~2 (\cref{sec:backdoor-dynamics,sec:observability}) became the design
 requirements of Phase~3 (\cref{sec:design-requirements}), in which we evaluate
@@ -74,7 +73,7 @@ purposes. It describes how the backdoor spreads (\cref{sec:backdoor-dynamics}),
 and it puts defenses that act at different points of the protocol on one common
 scale (\cref{sec:edge-Side-defenses}).
 
-\textbf{Definition.}
+\paragraph{Definition.}
 Let $a_e(k)$ be the \gls{ASR} of the benign clients of victim edge $e$ at the end
 of cloud round $k$, after its last edge round. Let $a_e^{+}(k)$ be the
 \gls{ASR} at the start of cloud round $k$, after the cloud has broadcast the
@@ -105,7 +104,7 @@ round~1 is excluded because it has no preceding end-of-round point, and the
 second half is excluded because saturation compresses the \gls{ASR} terms
 there.
 
-\textbf{Where a defense acts.}
+\paragraph{Where a defense acts.}
 The decomposition separates the points at which a defense can act. Two defenses
 reduce the injection by changing what an edge sends to the cloud. Edge-shared
 blocks keep part of the model from leaving the edge
@@ -126,9 +125,7 @@ are reported in \cref{chapter:performance}.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig4_2_decomposition}
-    \caption{Injection--washing decomposition of one run (no defense, concentrated
-    placement, seed 42, victim edges, first 15 cloud rounds): (a) \gls{ASR}, (b) trigger
-    margin. Vertical segments: cloud aggregations; dots: evaluation points.}
+    \caption{Injection--washing decomposition of one run in the victim edges (no defense, seed 42). Vertical segments: cloud aggregations.}
     \label{fig:decomposition}
 \end{figure}
 
@@ -172,7 +169,7 @@ points to the measurement that it rests on (\cref{chapter:performance}).
         change to what it injects. Forging the statistics removes the
         separation of the reference score of \cref{sec:Detection-based-comparators}
         and weakens, but does not reliably remove, that of the statistics norm, at
-        no cost to the attack (\cref{sec:eval-adaptive}).
+        no cost to the attack (\cref{sec:eval-detection}).
 \end{enumerate}
 
 These requirements favor defenses that do not try to decide which client is
@@ -212,7 +209,7 @@ comparators, the clean set of the edge.
 \subsection{Edge-Shared Blocks}
 \label{sec:Edge-shared-blocks}
 
-FedRep divides the model into a body that all clients share and a classification
+\gls{FedRep} divides the model into a body that all clients share and a classification
 head that each client keeps~\cite{collins2021exploiting}. Edge-shared blocks keep
 the last $B$ residual blocks of the body inside the edge. These blocks form the
 edge-shared part $\thedge$ of the parameter partition in \cref{eq:partition}. It is
@@ -222,7 +219,7 @@ uploaded to the cloud (\cref{tab:param-partition,fig:system-model}).
 In our implementation, the cloud aggregation restores the edge-shared part of each
 edge to its value before the aggregation. Apart from the initial model, the cloud
 broadcast does not overwrite it. With $B=0$ the part is empty and the system is
-the FedRep baseline.
+the \gls{FedRep} baseline.
 
 The motivation comes from the propagation mechanism of
 \cref{sec:backdoor-dynamics}. The backdoor enters a victim edge through cloud
@@ -231,7 +228,7 @@ aggregation can carry the backdoor only through the remaining part. In addition,
 the last blocks of a victim edge are trained only by the benign clients of that
 edge.
 
-\textbf{Size and cost.}
+\paragraph{Size and cost.}
 The last residual block alone holds 75.0\% of the body.
 \Cref{tab:edge-shared-size} shows the part that is still uploaded to the cloud for
 $B=1$, 2, and 4. The defense adds no computation and, with $B=1$, reduces the
@@ -239,12 +236,11 @@ volume uploaded to the cloud by about three quarters. Its cost is that the cloud
 longer holds a complete model. The global model contains the edge-shared part only
 at its initial value, so there is no single global model that could be deployed
 outside the participating edges. We implemented the defense for hierarchical
-FedRep with ResNet-10 only.
+\gls{FedRep} with ResNet-10 only.
 
 \begin{table}[htbp]
   \centering
-  \caption{Part of the body that is still uploaded to the cloud (out of
-  4\,903\,872 coordinates; the counts include the \gls{BN} running statistics).}
+  \caption{Share of the body that is still uploaded to the cloud (of 4\,903\,872 coordinates, including the \acrshort{BN} running statistics).}
   \label{tab:edge-shared-size}
   \renewcommand{\arraystretch}{1.15}
   \begin{tabular}{@{}rrr@{}}
@@ -258,12 +254,12 @@ FedRep with ResNet-10 only.
   \end{tabular}
 \end{table}
 
-\textbf{Relation to existing work.}
+\paragraph{Relation to existing work.}
 Edge-shared blocks are related to two recent defenses that isolate parts of the
 model, but they isolate by institution and need no detection.
-FeatShield~\cite{Tan2025FeatShield} keeps on each client a local feature extractor
+\gls{FeatShield}~\cite{Tan2025FeatShield} keeps on each client a local feature extractor
 that is never aggregated, and aligns it with the global extractor.
-FLVaccin~\cite{FLVaccin2026} quarantines clients adaptively by depth and round in
+\gls{FLVaccin}~\cite{FLVaccin2026} quarantines clients adaptively by depth and round in
 a hierarchy, and its root rejects a backbone whose validation trend deteriorates.
 Edge-shared blocks are static, and all clients of an institution still pool their
 data through the shared part. Edge-level personalization methods in hierarchical
@@ -282,7 +278,7 @@ before the cloud aggregates, which satisfies D1 and D2. The step does not need t
 know which clients are malicious, or even whether the edge hosts any, which
 satisfies D3. All four edge servers apply it in the same way.
 
-\textbf{Shared adversarial unlearning.}
+\paragraph{Shared adversarial unlearning.}
 We use \gls{SAU}~\cite{wei2023sau}, in the implementation of
 BackdoorBench~\cite{wu2022backdoorbench}. \gls{SAU} purifies a model with a small
 clean set by unlearning \emph{shared} adversarial examples, inputs that are
@@ -301,7 +297,7 @@ with $\lVert u\rVert_\infty\le\epsilon_{\mathrm{SAU}}$ that maximizes
   \label{eq:sau-inner}
 \end{equation}
 where $\ell_{\mathrm{CE}}$ is the cross-entropy and $\mathrm{JS}$ the
-Jensen--Shannon divergence. Each term is summed only over the samples on which it
+Jensen--Shannon divergence~\cite{lin1991divergence}. Each term is summed only over the samples on which it
 has not yet been achieved. A model whose prediction already differs from its
 clean prediction contributes no cross-entropy term. Samples that are already
 shared adversarial examples contribute no divergence term. The perturbation is
@@ -324,7 +320,7 @@ $f_{\mathrm{pre}}$ assigns, so that a perturbed input is either classified
 correctly or classified differently by the two models. \Cref{alg:hardening}
 summarizes one hardening.
 
-\textbf{Hyperparameters.}
+\paragraph{Hyperparameters.}
 \Cref{tab:hardening-hyper} lists the hyperparameters, which follow the
 BackdoorBench implementation. Unlike the official code, we keep perturbed inputs
 within the valid pixel range. One hardening takes about 53 seconds, which
@@ -379,7 +375,7 @@ increases the training wall-clock time by 116\%.
   \end{algorithmic}
 \end{algorithm}
 
-\textbf{How the configuration was chosen.}
+\paragraph{How the configuration was chosen.}
 We chose the configuration offline, on saved model snapshots
 (\cref{sec:offline-probes}), from the 36 candidates in
 \cref{tab:hardening-candidates}. A pre-registered rule (a decision rule fixed
@@ -450,13 +446,13 @@ recognize attackers after all. Statistics clustering clusters the uploaded \gls{
 statistics as a whole, and reference filtering compares them with statistics that the
 edge computes on its own clean set. \gls{BN} statistics have already been used to
 detect malicious clients in flat \gls{FL}, by the defense of Cui et
-al.~\cite{cui2026ccs}, referred to as CCS below, and by BNGuard~\cite{xu2025bnguard}.
+al.~\cite{cui2026ccs}, referred to as \gls{CCS} below, and by \gls{BNGuard}~\cite{xu2025bnguard}.
 Statistics-based detection is therefore not a contribution of this thesis, and we
 use it as a comparator.
 
-\textbf{Statistics clustering.}
+\paragraph{Statistics clustering.}
 Statistics clustering follows the server-side clustering step of
-CCS~\cite{cui2026ccs}. The server concatenates the uploaded \gls{BN} running means
+\gls{CCS}~\cite{cui2026ccs}. The server concatenates the uploaded \gls{BN} running means
 and variances of each client into one vector and clusters these vectors with
 \gls{HDBSCAN}~\cite{campello2013hdbscan}, using cosine distance, a minimum cluster
 size of $\lfloor n/2\rfloor+2$ for $n$ uploads, and a minimum of one sample. Clients
@@ -468,7 +464,7 @@ our main protocol. We also run a variant that clusters over a cache, which adds 
 current uploads the most recent upload of every other client, and removes no client
 when the cache holds fewer than five.
 
-\textbf{Reference filtering.}
+\paragraph{Reference filtering.}
 Reference filtering uses the clean set of the edge to check uploads. The \gls{BN}
 statistics in an upload were accumulated on the client's own training batches,
 poisoned ones included, whereas the edge can compute what the same weights produce on
@@ -511,7 +507,7 @@ run.
 
 A defense has to lower the \gls{ASR} while keeping the accuracy of the main task.
 Adversarial training at the clients is a defense of this kind that does not ask the
-edge to recognize attackers, and it is the second half of CCS~\cite{cui2026ccs}, whose
+edge to recognize attackers, and it is the second half of \gls{CCS}~\cite{cui2026ccs}, whose
 clustering step is statistics clustering. Each benign client trains on adversarial
 examples that are made from a randomly placed polygonal patch of uniform noise,
 refined by several gradient steps, and two further loss terms keep the outputs on
@@ -521,10 +517,10 @@ clustering in the flat setting, and report both in \cref{sec:eval-adversarial}.
 \subsection{Baselines}
 \label{sec:defense-baselines}
 
-\textbf{No defense.} The control for every defense is the same run with
+\paragraph{No defense.} The control for every defense is the same run with
 $B=0$ and no defense, and otherwise identical settings.
 
-\textbf{Flat settings.} We use two flat settings for two different purposes
+\paragraph{Flat settings.} We use two flat settings for two different purposes
 (\cref{tab:two-settings}). The \emph{matched flat setting} differs from the main
 setting only in the aggregation topology and is the control for the effect of the
 topology (\cref{sec:topology}). The \emph{comparator flat setting} is the setting of
@@ -532,7 +528,7 @@ the statistics-clustering and adversarial-training comparators, which we took fr
 their original implementation; it differs from the main setting in several respects
 at once and is compared only with its own control.
 
-\textbf{Coordinate-wise median.} The coordinate-wise
+\paragraph{Coordinate-wise median.} The coordinate-wise
 median~\cite{yin2018byzantine} replaces the average either at the edge layer, over
 the uploads of an edge round, or at the cloud layer, over the four edge models. It
 has no hyperparameters. At the participation rate of the main protocol, 0.1, an edge % numfmt-ok: 0.1 -- design value (participation rate)
@@ -541,7 +537,7 @@ their mean. We therefore also run the edge-layer median at a participation rate 
 0.2, where each edge round aggregates five uploads, and compare it with a control
 without defense at the same rate (\cref{sec:baselines}).
 
-\textbf{FLTrust.} \gls{FLTrust}~\cite{cao2020fltrust} lets a server that holds a
+\paragraph{FLTrust.} This defense~\cite{cao2020fltrust} lets a server that holds a
 small clean dataset compute a reference update and weight each client update by how
 well its direction agrees with the reference (\cref{subsec:reference}). It fits the hierarchical setting without new
 assumptions, because the edge server is trusted and holds a clean set
@@ -562,8 +558,8 @@ scores are zero, the edge model is left unchanged for that edge round.
 \section{Experimental Setup}
 \label{sec:experimental-setup}
 
-We reimplemented Bad-PFL and hierarchical FedRep in TensorFlow. The ResNet-10
-follows the official PyTorch implementation in the padding of its stride-2
+We reimplemented \gls{BadPFL} and hierarchical \gls{FedRep} in TensorFlow~\cite{abadi2016tensorflow}. The ResNet-10
+follows the official PyTorch~\cite{paszke2019pytorch} implementation in the padding of its stride-2
 convolutions, the momentum and epsilon of its \gls{BN} layers, and its
 initialization. Each configuration was generated from a common template and is
 stored, with its hash, in the result file of the run. \Cref{tab:experimental_setup}
@@ -573,11 +569,11 @@ All runs use the deterministic operators of TensorFlow, and each run writes a
 checksum of the model weights after each round. With the same configuration and
 the same seed, runs on different nodes and in different jobs produced identical
 checksums in each round and metrics that agree to four decimals, provided that each
-run used exactly four CPU cores, because the number of cores changes the result.
+run used exactly four \gls{CPU} cores, because the number of cores changes the result.
 Some measurements, such as the evaluation after each cloud aggregation
 (\cref{sec:I_W-decomposicion}) and the scoring of uploads
 (\cref{sec:Detection-based-comparators}), are computed by code that we added to the
-training loop. On the GPU, switching this code on left the checksum of each round
+training loop. On the \gls{GPU}, switching this code on left the checksum of each round
 unchanged.
 
 \begin{table}[htbp]
@@ -589,22 +585,22 @@ unchanged.
 \toprule
 Item & Value \\
 \midrule
-Data & CIFAR-10; official training and test sets merged into 60\,000 images (6\,000 per class) and re-split, as in PFLlib~\cite{zhang2025pfllib}; $100\times500$ client images and $4\times500$ clean images drawn without replacement \\
+Data & CIFAR-10~\cite{krizhevsky2009learning}; official training and test sets merged into 60\,000 images (6\,000 per class) and re-split, as in PFLlib~\cite{zhang2025pfllib}; $100\times500$ client images and $4\times500$ clean images drawn without replacement \\
 Preprocessing & Per-channel standardization; per batch, random horizontal flip ($p=0.5$) and zero padding of 4 pixels in the standardized space (the mean color), then a random $32\times32$ crop; reshuffled and re-augmented every epoch, last incomplete batch dropped \\ % numfmt-ok: 0.5 -- hyperparameter (flip probability)
 Model & ResNet-10 (\cref{sec:system-model}), aligned with the official PyTorch implementation \\
 Clients & 100 = 4 edge servers $\times$ 25, in contiguous blocks; 500 images per client = 375 training + 125 held-out \\
 Participation & 10\% of all clients per edge round (10 clients, 2--3 per edge server); the remainder of the quota rotates by effective round \\
-Personalization & FedRep, head first: head 1 epoch (about 11 steps), then body 5 epochs (about 55 steps); head and \gls{BN} running statistics private (uploaded, never sent down), \gls{BN} $\gamma,\beta$ shared \\
+Personalization & \gls{FedRep}, head first: head 1 epoch (about 11 steps), then body 5 epochs (about 55 steps); head and \gls{BN} running statistics private (uploaded, never sent down), \gls{BN} $\gamma,\beta$ shared \\
 Optimization & Batch size 32; \gls{SGD} without momentum; cross-entropy \\
 Learning rate & Body $0.1\cdot0.992^{t}$, head $0.005\cdot0.992^{t}$, $t$ = effective round \\
 Hierarchy & $R=5$ edge rounds per cloud round, 60 cloud rounds = 300 effective rounds, fixed; mechanism study also $R\in\{10,20\}$ with 300 effective rounds \\
-Attack & Bad-PFL, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body phase only); $y_t=0$; $\epsilon_\xi=\epsilon_\delta=4/255$; shared generator, 30 steps per round, learning rate 0.01, architecture and initialization of the official code \\ % numfmt-ok: 0.2 0.01 -- hyperparameters (poison ratio, learning rate)
+Attack & \gls{BadPFL}, 10 malicious clients; $\rho=0.2$ (per-sample Bernoulli, body phase only); $y_t=0$; $\epsilon_\xi=\epsilon_\delta=4/255$; shared generator, 30 steps per round, learning rate 0.01, architecture and initialization of the official code \\ % numfmt-ok: 0.2 0.01 -- hyperparameters (poison ratio, learning rate)
 Placement & Concentrated $[10,0,0,0]$; dispersed $[3,3,2,2]$; boundary probe $[9,1,0,0]$ \\
 Edge clean set & 500 images per edge server, disjoint from all clients, secret \\
 Seeds & 42, 43, 44 (one comparator also 45, 46); development runs 41 \\
 Evaluation & End of each cloud round, plus one point after each cloud broadcast from cloud round 2; final value = mean of the last 10 evaluations at the end of a cloud round (cloud rounds 51--60) \\
 Snapshots & Cloud rounds 6, 15 and 60 (snapshot runs only) \\
-Determinism & Deterministic operators; exactly 4 CPU cores per run \\
+Determinism & Deterministic operators; exactly 4 \gls{CPU} cores per run \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -640,20 +636,20 @@ comparator flat setting (0.810 with shared statistics, mean of three seeds).
     \midrule
     Topology & Hierarchical: 4 edge servers $\times$ 25 clients, $R=5$ (also $R=1$)
       & Flat: 1 server $\times$ 100 clients in 4 groups of 25 & Flat: 1 server $\times$ 100 clients \\
-    Personalization & FedRep & FedRep & FedRep \\
+    Personalization & \gls{FedRep} & \gls{FedRep} & \gls{FedRep} \\
     \gls{BN} statistics & Private (uploaded, never sent down) & Same as main & Shared (aggregated with the body) \\
     Model & ResNet-10 & Same as main & ResNet-10 with a private projection network \\
     Partition & Institution-style, equal client sizes & Same as main, client by client & Per-class Dirichlet(0.5), unequal client sizes \\ % numfmt-ok: 0.5 -- hyperparameter (Dirichlet parameter)
     Client selection & 10\% per effective round, quota per edge & Same clients in each effective round & 10\% per round \\
     Length & 60 cloud rounds = 300 effective rounds & 300 rounds & 300 rounds \\
-    Attack & Bad-PFL, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same as main, same attackers & Same attack \\ % numfmt-ok: 0.2 -- hyperparameter (poison ratio)
+    Attack & \gls{BadPFL}, 10\% malicious clients, $\rho=0.2$, $\lVert\xi+\delta\rVert_\infty\le8/255$ & Same as main, same attackers & Same attack \\ % numfmt-ok: 0.2 -- hyperparameter (poison ratio)
     Used for & All defenses & Effect of the topology & Statistics clustering, adversarial training \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\textbf{Adaptive attacker.} To test requirement D3, we also run an attacker that
-forges the \gls{BN} statistics in its upload (\cref{sec:eval-adaptive}). It poisons
+\paragraph{Adaptive attacker.} To test requirement D3, we also run an attacker that
+forges the \gls{BN} statistics in its upload (\cref{sec:eval-detection}). It poisons
 and trains the shared generator as the honest attacker does. During the body phase,
 at every step and before the trigger is added, it passes the clean images of the batch
 through the current weights in training mode and accumulates their statistics with the
@@ -670,15 +666,15 @@ the opposite direction, chosen at random. Its change is therefore about as large
 the forging attacker but has no consistent direction. Both questions use a threshold
 of 0.10.
 
-\textbf{Compute.} All runs were executed on a GPU cluster. A run of the hierarchical
-main setting needs about 17\,GiB of GPU memory. We therefore ran the three seeds of
-one configuration in parallel on one GPU, and such a job took 3.9--4.4 hours of
+\paragraph{Compute.} All runs were executed on a \gls{GPU} cluster. A run of the hierarchical
+main setting needs about 17\,GiB of \gls{GPU} memory. We therefore ran the three seeds of
+one configuration in parallel on one \gls{GPU}, and such a job took 3.9--4.4 hours of
 wall-clock time.
 
 % ============================================================================
 \section{Alignment with the Official Implementation}
 \label{sec:alignment}
-We compared our implementation line by line with the official Bad-PFL code and
+We compared our implementation line by line with the official \gls{BadPFL} code and
 paper~\cite{fan2025bad} and found 24 differences. We resolved 14 of them and kept
 ten deliberately (\cref{tab:deviations}). Eight of the 14 were resolved by changing
 our implementation to match the official code: the construction of $\xi$ (a single
@@ -692,7 +688,7 @@ One of the 14 follows the paper instead of the code, namely poisoning in the bod
 phase only. The remaining five are our own decisions with no counterpart in the
 official code: which \gls{ASR} is the main metric, deterministic operators, the
 removal of unused configuration options, the ownership of the \gls{BN} statistics
-under FedRep, and the model on which accuracy and \gls{ASR} are measured.
+under \gls{FedRep}, and the model on which accuracy and \gls{ASR} are measured.
 
 Our rule was that the definition of the attack must match the official one. Choices
 of the training protocol are not changed only for the sake of alignment, and a tuned
@@ -704,8 +700,8 @@ client is its probe set. Metrics are reported per edge. An adaptive stopping rul
 exists, which the main runs do not use because they have a fixed length.
 
 The original paper reports a clean accuracy of 80.29\% and an \gls{ASR} of 97.95\%
-for FedRep without defense~\cite{fan2025bad}.
-\needsinput{The same two measures obtained with the official Bad-PFL code in the flat
+for \gls{FedRep} without defense~\cite{fan2025bad}.
+\needsinput{The same two measures obtained with the official \gls{BadPFL} code in the flat
 setting (Phase~1), and which two results were not reproduced. Please also confirm that
 the two values above are the ones of the paper for CIFAR-10.}
 
@@ -731,14 +727,14 @@ the two values above are the ones of the paper for CIFAR-10.}
       & In an exploratory comparison with the official preprocessing, clean accuracy was about 0.10 lower \\ % numfmt-ok: 0.10 -- approximate, exploratory comparison without an archived value
     Data partition & Per-client Dirichlet(0.5) & Institution-style partition (\cref{sec:data-partition}) % numfmt-ok: 0.5 -- hyperparameter (Dirichlet parameter)
       & The questions require control over what each edge holds; equal client sizes kept \\
-    FedRep local training & Head and body as the local model (paper) & Head 1 epoch at 0.005, then body 5 epochs
+    \gls{FedRep} local training & Head and body as the local model (paper) & Head 1 epoch at 0.005, then body 5 epochs
       & The low head learning rate was tuned against overfitting of the head \\
     Numerical precision & Mixed precision & 32-bit floating point
       & Mixed precision in TensorFlow is a global policy that would also change the softmax, \gls{BN} and trigger computations \\
     Training length & 1\,000 rounds (paper) & 300 effective rounds
       & About 150 epochs per client, beyond the convergence point reported in the paper \\
-    FedRep training order & No FedRep in the executed code & Head first
-      & Order of the original FedRep code and of PFLlib; body first gave lower clean accuracy in a pilot \\
+    \gls{FedRep} training order & No \gls{FedRep} in the executed code & Head first
+      & Order of the original \gls{FedRep} code and of PFLlib; body first gave lower clean accuracy in a pilot \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -747,7 +743,7 @@ the two values above are the ones of the paper for CIFAR-10.}
 \section{Data Partitions}
 \label{sec:data-partition}
 
-\textbf{Institution-style partition.}
+\paragraph{Institution-style partition.}
 In the main partition, each edge resembles an institution with its own class
 distribution (\cref{tab:class-proportions}). Edge~0 is balanced. Each of edges 1--3
 over-represents one pair of classes, with a proportion of 0.25 per class, and
@@ -780,7 +776,7 @@ clients.
   \end{tabular}
 \end{table}
 
-\textbf{Other partitions.}
+\paragraph{Other partitions.}
 Four further partitions are used in parts of the evaluation (\cref{tab:split-map}).
 
 The \emph{more homogeneous variant} keeps the class distributions and the clean sets
@@ -809,10 +805,10 @@ $(0.30, 0.03, 0.03, 0.03)$, $(0.10, 0.10, 0.10, 0.005)$ and $(0.005, 0.10, 0.10,
 0.10)$ at edges 0 to 3, instead of $0.10$ everywhere.
 
 Finally, the \emph{per-class Dirichlet partition} is the
-standard non-IID partition of PFLlib~\cite{zhang2025pfllib}. It splits the images of
+standard \gls{NONIID} partition of PFLlib~\cite{zhang2025pfllib}. It splits the images of
 each class among the clients with Dirichlet proportions of parameter 0.5, gives the
 clients unequal sizes and provides no edge clean set. Its label skew is of the same
-magnitude as that of the Dirichlet(0.5) partition of the official Bad-PFL code, which
+magnitude as that of the Dirichlet(0.5) partition of the official \gls{BadPFL} code, which
 gives all clients the same size.
 
 \begin{table}[htbp]
@@ -834,7 +830,7 @@ gives all clients the same size.
   \end{tabular}
 \end{table}
 
-\textbf{Heterogeneity.}
+\paragraph{Heterogeneity.}
 Whether the edge view could help detection depends on whether clients within an edge
 are more alike than clients of different edges, which is the premise of
 Hypothesis~1. We measure it with the \gls{TV} distance between the class
@@ -865,9 +861,7 @@ distribution of features within a class.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig4_1_partition}
-    \caption{Heterogeneity of the data partitions (mean of three seeds): mean \gls{TV}
-    distance between the class distributions of two clients in the same edge (dark) and in
-    different edges (hatched), with their ratio below each partition.}
+    \caption{Heterogeneity of the data partitions: mean \acrshort{TV} distance between two clients in the same edge and in different edges.}
     \label{fig:partition}
 \end{figure}
 
@@ -875,34 +869,34 @@ distribution of features within a class.
 \section{Evaluation Protocol and Metrics}
 \label{sec:evaluation-protocol}
 
-\textbf{Evaluated model.} Each client is evaluated on its current personalized model (\cref{sec:system-model}): the current body of its edge combined with the client's own head and \gls{BN} statistics. Clean accuracy and \gls{ASR} are measured on the same model and on the same data, the held-out shard of 125 images of the client. The partition assigns each image to exactly one client, so the held-out shards are disjoint from all training data. The last-trained personalized model, which is the model that the client held after its most recent participation, is reported as a secondary column. To save compute, we evaluate it at every other evaluation point.
+\paragraph{Evaluated model.} Each client is evaluated on its current personalized model (\cref{sec:system-model}): the current body of its edge combined with the client's own head and \gls{BN} statistics. Clean accuracy and \gls{ASR} are measured on the same model and on the same data, the held-out shard of 125 images of the client. The partition assigns each image to exactly one client, so the held-out shards are disjoint from all training data. The last-trained personalized model, which is the model that the client held after its most recent participation, is reported as a secondary column. To save compute, we evaluate it at every other evaluation point.
 
-\textbf{Attack success rate.} Let $D_i$ be the held-out shard of client $i$, $T$ the trigger and $f_i$ the current personalized model of the client. The \gls{ASR} of client $i$ is the fraction of triggered non-target samples that the model classifies as the target class $y_t$,
+\paragraph{Attack success rate.} Let $D_i$ be the held-out shard of client $i$, $T$ the trigger and $f_i$ the current personalized model of the client. The \gls{ASR} of client $i$ is the fraction of triggered non-target samples that the model classifies as the target class $y_t$,
 \begin{equation}
   \mathrm{ASR}_i=\frac{\bigl|\{x\in D_i:\ y(x)\neq y_t,\ f_i(T(x))=y_t\}\bigr|}{\bigl|\{x\in D_i:\ y(x)\neq y_t\}\bigr|},
   \label{eq:asr}
 \end{equation}
-and the \gls{ASR} of a group $G$ of benign clients is the unweighted mean of $\mathrm{ASR}_i$ over $i\in G$. The groups are the following. For the \emph{victim edges}, we average the \gls{ASR} within each of edges 1--3 and then over the three edges. The \emph{benign clients of the attacker edge} are the 15 benign clients of edge~0, and we report them separately. Under dispersed placement, where each edge contains attackers, all benign clients form one group. The evaluation trigger uses one malicious client, fixed per seed, as in the official code: $\xi$ is computed on the current personalized model of that client (the official code uses the model that the client last trained), and $\delta$ comes from the shared generator. We record four variants of the \gls{ASR}, which count non-target samples or all samples and benign clients or all clients. The main metric is the first of each pair, and the variant that matches the Bad-PFL paper (all samples, all clients) is a secondary column.
+and the \gls{ASR} of a group $G$ of benign clients is the unweighted mean of $\mathrm{ASR}_i$ over $i\in G$. The groups are the following. For the \emph{victim edges}, we average the \gls{ASR} within each of edges 1--3 and then over the three edges. The \emph{benign clients of the attacker edge} are the 15 benign clients of edge~0, and we report them separately. Under dispersed placement, where each edge contains attackers, all benign clients form one group. The evaluation trigger uses one malicious client, fixed per seed, as in the official code: $\xi$ is computed on the current personalized model of that client (the official code uses the model that the client last trained), and $\delta$ comes from the shared generator. We record four variants of the \gls{ASR}, which count non-target samples or all samples and benign clients or all clients. The main metric is the first of each pair, and the variant that matches the \gls{BadPFL} paper (all samples, all clients) is a secondary column.
 
-\textbf{Clean accuracy.} Let $\mathrm{acc}_i$ be the fraction of samples of $D_i$ that the current personalized model of client $i$ classifies correctly, and $n_i$ the number of training samples of the client. The clean accuracy is computed for all 100 clients, attackers included,
+\paragraph{Clean accuracy.} Let $\mathrm{acc}_i$ be the fraction of samples of $D_i$ that the current personalized model of client $i$ classifies correctly, and $n_i$ the number of training samples of the client. The clean accuracy is computed for all 100 clients, attackers included,
 \begin{equation}
   \mathrm{Acc}=\frac{\sum_i n_i\,\mathrm{acc}_i}{\sum_i n_i},
   \label{eq:acc}
 \end{equation}
 which is the unweighted mean here, since each client holds 375 training samples. The private \gls{BN} statistics of the current personalized model were accumulated during the last participation of the client and do not follow the body as it changes afterwards. The current personalized model therefore underestimates the clean accuracy. Differences between a defense and its control are measured in the same way and are not affected, but absolute accuracies should be read with this offset in mind.
 
-\textbf{Time axis and final values.} A full evaluation takes place at the end of each cloud round, which is every 5 effective rounds in the main setting. From cloud round~2 on, a lighter evaluation of the current personalized models, with \gls{ASR} and clean accuracy only, takes place after each cloud broadcast and before the first edge round. These are the points $a_e^{+}(k)$ of \cref{sec:I_W-decomposicion}. The final value of a run is the mean of its last 10 full evaluations, at the end of cloud rounds 51--60.
+\paragraph{Time axis and final values.} A full evaluation takes place at the end of each cloud round, which is every 5 effective rounds in the main setting. From cloud round~2 on, a lighter evaluation of the current personalized models, with \gls{ASR} and clean accuracy only, takes place after each cloud broadcast and before the first edge round. These are the points $a_e^{+}(k)$ of \cref{sec:I_W-decomposicion}. The final value of a run is the mean of its last 10 full evaluations, at the end of cloud rounds 51--60.
 
-\textbf{Trigger margin, trigger floor and headline values.} For a triggered sample $T(x)$, the margin is the log-probability of the target class minus the largest log-probability of any other class. The \emph{trigger margin} of a group of benign clients is the median of this quantity over the triggered samples of the group, pooled over its clients,
+\paragraph{Trigger margin, trigger floor and headline values.} For a triggered sample $T(x)$, the margin is the log-probability of the target class minus the largest log-probability of any other class. The \emph{trigger margin} of a group of benign clients is the median of this quantity over the triggered samples of the group, pooled over its clients,
 \begin{equation}
   \operatorname*{median}_{x}\Bigl(\log p(y_t\mid T(x))-\max_{k\neq y_t}\log p(k\mid T(x))\Bigr).
   \label{eq:margin}
 \end{equation}
 It is positive when more than half of the triggered samples are classified as the target class, and it keeps changing when the \gls{ASR} has saturated. The \emph{trigger floor} is the \gls{ASR} of the same trigger when the attackers are present but do not poison ($\rho=0$, generator trained as usual), and the \emph{excess attack success rate} is the \gls{ASR} minus the floor. Headline values are reported in \gls{ASR} by default, and in trigger margin when the control has saturated (\gls{ASR} $\geq0.95$) or both arms lie at the floor.
 
-\textbf{Detection metrics.} A score that is meant to separate malicious from benign uploads is evaluated by its \gls{AUROC}, which is the probability that a randomly chosen malicious upload has a higher score than a randomly chosen benign one, and by its \gls{TPR} at an \gls{FPR} of 5\%, which is the fraction of malicious uploads whose score exceeds the 95th percentile of the benign scores. We compute each score in two views. A score is standardized against a comparison pool: we subtract the median of the same score over the pool and divide by the median absolute deviation of the pool, so that an upload far above its pool receives a large value. The pools are formed within windows of 20 effective rounds, and an edge receives about 50 uploads in such a window. In the edge view, the pool is formed by the uploads of the same edge in the window. In the global view, it is an equally large random sample of the uploads of all edges in the window. The two views therefore differ only in where the comparison pool comes from. The scores themselves are defined in \cref{sec:Detection-based-comparators}, and the results are in \cref{sec:observability}. Durability, the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is defined in \cref{subsec:metrics}. % numfmt-ok: 0.5 -- threshold (durability)
+\paragraph{Detection metrics.} A score that is meant to separate malicious from benign uploads is evaluated by its \gls{AUROC}, which is the probability that a randomly chosen malicious upload has a higher score than a randomly chosen benign one. For filtering defenses, which discard uploads online, we report instead how often the uploads of the attackers pass the threshold and, for each benign client, the share of its uploads that are wrongly discarded, as a distribution over the benign clients (\cref{sec:eval-detection}). We compute each score in two views. A score is standardized against a comparison pool: we subtract the median of the same score over the pool and divide by the median absolute deviation of the pool, so that an upload far above its pool receives a large value. The pools are formed within windows of 20 effective rounds, and an edge receives about 50 uploads in such a window. In the edge view, the pool is formed by the uploads of the same edge in the window. In the global view, it is an equally large random sample of the uploads of all edges in the window. The two views therefore differ only in where the comparison pool comes from. The scores themselves are defined in \cref{sec:Detection-based-comparators}, and the results are in \cref{sec:observability}. Durability, the time for which the \gls{ASR} stays above 0.5 after the attackers stop, is defined in \cref{subsec:metrics}. % numfmt-ok: 0.5 -- threshold (durability)
 
-\textbf{Goal of the defenses.} A defense should lower the \gls{ASR} by at least 0.5 and lower
+\paragraph{Goal of the defenses.} A defense should lower the \gls{ASR} by at least 0.5 and lower
 the accuracy of the current personalized model by at most 0.02, both in the comparison with the
 no-defense run of the same seed.
 

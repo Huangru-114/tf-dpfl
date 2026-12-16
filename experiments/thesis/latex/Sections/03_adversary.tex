@@ -8,6 +8,9 @@ This chapter fixes the formal setting for the rest of the thesis.
 \section{Backdoor Attacks: Formalization and Metrics}
 \label{sec:backdoor-formal}
 
+\subsection{Formalization}
+\label{subsec:formalization}
+
 Let $\mathcal{X}$ be the input space and $\mathcal{Y}$ the label space.
 A classifier with parameters $\theta$ maps an input $x$ to a probability $f(x;\theta)$ for each class, and the predicted label is the class with the largest probability.
 The attacker wants the classifier to output a target class $y_t\in\mathcal{Y}$ for every input that carries a trigger, and to classify clean inputs correctly.
@@ -45,7 +48,7 @@ It is the main measure of how effective a backdoor is.
 We count only inputs whose true class differs from $y_t$, since the model classifies an input of the target class correctly without any backdoor (\cref{sec:evaluation-protocol}).
 
 \emph{Durability} is the time for which the backdoor outlives the attacker.
-Neurotoxin~\cite{zhang2022neurotoxin} was designed to make backdoors durable.
+\gls{Neurotoxin}~\cite{zhang2022neurotoxin} was designed to make backdoors durable.
 We measure durability on the benign clients (\cref{sec:evaluation-protocol}).
 Let $t_0$ be the last cloud round in which the attackers poison.
 Durability is the number of effective rounds (\cref{sec:system-model}) from the end of round $t_0$ to the first evaluation after $t_0$ at which the \gls{ASR} is below a threshold $\tau_{\mathrm{ASR}}=0.5$.
@@ -68,7 +71,9 @@ part, which each edge sends to the cloud, and the green loop at an edge marks
 the edge-shared part, which is averaged within that edge only.
 \Cref{tab:param-partition} lists which part of the model travels where.
 
-\textbf{Topology and Schedule. }
+\subsection{Topology and Schedule}
+\label{subsec:topology}
+
 The system consists of one cloud server, $E=4$ edge servers indexed by
 $e\in\{0,1,2,3\}$, and $\lvert\Ccal_e\rvert=25$ clients per edge, for
 $N=100$ clients in total. Clients are assigned to edges in contiguous blocks
@@ -93,7 +98,9 @@ The main configuration uses $R=5$ and 60 cloud rounds, that is, 300 effective
 rounds; the mechanism study additionally uses $R\in\{10,20\}$, again for 300
 effective rounds.
 
-\textbf{Model and Parameter Partition. }
+\subsection{Model and Parameter Partition}
+\label{subsec:param-partition}
+
 All clients train a ResNet-10~\cite{He2016ResNet}: a $3\times3$, 64-channel
 input convolution, four basic residual blocks with 64, 128, 256 and 512
 channels (the last three with stride~2), global average pooling and a final
@@ -105,46 +112,44 @@ into three parts,
 \end{equation}
 where the superscript names the part and the subscript names its holder.
 
-\emph{Private part $\thp_i$.}
+\paragraph{\texorpdfstring{Private part $\thp_i$.}{Private part.}}
 The private part consists of the classification head (the final fully
 connected layer) and the running statistics (mean and variance) of all batch
-normalization (BN) layers. The head never enters any aggregate. Each client
-keeps its own copy of the BN running statistics and puts it back in place of
+normalization (\gls{BN}) layers. The head never enters any aggregate. Each client
+keeps its own copy of the \gls{BN} running statistics and puts it back in place of
 the received statistics whenever it receives a new model. The statistics are
 nevertheless uploaded with each update and averaged, like the rest of the body,
 into the edge and global models, which are used only to evaluate those two
 models; the statistics of one client never reach the personalized model of
 another.
 
-\emph{Edge-shared part $\thedge$.}
+\paragraph{\texorpdfstring{Edge-shared part $\thedge$.}{Edge-shared part.}}
 The edge-shared part consists of the last $B$ residual blocks of the body,
-including their shortcut connections and the BN affine parameters
+including their shortcut connections and the \gls{BN} affine parameters
 $(\gamma,\beta)$ of those blocks. It is averaged within the edge in every edge
 round and is never uploaded to the cloud. By default $B=0$ and $\thedge$ is
 empty; the edge-shared-blocks defense (\cref{sec:Edge-shared-blocks}) uses
 $B\ge1$. The last residual block alone holds about 75.0\% of the body parameters,
 so with $B=1$ only 25.0\% of the body is uploaded to the cloud.
 
-\emph{Cloud-shared part $\theta_c$.}
-The cloud-shared part is the remainder of the body, including the BN affine
+\paragraph{\texorpdfstring{Cloud-shared part $\theta_c$.}{Cloud-shared part.}}
+The cloud-shared part is the remainder of the body, including the \gls{BN} affine
 parameters $(\gamma,\beta)$ of the corresponding layers. With $B=0$ it is the
-entire body (the shared representation of FedRep).
+entire body (the shared representation of \gls{FedRep}).
 
 \begin{table}[t]
   \centering
-  \caption{Parameter partition. ``Uploaded'' means sent from client to edge;
-  ``sent down'' means included in a model that the edge or cloud returns to
-  clients.}
+  \caption{Parameter partition. ``Uploaded'': sent from client to edge; ``sent down'': returned to the clients.}
   \label{tab:param-partition}
   \small
   \begin{tabular}{@{}lL{0.34\linewidth}ccc@{}}
     \toprule
     Part & Content & Edge average & Cloud average & Sent down \\
     \midrule
-    $\thc$   & body except the last $B$ blocks; BN $(\gamma,\beta)$ & yes & yes & yes \\
-    $\thedge$   & last $B$ residual blocks; BN $(\gamma,\beta)$        & yes & no  & within edge \\
+    $\thc$   & body except the last $B$ blocks; \gls{BN} $(\gamma,\beta)$ & yes & yes & yes \\
+    $\thedge$   & last $B$ residual blocks; \gls{BN} $(\gamma,\beta)$        & yes & no  & within edge \\
     $\thp_i$ & classification head                                   & no  & no  & no \\
-    $\thp_i$ & BN running mean and variance                          & yes\textsuperscript{a} & yes\textsuperscript{a} & replaced\textsuperscript{a} \\
+    $\thp_i$ & \gls{BN} running mean and variance                          & yes\textsuperscript{a} & yes\textsuperscript{a} & replaced\textsuperscript{a} \\
     \bottomrule
     \multicolumn{5}{@{}p{0.98\linewidth}}{\footnotesize
       \textsuperscript{a}Uploaded and averaged into the edge and global models,
@@ -153,10 +158,12 @@ entire body (the shared representation of FedRep).
   \end{tabular}
 \end{table}
 
-\textbf{Local Update. }
+\subsection{Local Update}
+\label{subsec:local-update}
+
 A sampled client first receives the current edge body
 $(\thc_e,\thedge_e)$ and combines it with its own private part $\thp_i$. It then
-performs the head-first alternating update of FedRep~\cite{collins2021exploiting}:
+performs the head-first alternating update of \gls{FedRep}~\cite{collins2021exploiting}:
 with the body frozen, it trains the private head for one epoch (about 11
 steps); with the head frozen, it trains the body for five epochs (about 55
 steps). Both phases use stochastic gradient descent without momentum, batch
@@ -167,11 +174,13 @@ size 32 and cross-entropy loss. Learning rates decay with the effective round,
   \label{eq:lr}
 \end{equation}
 so the body learning rate is about $0.009$ at $t=300$. The client then
-uploads its weights; the edge averages only the body, including the BN running
+uploads its weights; the edge averages only the body, including the \gls{BN} running
 statistics, and discards the head.
 
-\textbf{Aggregation. }
-Aggregation follows HierFAVG~\cite{liu2020client} applied to the shared
+\subsection{Aggregation}
+\label{subsec:aggregation}
+
+Aggregation follows \gls{HierFAVG}~\cite{liu2020client} applied to the shared
 parts only (\cref{sec:hierfavg}). Both levels weight by sample count; because
 every client holds the same number of samples in the partitions of the
 hierarchical experiments, the weights are uniform and we write them as such. Let $S_{e,t}\subseteq\Ccal_e$
@@ -183,7 +192,7 @@ round, edge $e$ updates
   \thedge_e \leftarrow \frac{1}{\lvert S_{e,t}\rvert}\sum_{i\in S_{e,t}} \thedge_i .
   \label{eq:edge-agg}
 \end{equation}
-The BN running statistics that the participants upload are averaged in the
+The \gls{BN} running statistics that the participants upload are averaged in the
 same way. At the end of every cloud cycle, that is, when $t\bmod R = 0$, the
 cloud averages the cloud-shared parts of all edges and broadcasts the result:
 \begin{equation}
@@ -193,13 +202,15 @@ cloud averages the cloud-shared parts of all edges and broadcasts the result:
   \label{eq:cloud-agg}
 \end{equation}
 The edge-shared part $\thedge_e$ stays at its edge and the private part $\thp_i$
-stays at its client. With $B=0$, the system is exactly HierFAVG applied to the
-FedRep body.
+stays at its client. With $B=0$, the system is exactly \gls{HierFAVG} applied to the
+\gls{FedRep} body.
 
-\textbf{Evaluated Model.}
+\subsection{Evaluated Model}
+\label{subsec:evaluated-model}
+
 We evaluate every client on its \emph{current personalized
 model}: the current body of its edge, $(\thc_e,\thedge_e)$, combined with the
-client's own head and BN statistics $\thp_i$. The \emph{last-trained
+client's own head and \gls{BN} statistics $\thp_i$. The \emph{last-trained
 personalized model}, which the client held after its most recent
 participation, is reported as a secondary column (\cref{sec:evaluation-protocol}).
 
@@ -269,14 +280,14 @@ We describe the adversary by its goal, capability and knowledge, then the
 placements of the malicious clients that structure all experiments, and finally
 the defender's assumptions and what lies outside our scope.
 
-\textbf{Goal.}
+\paragraph{Goal.}
 The adversary wants the personalized models of \emph{benign} clients to
-classify Bad-PFL triggered inputs as the target class $y_t=0$ (airplane)
+classify \gls{BadPFL} triggered inputs as the target class $y_t=0$ (airplane)
 without lowering their clean accuracy, so that an accuracy drop does not
 reveal the attack. \Cref{subsec:metrics} defines the attack success rate that
 measures this.
 
-\textbf{Capability.}
+\paragraph{Capability.}
 The adversary controls a set $\Mcal$ of $\lvert\Mcal\rvert=10$ of the 100
 clients (10\%). Malicious clients are sampled like all other clients, and they
 poison throughout training (except in the window experiments of
@@ -297,7 +308,7 @@ during training, a malicious client computes it on its own current model. The
 perturbation $\delta(x)$ is produced by a generator that is shared by all
 malicious clients and trained to make the perturbed input be classified as the
 target class. Each time a malicious client is sampled, it first trains the
-shared generator for 30 steps (Adam, learning rate $0.01$) on clean batches of
+shared generator for 30 steps (Adam~\cite{kingma2015adam}, learning rate $0.01$) on clean batches of
 its own data and then runs the local update; the architecture and
 initialization of the generator are taken from the official
 implementation~\cite{fan2025bad} (\cref{sec:alignment}).
@@ -306,8 +317,8 @@ protocol: they run the same local update and upload in the same format as
 benign clients. The trigger that we use at evaluation is described in
 \cref{sec:evaluation-protocol}.
 
-\textbf{Knowledge.}
-The adversary knows the training protocol: FedRep, the three-tier topology and
+\paragraph{Knowledge.}
+The adversary knows the training protocol: \gls{FedRep}, the three-tier topology and
 the length $R$ of the cloud cycle. In the main experiments it is
 \emph{non-adaptive}: it does not know that a defense is deployed and does not
 tailor its trigger or updates to one. Kerckhoffs's
@@ -315,11 +326,11 @@ principle~\cite{kerckhoffs1883cryptographie} asks that a defense be evaluated ag
 adversary who knows it; our main results are therefore an \emph{optimistic}
 estimate for every defense. We test one adaptive adversary: an attacker that
 replaces the \gls{BN} statistics in its upload with values computed from clean data,
-to hide from detection that uses these statistics (\cref{sec:eval-adaptive}). Other
+to hide from detection that uses these statistics (\cref{sec:eval-detection}). Other
 adaptive strategies, for example an attacker that keeps its changes out of the
 edge-shared blocks, are not tested.
 
-\textbf{Placement.}
+\paragraph{Placement.}
 The ten malicious clients are placed in one of three ways, chosen at random
 within the edge.
 Under \emph{concentrated placement} $[10,0,0,0]$, all malicious clients belong
@@ -332,14 +343,14 @@ clients, so no edge is free of the attacker. A third placement,
 $[9,1,0,0]$, probes the boundary of the threat model for the
 edge-shared-blocks defense (\cref{fig:threat-boundary}).
 
-\textbf{Defender.}
+\paragraph{Defender.}
 The defender is the set of edge servers, which we assume to be trusted. Each
 edge server holds a secret clean set of 500 images (the \emph{edge clean
 set}). It stays on the edge server: it is not shared with the clients or the
 cloud, and it is not used for client training. The cloud follows the protocol
 and sees only edge-level aggregates.
 
-\textbf{Out of scope.}
+\paragraph{Out of scope.}
 We do not consider compromised edge servers, a compromised cloud server,
 inference attacks on the uploaded updates, or untargeted (Byzantine) attacks.
 Relaxing the trusted-edge assumption, for example via verifiable aggregation

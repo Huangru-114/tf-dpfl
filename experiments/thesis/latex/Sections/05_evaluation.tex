@@ -41,9 +41,7 @@ only within a group.
 
 \begin{table}[htbp]
   \centering
-  \caption{The experiments of \cref{sec:backdoor-dynamics}. All groups use
-  concentrated placement (all ten attackers in edge~0) and three seeds. $R$ is the
-  number of edge rounds per cloud round.}
+  \caption{Experiments of \cref{sec:backdoor-dynamics} (concentrated placement, three seeds; $R$: edge rounds per cloud round).}
   \label{tab:eval-overview}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -67,7 +65,7 @@ only within a group.
 \subsection{The Trigger Floor}
 \label{sec:floor}
 
-The trigger of Bad-PFL is itself an adversarial perturbation (\cref{eq:trigger}).
+The trigger of \gls{BadPFL} is itself an adversarial perturbation (\cref{eq:trigger}).
 A model that has never seen a poisoned sample may therefore still classify some
 triggered samples as the target class, and if it did so often, the \gls{ASR} of an
 attack could not be attributed to the backdoor. We tested this by running the main
@@ -98,9 +96,7 @@ that the model has for the target class, but we have no direct evidence for it.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_1_floor}
-    \caption{Trigger floor. (a) \gls{ASR} of benign clients on the institution-style partition,
-    with poisoning (solid) and without (dashed, the floor); dotted: criterion 0.3. % numfmt-ok: 0.3 -- preregistered criterion
-    (b) Floor of each edge against its share of the target class; line: median, band: range.}
+    \caption{Trigger floor. (a) \acrshort{ASR} of benign clients with and without poisoning. (b) Floor of each edge against its share of the target class.}
     \label{fig:floor}
 \end{figure}
 
@@ -136,9 +132,7 @@ the result applies to the peak that reaches the victim edges.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_2_gating}
-    \caption{Implantation at five starting points. (a) \gls{ASR} of all benign clients
-    around a poisoning window of 20 effective rounds (grey); darker colors start earlier.
-    (b) Peak rise above the floor, attacker edge (orange) and victim edges (blue).}
+    \caption{Implantation at five starting points of the poisoning window. (a) \acrshort{ASR} of all benign clients. (b) Peak rise above the floor.}
     \label{fig:gating}
 \end{figure}
 
@@ -173,8 +167,7 @@ partitions at that cycle length.
 
 \begin{table}[htbp]
   \centering
-  \caption{Injection and washing in the victim edges (mean of three seeds, ASR).
-  Washing per cycle is the washing rate times the cycle length $R$.}
+  \caption{Injection and washing per cycle in the victim edges (mean of three seeds).}
   \label{tab:propagation-cells}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -194,9 +187,7 @@ partitions at that cycle length.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_3_sawtooth}
-    \caption{Sawtooth within cloud cycles. (a) \gls{ASR} with cycles of 10 effective rounds,
-    victim edges (blue) and attacker edge (orange). (b, c) Mean profile within a cycle in the
-    first half of training, for cycles of 5, 10 and 20 effective rounds.}
+    \caption{Sawtooth within cloud cycles. (a) \acrshort{ASR} over training. (b, c) Mean profile within a cycle for three cycle lengths.}
     \label{fig:sawtooth}
 \end{figure}
 
@@ -236,9 +227,7 @@ group of clients.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_4_decay}
-    \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting: victim
-    edges (blue), attacker edge (orange) and floor (dashed). (b) All benign clients,
-    hierarchical (solid) and flat (dashed).}
+    \caption{Decay after the attackers stop at time 0. (a) Hierarchical setting. (b) Hierarchical against flat.}
     \label{fig:decay}
 \end{figure}
 
@@ -297,8 +286,7 @@ without a conclusion.
 
 \begin{table}[htbp]
   \centering
-  \caption{Effect of the aggregation topology (seeds 42 / 43 / 44; mean over effective rounds
-  255--300). $T_{0.5}$: first effective round at which the \gls{ASR} of all benign clients % numfmt-ok: 0.5 -- threshold in the name T_0.5
+  \caption{Effect of the aggregation topology (mean over effective rounds 255--300). $T_{0.5}$: first effective round at which the \acrshort{ASR} of all benign clients % numfmt-ok: 0.5 -- threshold in the name T_0.5
   exceeds 0.5.}
   \label{tab:topology}
   \small
@@ -322,9 +310,7 @@ without a conclusion.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_6_topology}
-    \caption{Effect of the aggregation topology (seeds 42, 43 and 44). \gls{ASR} and
-    personalized accuracy with concentrated (a, b) and dispersed (c, d) attackers: main setting
-    with $R=5$ (solid) and $R=1$ (dashed), matched flat setting (dash-dotted).}
+    \caption{Effect of the aggregation topology on \acrshort{ASR} and personalized accuracy, with concentrated (a, b) and dispersed (c, d) attackers.}
     \label{fig:topology}
 \end{figure}
 
@@ -398,9 +384,7 @@ more alike in this partition (\cref{sec:data-partition}).
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig5_5_observability}
-    \caption{Observability from the edge. (a) \gls{AUROC} of each score in the edge view
-    (filled) and the global view (hollow); markers: seeds; dotted: threshold of 0.7. (b) Receiver operating
-    characteristic curves of the weight-update norm, edge view (solid) and global view (dashed).}
+    \caption{Observability from the edge. (a) \acrshort{AUROC} of each score in the edge and global views. (b) Receiver operating characteristic curves of the weight-update norm.}
     \label{fig:observability}
 \end{figure}
 
@@ -414,12 +398,11 @@ attackers mainly through the change in the \gls{BN} statistics. These statistics
 private to each client in our setting. They reach the model of another client only once,
 when that client receives its first model, so an adaptive attacker can replace them with
 almost no change to what it injects. We test such an
-attacker in \cref{sec:eval-adaptive}.
+attacker in \cref{sec:eval-detection}.
 
 \begin{table}[htbp]
   \centering
-  \caption{\gls{AUROC} of attackers against benign clients, in the edge view and in
-  the global view (mean of three seeds, cycles of 10 edge rounds).}
+  \caption{\acrshort{AUROC} of attackers against benign clients in the edge and global views (mean of three seeds).}
   \label{tab:observability-auroc}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -451,7 +434,7 @@ views.
 Taken together, in these experiments, with edges that are only mildly homogeneous and
 attackers that do not adapt, the edge has no advantage in recognizing which of its
 clients poison. The best separation comes from the change in the \gls{BN} statistics,
-which an adaptive attacker can forge (\cref{sec:eval-adaptive}). The defenses of the next section therefore do
+which an adaptive attacker can forge (\cref{sec:eval-detection}). The defenses of the next section therefore do
 not rely on telling attackers apart, and detection is tested there only in the form of
 comparators.
 
@@ -461,7 +444,8 @@ comparators.
 
 This section evaluates the defenses of \cref{sec:defense-design} in the order in
 which that section introduced them: edge-shared blocks, pre-upload hardening, the
-detection-based comparators, and adversarial training at the clients. We report the
+detection-based comparators together with an attacker that forges their signal, and
+adversarial training at the clients. We report the
 \gls{ASR} for three groups of benign clients. The victim edges are edges 1--3, and we
 report the mean \gls{ASR} of their benign clients when the ten attackers are
 concentrated in edge~0. The attacker edge is edge~0, and we report the \gls{ASR} of its
@@ -490,9 +474,7 @@ partition, and it stays at 1.000 on the variant.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_1_edge_shared_block}
-    \caption{Edge-shared block with concentrated attackers: \gls{ASR} in the victim
-    edges (left) and the attacker edge (right), institution-style (top) and more homogeneous
-    (bottom) partition, without defense (grey) and with $B=1$ (green, dashed).}
+    \caption{Edge-shared block ($B=1$) with concentrated attackers: \acrshort{ASR} per edge group and partition.}
     \label{fig:edge-shared-block}
 \end{figure}
 
@@ -509,9 +491,7 @@ and 0.018 more accuracy in the three seeds.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_2_sharing_depth}
-    \caption{Trade-off of the sharing depth on the institution-style (green) and
-    per-class Dirichlet (grey, dashed) partitions. (a) \gls{ASR} of the victim edges. (b) Accuracy
-    cost against full sharing; dotted: 0.02.} % numfmt-ok: 0.02 -- accuracy limit
+    \caption{Trade-off of the sharing depth. (a) \acrshort{ASR} of the victim edges. (b) Accuracy cost against full sharing.}
     \label{fig:sharing-depth}
 \end{figure}
 
@@ -556,9 +536,7 @@ defense is therefore nearly ineffective: the \gls{ASR} of all benign clients goe
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_3_threat_boundary}
-    \caption{Threat boundary of edge-shared blocks with 9, 1, 0 and 0 attackers in the
-    four edges: \gls{ASR} of the benign clients of each edge without defense (grey) and with
-    $B=1$ (green).}
+    \caption{Threat boundary of edge-shared blocks with $9, 1, 0, 0$ attackers in the four edges.}
     \label{fig:threat-boundary}
 \end{figure}
 
@@ -584,9 +562,7 @@ evaluation, and a stronger white-box search might find more.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_1b_whitebox_transfer}
-    \caption{Origin of the residual in the victim edges for six ways of building the
-    trigger (cloud round 60, concentrated placement): (a) \gls{ASR}, (b) trigger margin, without
-    defense (grey) and with $B=1$ (green).}
+    \caption{Residual \acrshort{ASR} in the victim edges for six ways of building the trigger (cloud round 60).}
     \label{fig:whitebox-transfer}
 \end{figure}
 
@@ -628,28 +604,25 @@ benign clients with hardening is 0.653, far above the trigger floor of 0.055--0.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_4_hardening}
-    \caption{Pre-upload hardening. (a) Offline screening: drop in clean accuracy against
-    the reduction of the injection, per candidate and snapshot; purple diamonds: configuration
-    used online; dotted: thresholds. (b, c) Online \gls{ASR} in the victim and the attacker edges,
-    without defense (grey) and with hardening (purple).}
+    \caption{Pre-upload hardening. (a) Offline screening of the candidates. (b, c) Online \acrshort{ASR} in the victim and the attacker edges.}
     \label{fig:hardening}
 \end{figure}
 
-\subsection{Detection-Based Comparators}
+\subsection{Detection Based on Batch-Normalization Statistics}
 \label{sec:eval-detection}
 
 \Cref{sec:observability} found no advantage of the edge view for the norm, the cosine
 and the functional score of an upload, and found that the change in the \gls{BN}
-statistics separates attackers best. The comparators of
-\cref{sec:Detection-based-comparators} test whether the \gls{BN} statistics, used as a
-whole, and the clean set of the edge allow the edge to recognize attackers after all. We
-report the clustering on statistics first, in the flat setting in which it was designed,
-and then the filtering by reference in the hierarchical setting.
+statistics separates attackers best. This subsection tests whether detection built on
+these statistics protects. It reports the clustering on statistics in the flat setting in
+which it was designed, then the filtering by reference in the hierarchical setting, and
+finally an adaptive attacker that forges the statistics, which both detectors would have
+to withstand in practice.
 
-\textbf{Clustering on batch-normalization statistics.} The experiments use the comparator
+\paragraph{Clustering in the flat setting.} The experiments use the comparator
 flat setting of \cref{tab:two-settings}, with one server and 100 clients, the per-class
 Dirichlet partition, and shared \gls{BN} statistics. They are not comparable with the
-main setting. They reproduce the server-side clustering step of CCS, which already used
+main setting. They reproduce the server-side clustering step of \gls{CCS}, which already used
 \gls{BN} statistics in flat federated learning, so we do not claim it as our
 contribution. The no-defense \gls{ASR} in this setting is 0.810, the mean of three seeds.
 Sharing the \gls{BN} statistics itself lowers the \gls{ASR} of the undefended run, by
@@ -670,13 +643,11 @@ and for both components, which are also in the figure.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_5_flat_clustering}
-    \caption{Clustering on \gls{BN} statistics in the flat setting: drop in \gls{ASR}
-    against drop in accuracy per seed for each combination of components. (b) Zoom below an
-    accuracy drop of 0.035; arrows: effect of the cache pool. Dotted: the goal of \cref{sec:evaluation-protocol}.}
+    \caption{Clustering on \acrshort{BN} statistics in the flat setting: drop in \acrshort{ASR} against drop in accuracy for each combination of components; (b) enlarges the lower left.}
     \label{fig:flat-clustering}
 \end{figure}
 
-\textbf{Reference filtering.} Reference filtering scores every upload against the
+\paragraph{Reference filtering.} Reference filtering scores every upload against the
 statistics that the edge computes on its own clean set. We first used the scores only,
 without discarding any upload, and asked whether they separate attackers from benign
 uploads (\cref{fig:reference-scoring}, where each row is one candidate score, the
@@ -692,9 +663,7 @@ measured without filtering overestimates what filtering achieves online.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_6_reference_scoring}
-    \caption{Separability of the reference scores without filtering: \gls{AUROC} of
-    each score with concentrated (filled) and dispersed (hollow) attackers, without (grey) and
-    with (green) $B=1$. Shaded: selected score; dotted: 0.75.} % numfmt-ok: 0.75 -- threshold
+    \caption{Separability of the reference scores without filtering.}
     \label{fig:reference-scoring}
 \end{figure}
 
@@ -734,18 +703,14 @@ strength of the backdoor are both measured on models of the same edge.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_7_filtering_feedback}
-    \caption{Filtering with reference scores. (a, b) \gls{ASR} in the victim edges
-    and the attacker edge. (c) Median scores in the attacker edge, seed 42. (d) Median score of
-    the attackers against the \gls{ASR} of the attacker edge one cloud round earlier.}
+    \caption{Filtering with reference scores. (a, b) \acrshort{ASR} in the victim and the attacker edges. (c, d) Scores of the attackers.}
     \label{fig:filtering-feedback}
 \end{figure}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_7b_shift_vs_strength}
-    \caption{Shift of the \gls{BN} statistics under the trigger against the strength
-    of the backdoor. (a) 108 edge models; color: role of the edge; shape: cloud round. (b) Spearman
-    correlations.}
+    \caption{Shift of the \acrshort{BN} statistics under the trigger against the strength of the backdoor.}
     \label{fig:shift-vs-strength}
 \end{figure}
 
@@ -764,18 +729,14 @@ only the institution-style partition.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_8_benign_misjudgement}
-    \caption{Benign clients that are wrongly filtered: distribution of the share of
-    uploads discarded per benign client, with filtering (dotted) and with filtering and $B=1$
-    (dash-dotted). Vertical line: nominal rate of 0.10.}
+    \caption{Share of uploads wrongly discarded per benign client under reference filtering.}
     \label{fig:benign-misjudgement}
 \end{figure}
 
-\subsection{An Adaptive Attacker That Forges the Statistics}
-\label{sec:eval-adaptive}
-
-The strongest detection signal of \cref{sec:observability} is the norm of the uploaded
-\gls{BN} statistics, and requirement D3 rests on the claim that an attacker can remove
-it (\cref{sec:design-requirements}). We test this claim with an adaptive attacker that
+\paragraph{An attacker that forges the statistics.}
+Both detectors trust the \gls{BN} statistics that a client uploads, and requirement D3
+rests on the claim that an attacker can falsify them (\cref{sec:design-requirements}).
+We test this claim with an adaptive attacker that
 poisons and trains its generator as before but replaces the \gls{BN} statistics in its
 upload. During the local update it accumulates, at every step and before poisoning,
 the statistics of the current weights on the clean part of the batch, and it uploads
@@ -791,8 +752,7 @@ the statistics norm in every seed, from 0.876, 0.902 and 0.918 to 0.777, 0.738 a
 The drop is 0.098, 0.163 and 0.034, with a mean of 0.0985, just below the threshold of
 0.10, and it differs by a factor of almost five between the seeds. Over the last ten cloud
 rounds the mean drop is 0.124. The signal therefore becomes weaker in every seed, but by
-an amount too uneven to say that forging removes it. The reference score of
-\cref{sec:eval-detection} is affected far more. Its \gls{AUROC} falls from 0.907 to 0.540
+an amount too uneven to say that forging removes it. The reference score is affected far more. Its \gls{AUROC} falls from 0.907 to 0.540
 on average, close to chance, and at the deployed threshold the share of attacker uploads
 that pass rises from 0.196 to 0.821. \Cref{fig:adaptive}~(b) shows this for seed 42: with
 honest statistics, the median score of the attackers lies above the threshold in most
@@ -804,9 +764,7 @@ of all benign clients is lower by only 0.010--0.039, and the accuracy differs by
 
 \begin{table}[htbp]
   \centering
-  \caption{Honest and forging attackers under dispersed placement, $B=0$ (minimum and
-  maximum in parentheses; \gls{AUROC} in the global view). Pass rate: share of attacker uploads
-  scored below the threshold.}
+  \caption{Honest and forging attackers, dispersed placement, $B=0$ (range in parentheses). Pass rate: share of attacker uploads scored below the threshold.}
   \label{tab:eval-adaptive}
   \small
   \renewcommand{\arraystretch}{1.15}
@@ -826,10 +784,7 @@ of all benign clients is lower by only 0.010--0.039, and the accuracy differs by
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_11_adaptive_attacker}
-    \caption{Adaptive attacker that forges the \gls{BN} statistics. (a) \gls{AUROC} of three
-    scores, honest (circles) and forging (crosses) attackers, dispersed placement. (b) Median
-    reference score per cloud round, seed 42; dotted: threshold. (c) \gls{ASR} of the victim
-    edges, concentrated attackers.}
+    \caption{Attacker that forges the \acrshort{BN} statistics. (a) \acrshort{AUROC} of three scores. (b) Median reference score. (c) \acrshort{ASR} of the victim edges.}
     \label{fig:adaptive}
 \end{figure}
 
@@ -851,10 +806,15 @@ the forged statistics enter training, the first model that a client receives, is
 about cloud round 10, whereas the gap opens after cloud round 30, and the result rests on
 three seeds.
 
-Taken together, any detector that uses the uploaded statistics as evidence can be evaded by
-an attacker at no cost: the reference score loses its separation in both placements, and
-the statistics norm loses part of it. Such detectors are therefore not a safe basis for a
-deployed defense, which is the reason why edge-shared blocks do not rely on detection.
+Taken together, detection on \gls{BN} statistics fails in three ways. Clustering protects
+only part of the seeds even in the flat setting for which it was designed. Reference
+filtering weakens the backdoor only partly, because its score follows the backdoor in the
+model rather than the poisoning of the client, and it discards a minority of benign
+clients often. And an attacker that forges its statistics evades the reference score at no
+cost and weakens the statistics norm. We did not run the forging attacker against the
+clustering, which uses the same uploaded statistics. Detectors that take the uploaded
+statistics as evidence are therefore not a safe basis for a deployed defense, which is the
+reason why edge-shared blocks do not rely on detection.
 
 \subsection{Client-Side Adversarial Training}
 \label{sec:eval-adversarial}
@@ -863,10 +823,10 @@ A defense has to keep the accuracy of the main task while it lowers the \gls{ASR
 adversarial training at the clients does not. Run alone in the flat setting, it lowers
 the \gls{ASR} to 0.092--0.133, but the accuracy falls to 0.419, 0.623 and 0.836 in the three
 seeds, against 0.892--0.895 for the control, and the training collapses at random
-(\cref{fig:flat-clustering}). Run together with statistics clustering, the full CCS
+(\cref{fig:flat-clustering}). Run together with statistics clustering, the full \gls{CCS}
 lowers the accuracy by 0.112, 0.434 and 0.502. Both variants rest on three seeds. We
 therefore do not consider adversarial training a usable defense in this setting, and
-the accuracy cost of the full CCS comes mainly from this component and not from the
+the accuracy cost of the full \gls{CCS} comes mainly from this component and not from the
 clustering.
 
 % ============================================================================
@@ -923,7 +883,7 @@ and 0.961 to 0.713, 0.969 and 0.874, a drop of 0.285, 0.028 and 0.088 (mean 0.13
 both placements the mean drop is above 0.10 but the drop varies strongly between seeds, and % numfmt-ok: 0.10 -- threshold of the decision rule
 it reaches the goal of 0.5 only in one seed with concentrated attackers. The clean accuracy
 falls by 0.043--0.054 in all six runs, above the accuracy limit of 0.02, so no run meets the
-goal. The defense itself takes 941--992\,s per run, about 0.3 GPU hours.
+goal. The defense itself takes 941--992\,s per run, about 0.3 \gls{GPU} hours.
 
 \gls{FLTrust} mostly lowers the weight of the attackers instead of excluding them. Over a
 run, the trust score separates benign uploads from attacker uploads with an \gls{AUROC} of
@@ -932,10 +892,10 @@ at most 9.8\% of the attacker uploads and at most 1.3\% of the benign uploads re
 trust score of zero. In the pilot, which covered the first four cloud rounds, the
 \gls{AUROC} was 0.944, so the separation is good early in training and does not last.
 
-We do not evaluate weaker attacks with a fixed trigger, such as BadNets, Blended and
-DBA. Bad-PFL is designed against the protection that personalization gives
+We do not evaluate weaker attacks with a fixed trigger, such as \gls{BadNets}, \gls{Blended} and
+\gls{DBA}. \gls{BadPFL} is designed against the protection that personalization gives
 (\cref{sec:def-pfl}), whereas fixed triggers are already weak against it: against
-FedRep, which keeps the classification head private, they stayed below an \gls{ASR} of
+\gls{FedRep}, which keeps the classification head private, they stayed below an \gls{ASR} of
 20\% in the study of Qin et al.~\cite{qin2023revisiting}. We did not verify this in our
 system.
 
@@ -974,18 +934,14 @@ system.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_9_comparison}
-    \caption{Overview of all defenses: \gls{ASR} in the victim edges, in the attacker edge
-    and under dispersed placement, drop in clean accuracy (dotted: 0.02) and compute in % numfmt-ok: 0.02 -- accuracy limit
-    GPU-hours.}
+    \caption{Overview of all defenses: \acrshort{ASR}, accuracy cost and compute.}
     \label{fig:comparison}
 \end{figure}
 
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{fig6_10_injection_washing}
-    \caption{Injection, washing and net change per cycle for each defense, in
-    \gls{ASR} (top) and trigger margin (bottom); victim edges, concentrated attackers, first half
-    of training.}
+    \caption{Injection, washing and net change per cycle for each defense (victim edges).}
     \label{fig:injection-washing}
 \end{figure}
 

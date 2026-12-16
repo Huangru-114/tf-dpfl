@@ -1,7 +1,7 @@
 \chapter{Discussion and Conclusions}
 \label{chapter:conclusion}
 
-\Cref{chapter:performance} measured how the backdoor of Bad-PFL behaves in a three-tier
+\Cref{chapter:performance} measured how the backdoor of \gls{BadPFL} behaves in a three-tier
 personalized system and how the defenses fare against it. This chapter first answers the
 three research questions (\cref{sec:rq-answers}) and then discusses what the results mean
 for where a defense has to act (\cref{sec:discussion}) and how they relate to earlier work
@@ -13,8 +13,8 @@ future work (\cref{sec:future-work}).
 \section{Answers to the Research Questions}
 \label{sec:rq-answers}
 
-\textbf{RQ1: How is an optimized personalized backdoor implanted in, spread across, and lost
-from a three-tier system?} Bad-PFL takes over the benign clients of the attacker edge as soon
+\paragraph{RQ1: How is an optimized personalized backdoor implanted in, spread across, and lost
+from a three-tier system?} \gls{BadPFL} takes over the benign clients of the attacker edge as soon
 as poisoning starts, at every stage of training that we tried (\cref{sec:implantation}). It
 reaches the victim edges only through cloud aggregation, in a sawtooth pattern: each
 aggregation brings in more than training inside the edge washes out before the next one, so
@@ -24,18 +24,18 @@ in the flat system alike (\cref{sec:decay}). A flat system that trains the same 
 same data ends at the same \gls{ASR}, so the hierarchy changes the path of the backdoor but
 not how far it spreads by the end of training (\cref{sec:topology}; the final \gls{ASR} is saturated in all arms, so the speed of spread is not resolved).
 
-\textbf{RQ2: What can an edge server observe about the backdoor, and when can it intervene?}
+\paragraph{RQ2: What can an edge server observe about the backdoor, and when can it intervene?}
 In our setting the edge has no detection advantage over the cloud. With dispersed attackers
 the edge view and a global view of the same size separate attackers equally well, and with
 concentrated attackers the edge view is worse, because the attackers contaminate the
 comparison pool of their own edge (\cref{sec:observability}). The best signal is the change in
 the \gls{BN} statistics of an upload. An attacker that forges these statistics removes the
 separation of the reference score and weakens that of the statistics norm, at no cost to the
-attack (\cref{sec:eval-adaptive}). Because implantation does not depend on the stage of
+attack (\cref{sec:eval-detection}). Because implantation does not depend on the stage of
 training, a defense has to act from the first round, before cloud aggregation, and without
 relying on recognizing attackers inside an edge.
 
-\textbf{RQ3: Which edge-side defenses limit the spread of the backdoor, under which
+\paragraph{RQ3: Which edge-side defenses limit the spread of the backdoor, under which
 conditions, and at what cost?} Keeping the last residual block of the body within each edge
 is the most effective defense that we tested. With concentrated attackers it lowers the
 \gls{ASR} of the victim edges from 0.996 to 0.281 at an accuracy cost of 0.002 and without
@@ -56,17 +56,17 @@ we tested protects every group of clients (\cref{tab:defense-summary}).
 \section{Discussion}
 \label{sec:discussion}
 
-\textbf{Where the leverage lies.} The injection--washing decomposition places the defenses on
+\paragraph{Where the leverage lies.} The injection--washing decomposition places the defenses on
 one scale (\cref{sec:I_W-decomposicion}). Edge-shared blocks and pre-upload hardening act on
 the injection, and the detection-based comparators act earlier, on what enters an edge model.
 Each of them lowers the \gls{ASR} of the victim edges only when the attackers sit in one
 institution. In the attacker edge, and with attackers in every edge, no clean edge is left to
 protect, and the problem has the shape of a flat personalized system, in which the defenses
-tested by Fan et al.~\cite{fan2025bad} also lose against Bad-PFL (\cref{sec:def-pfl}). The leverage
+tested by Fan et al.~\cite{fan2025bad} also lose against \gls{BadPFL} (\cref{sec:def-pfl}). The leverage
 of an edge server therefore lies at the institutional boundary, in what leaves the
 institution, for the placements that we tested.
 
-\textbf{Suppression, not removal.} With edge-shared blocks the victim edges keep an \gls{ASR}
+\paragraph{Suppression, not removal.} With edge-shared blocks the victim edges keep an \gls{ASR}
 of 0.272--0.410, and the white-box probe shows that this is a backdoor that was transmitted and
 not a trigger that fails to transfer (\cref{sec:eval-shared-blocks}). With hardening, the
 benign clients of all edges stay far above the trigger floor (\cref{sec:eval-hardening}). A
@@ -75,7 +75,7 @@ poisoned. Concentrated placement corresponds to one compromised institution. We 
 a realistic threat for institutions that share a model, but our experiments do not show how
 often it occurs.
 
-\textbf{What the hypotheses amount to.} Hypothesis~1 expected that clients under one edge are
+\paragraph{What the hypotheses amount to.} Hypothesis~1 expected that clients under one edge are
 more alike and that an edge detector would therefore beat a cloud detector. The premise holds
 only mildly in the main partition (\cref{sec:data-partition}), and the edge view gave no
 advantage (\cref{sec:observability}). We therefore take Hypothesis~1 as not supported for
@@ -85,9 +85,9 @@ the attack, so we take Hypothesis~2 as not supported for the victim edges; for t
 edge the test could not decide, because that edge was saturated at every start
 (\cref{sec:implantation}).
 
-\textbf{The adaptive attacker.} Forging the \gls{BN} statistics needs no change to the
+\paragraph{The adaptive attacker.} Forging the \gls{BN} statistics needs no change to the
 weights and costs the attack nothing, and it defeats the reference score in both placements
-(\cref{sec:eval-adaptive}). Any detector that takes the uploaded statistics as evidence is
+(\cref{sec:eval-detection}). Any detector that takes the uploaded statistics as evidence is
 therefore open to this attacker, which is why the defenses that we recommend do not rely on
 detection. With concentrated attackers, forging even raised the \gls{ASR} of the victim edges
 when edge-shared blocks were on, and a placebo of the same size did not. We do not know the
@@ -98,7 +98,7 @@ experiment with nine attackers in one edge and one in another (\cref{fig:threat-
 the closest evidence for the first: a single attacker that trains the last block breaks the
 protection of its edge.
 
-\textbf{Offline readings do not predict online effects.} Two analyses on frozen models read
+\paragraph{Offline readings do not predict online effects.} Two analyses on frozen models read
 differently once the defense ran during training. The offline screening of hardening found no
 configuration that met the goal, while the chosen configuration was partly effective online
 (\cref{sec:eval-hardening}). Without discarding uploads, the reference scores separated
@@ -106,7 +106,7 @@ attackers well, but once uploads were discarded the effect was much weaker
 (\cref{sec:eval-detection}). Offline analyses are therefore suited to choosing candidates, not
 to predicting the effect of a defense.
 
-\textbf{What an institution can do.} For an institution that fears that another institution
+\paragraph{What an institution can do.} For an institution that fears that another institution
 in the system is compromised, keeping the last residual block at the edge is the cheapest
 protection that we found: it needs no computation and costs little accuracy, but it does not
 help the compromised institution itself. For an institution that fears attackers in every
@@ -117,15 +117,15 @@ institution, none of the defenses that we tested is enough.
 \label{sec:related-comparison}
 
 Qin et al.~\cite{qin2023revisiting} found that methods that keep part of the model private resist
-ordinary backdoor attacks. Our control agrees with the limit of this finding, since FedRep
-reaches an \gls{ASR} of 0.996 against Bad-PFL. Edge-shared blocks can be read as the same idea
+ordinary backdoor attacks. Our control agrees with the limit of this finding, since \gls{FedRep}
+reaches an \gls{ASR} of 0.996 against \gls{BadPFL}. Edge-shared blocks can be read as the same idea
 applied between the edge and the cloud: a part of the model stays out of the average that
-crosses the boundary. CCS~\cite{cui2026ccs} and BNGuard~\cite{xu2025bnguard} detect attackers
+crosses the boundary. \gls{CCS}~\cite{cui2026ccs} and \gls{BNGuard}~\cite{xu2025bnguard} detect attackers
 from \gls{BN} statistics in flat systems. In the comparator flat setting, clustering on these
 statistics protected only part of the seeds (\cref{sec:eval-detection}), and in the
-hierarchical setting the statistics can be forged at no cost (\cref{sec:eval-adaptive}).
-SHIELD~\cite{Siriwardhana2025SHIELD} and Al-Maslamani et al.~\cite{AlMaslamani2023} also assume trusted edge
-servers, as we do. FoggyTrust~\cite{Rassou2026FoggyTrust} relies on the clients of a group
+hierarchical setting the statistics can be forged at no cost (\cref{sec:eval-detection}).
+\gls{SHIELD}~\cite{Siriwardhana2025SHIELD} and Al-Maslamani et al.~\cite{AlMaslamani2023} also assume trusted edge
+servers, as we do. \gls{FoggyTrust}~\cite{Rassou2026FoggyTrust} relies on the clients of a group
 being alike, and our result for Hypothesis~1 shows that this premise should be checked before
 it is relied on. None of these works used a matching setting, so we compare the direction of
 the findings and not the numbers.
@@ -134,31 +134,31 @@ the findings and not the numbers.
 \section{Limitations}
 \label{sec:threats}
 
-\textbf{Saturation.} Bad-PFL drives the \gls{ASR} of the undefended runs to 0.986--0.999
+\paragraph{Saturation.} \gls{BadPFL} drives the \gls{ASR} of the undefended runs to 0.986--0.999
 (means over seeds, \cref{tab:defense-summary}), so differences between defenses are compressed near the ceiling. We therefore also report the
 trigger margin (\cref{sec:evaluation-protocol}).
 
-\textbf{Evaluation.} Every client is evaluated on its current personalized model, which gives
+\paragraph{Evaluation.} Every client is evaluated on its current personalized model, which gives
 a lower clean accuracy than the last-trained model; the difference between a defense and its
 control is not affected (\cref{sec:evaluation-protocol}). With edge-shared blocks the cloud
 holds no complete model, so only personalized metrics exist.
 
-\textbf{Scope.} The study covers one dataset (CIFAR-10), one network (ResNet-10), one
-personalization method (FedRep), one main attack (Bad-PFL) and one topology of four edges with
+\paragraph{Scope.} The study covers one dataset (CIFAR-10), one network (ResNet-10), one
+personalization method (\gls{FedRep}), one main attack (\gls{BadPFL}) and one topology of four edges with
 25 clients each. The edge servers are trusted, and the clients of an edge are only mildly
 alike in the main partition. We did not test attacks with a fixed trigger.
 
-\textbf{Seeds.} The main results rest on three seeds, so small effects cannot be resolved.
+\paragraph{Seeds.} The main results rest on three seeds, so small effects cannot be resolved.
 Several results rest on fewer: hardening under
 dispersed placement, the offline screening and the feedback loop of filtering on one.
 
-\textbf{Untested settings.} Hardening ran online in one configuration only, so the results do
+\paragraph{Untested settings.} Hardening ran online in one configuration only, so the results do
 not show whether a stronger setting would reach the goal. Edge-layer \gls{FLTrust} ran in
 its standard form only; we did not tune its root dataset or its learning procedure.
 
-\textbf{Deviations.} Some thresholds were written after the first data had been seen, as
+\paragraph{Deviations.} Some thresholds were written after the first data had been seen, as
 stated at the start of \cref{chapter:performance}, and our implementation deviates from the
-official Bad-PFL code in deliberate points (\cref{sec:alignment}).
+official \gls{BadPFL} code in deliberate points (\cref{sec:alignment}).
 
 % ============================================================================
 \section{Contributions}
@@ -178,24 +178,24 @@ one institution.
 \section{Future Work}
 \label{sec:future-work}
 
-\textbf{Adaptive attackers.} The two strategies that we did not test, poisoning concentrated on
+\paragraph{Adaptive attackers.} The two strategies that we did not test, poisoning concentrated on
 the last blocks and triggers that survive unlearning, are the natural next step, since each
 targets one of the defenses that worked best.
 
-\textbf{Other attacks and defenses.} Attacks with a fixed trigger, such as BadNets, Blended and
-DBA, and further hierarchical defenses would place the results in a wider frame.
+\paragraph{Other attacks and defenses.} Attacks with a fixed trigger, such as \gls{BadNets}, \gls{Blended} and
+\gls{DBA}, and further hierarchical defenses would place the results in a wider frame.
 
-\textbf{Stronger hardening and combinations.} Hardening after every edge round could reach the
+\paragraph{Stronger hardening and combinations.} Hardening after every edge round could reach the
 attacker edge, and hardening together with edge-shared blocks could combine the two terms of
 the decomposition on which they act.
 
-\textbf{Protection inside a compromised institution.} Isolation before the upload could be
+\paragraph{Protection inside a compromised institution.} Isolation before the upload could be
 combined with a locally cleaned inference model after the download, in the manner of
-FeatShield~\cite{Tan2025FeatShield} or PFL-ALP~\cite{Jiang2025PFLALP}.
+\gls{FeatShield}~\cite{Tan2025FeatShield} or \gls{PFLALP}~\cite{Jiang2025PFLALP}.
 
-\textbf{Broader settings.} More datasets, networks, personalization methods and topologies,
+\paragraph{Broader settings.} More datasets, networks, personalization methods and topologies,
 institutions with less data, and edge servers that are not fully trusted, for example with
-verifiable edge aggregation such as RaSA~\cite{RaSA2025}.
+verifiable edge aggregation such as \gls{RaSA}~\cite{RaSA2025}.
 
 In short, the leverage of an edge server lies at the institutional boundary. It can limit what
 leaves a compromised institution, but with the defenses that we tested it can neither clean
