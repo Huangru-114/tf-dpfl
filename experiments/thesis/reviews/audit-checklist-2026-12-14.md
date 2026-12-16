@@ -11,7 +11,7 @@
 > - **行号**：第 3–7 章的行号已全部换算到 `4db4705e`（逐行对齐旧版自动换算，106 处）。第 1、2 章与 `main.tex` 的行号仍指 12-14 版 —— 这三处由你在 Overleaf 上改，回传后我再换算。
 > - **页码**：表格里的「页」栏仍是 12-14 版，第 3–7 章新版页码见 `audit-schedule-week-2026-12-15.md` 的对照表（大致 +2 到 +3 页）。
 > - **节号**：原 5.3.4（自适应攻击者）并进 5.3.3「Detection Based on Batch-Normalization Statistics」的末段，原 5.3.5 → 5.3.4。图号、表号在第 3–7 章没有变（第 2 章若采纳新图 2.4，其后的第 2 章图号 +1）。
-> - **已结**：P0-1（RoHFL）。第 1 章、第 2 章、摘要由你自己改写（12-16），本清单里对应各行改为「你改完后我对一遍：\gls、引用、标签」。
+> - **已结**：P0-1（RoHFL）、P0-4（有效数字，改在 Overleaf 上，仓库待同步）。第 1 章、第 2 章、摘要由你自己改写（12-16），本清单里对应各行改为「你改完后我对一遍：\gls、引用、标签」。
 > - **新增待核**（都是 12-15 / 16 新写的文字，需要你过一遍措辞和依据）：
 >   - N1 4.7「Detection metrics」段（`04:897`）：删掉 TPR@FPR 5%，改为「过滤类防御报攻击者上传的通过率 + 每个良性端被误剔比例的分布（图 5.16）」。
 >   - N2 5.3.3 开头段与末段（`05:611` 起；末段 `05:809`）：「BN 统计量检测的三种失效」那段总结；「没有拿伪造攻击者去打聚类」一句要与 6.4 局限一致。
@@ -57,10 +57,10 @@
 
 | # | 位置 | 问题 | 核对时打开 / 运行 | 怎么处理 |
 |---|---|---|---|---|
-| P0-1 ✔（12-15：bib `zhou2023rohfl` 已加、句子按摘要改写；剩「攻击种类」一句要全文） | 2.9 相关工作（p. 35），`02:571`，原先 PDF 上显示为 **[?]** | `\cite{TODO-RoHFL2023}`：RoHFL 没有 bib 条目 | `T/latex/main.bib`；`E/LITERATURE.md` 第 77 行附近（旧记录）；FACTCHECK 2.9-2 | 找到 RoHFL 原文补进 bib，并核「车联网、范数 / 相似度检查加信誉分、非定向攻击」这句 |
+| P0-1 ✔ 已完成 | 2.9 相关工作（p. 35），`02:571`，原先 PDF 上显示为 **[?]** | `\cite{TODO-RoHFL2023}`：RoHFL 没有 bib 条目 | `T/latex/main.bib`；`E/LITERATURE.md` 第 77 行附近（旧记录）；FACTCHECK 2.9-2 | 找到 RoHFL 原文补进 bib，并核「车联网、范数 / 相似度检查加信誉分、非定向攻击」这句 |
 | P0-2 | 参考文献 | 5 条未核：`kerckhoffs1883cryptographie`、`LP2024`、`hsieh2020non`、`GDPR2016`、`CCPA2018` | `main.bib` 里这 5 条；`T/reviews/bib-check-2026-12-12.md` | 逐条打开 DOI / 官方页，对标题、年份、作者 |
 | P0-3 | 4.5 Alignment（p. 61），`04:702–706`，PDF 上是**红框** | `\needsinput`：官方 Bad-PFL 代码在不分层设置下复现出的精度 / ASR，以及哪两个结果没复现；确认 80.29% / 97.95% 是原文 CIFAR-10 FedRep 的值 | 原文 `fan2025bad` 表 1（第 7 页，FedRep 列）；FACTCHECK 2.8-13；你自己 Phase 1 的复现记录（`experiments/attack/bad-pfl/exp00*.notes.md` 是早期移植记录，可能有线索） | 补上数字，或者删掉红框连同那句话 |
-| P0-4 | 第 5 章 11 处有效数字 | 洗掉速率 4 位（`05:164` ×2、表 5.2 ×5）；`05:752` 的 0.0985（离门槛 0.1 只差 0.0015）；表 5.7 的 GPU 小时 0.27 / 0.24 / 0.24 | `python3 harness/thesis_numfmt.py`；`T/analysis/numfmt_triage.md`；`T/STYLE.md` §四 | 定下来是保留（在 tex 同一行加 `% numfmt-ok: 数 -- 理由`）还是改。之前的建议：全部保留，表 5.7 加表注 |
+| P0-4 ✔ 已完成（你在 Overleaf 上改的，仓库待同步） | 第 5 章 11 处有效数字 | 洗掉速率 4 位（`05:164` ×2、表 5.2 ×5）；`05:752` 的 0.0985（离门槛 0.1 只差 0.0015）；表 5.7 的 GPU 小时 0.27 / 0.24 / 0.24 | `python3 harness/thesis_numfmt.py`；`T/analysis/numfmt_triage.md`；`T/STYLE.md` §四 | 定下来是保留（在 tex 同一行加 `% numfmt-ok: 数 -- 理由`）还是改。之前的建议：全部保留，表 5.7 加表注 |
 | P0-5 | 表 5.4（p. 81） | 两份文件算出的 AUROC 第 4 位小数不同。表是按 `g1_verdict.json` 写的；若按 `g1_scores.json`，「随机分配·集中·统计量范数·全局」0.817 → 0.816，「随机分配·分散·权重范数·边缘」0.806 → 0.805 | `M/analysis/g1_verdict.json` 的 `cells.<格>.<种子>.scores.<分数>.{edge,global_matched}` 与 `M/analysis/g1_scores.json`；FACTCHECK 5.2o-4、NF-12、R6 | 选定一个来源写进 FACTCHECK（建议维持 `g1_verdict.json`，它是判定文件） |
 | P0-6 | 致谢，`T/latex/main.tex:76` | 还是 Claude 起草的稿（`TODO(author)`） | — | 你自己改写 |
 | P0-7 | Overleaf | 仓库 = 发给你的 12-14 文件。如果之后你在 Overleaf 上还改过，仓库里没有 | — | 从 Overleaf 下载 zip 发我，我对一遍再合进来 |

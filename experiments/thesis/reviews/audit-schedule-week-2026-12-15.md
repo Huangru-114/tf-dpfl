@@ -8,7 +8,7 @@
 
 | 半日 | 做什么 | 打开哪些文件 | 产出 |
 |---|---|---|---|
-| **周四上午**（12-17） | **P0 快速拍板**（P0-2 五条文献、P0-4 有效数字、P0-5 表 5.4 的来源、P0-7 Overleaf 同步方式）+ **5.1 全部**：表 5.1–5.3、图 5.1–5.5（p. 71–80） | `05:29–337`；`python3 harness/thesis_numfmt.py`；`flr_verdict.json`、`g5_verdict.json`、`g1_verdict.json`（`3C`）、`decay_verdict.json`、`flat_verdict.json`、`mt_*_verdict.json`；FACTCHECK 5.2-S1…24 | P0 决定清单；P1-1 表注；P1-2 衰减措辞 |
+| **周四上午**（12-17） | **剩下的 P0**（P0-2 五条文献、P0-5 表 5.4 的来源、P0-7 Overleaf 同步方式）+ **5.1 全部**：表 5.1–5.3、图 5.1–5.5（p. 71–80） | `05:29–337`；`flr_verdict.json`、`g5_verdict.json`、`g1_verdict.json`（`3C`）、`decay_verdict.json`、`flat_verdict.json`、`mt_*_verdict.json`；FACTCHECK 5.2-S1…24 | P0 决定清单；P1-1 表注；P1-2 衰减措辞 |
 | **周四下午** | **5.2 + 5.3 + 5.4–5.5**：表 5.4–5.7、图 5.6–5.19（p. 81–100）；重点是新合并的 5.3.3（清单 N2）与 `inconclusive` 那一半的语气 | `05:338–987`；`g1_verdict.json`（`3D`、`cells`）；`supp_verdict.json`、`p1_verdict.json`；`ccsd5_verdict.json`、`edge_ref_*`、`bnfd_verdict.json`、`bnfs_verdict.json`；`T/analysis/defense_balance.md` | 5.3.3 措辞定稿；P1-3、P1-4、P1-6 处理 |
 | **周五上午**（12-18） | **第 6 章 + 第 3 章**：第 6 章逐句对第 5 章（RQ1–RQ3、6.4 局限要写进「没拿伪造攻击者打聚类」）；第 3 章表 3.1 / 图 3.1 / 威胁模型（p. 39–46、101–106） | `06_conclusion.tex` 全文；`03_adversary.tex`；`fedavg/utils/tier_split.py`、`fedavg/client/client_badpfl.py` | 第 6 章与第 5 章说法一致；清单 N4 |
 | **周五下午** | **第 4 章 + 附录 A + 收尾**：表 4.1–4.9、图 4.1–4.3 对配置；4.5 差异表对 `AUDIT.md`、P0-3 红框结案；4.7 新说法（清单 N1）；附录表 A.1（p. 47–70、115–117）。收尾：同步你在 Overleaf 上改好的第 1、2 章与摘要，出终版 PDF + 修订对照 PDF | `04_methodology.tex`；`M/base.yaml`、`fedavg/config/alignment_p2.yaml`、`E/registry.yaml`、`M/AUDIT.md`、`fedavg/data/designed_partition.py` | 第 4 章核完；终版 PDF |
