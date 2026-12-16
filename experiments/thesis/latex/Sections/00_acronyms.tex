@@ -4,6 +4,8 @@
 %%% End:
 % The following command is used with glossaries-extra
 \setabbreviationstyle[acronym]{long-short}
+% Named methods (not abbreviations): the text shows only the name; the list gives a short description.
+\setabbreviationstyle[method]{short-nolong}
 % The form of the entries in this file is \newacronym{label}{acronym}{phrase}
 %                                      or \newacronym[options]{label}{acronym}{phrase}
 % see "User Manual for glossaries.sty" for the  details about the options, one example is shown below
@@ -11,7 +13,7 @@
 \newacronym[longplural={Debugging Information Entities}]{DIE}{DIE}{Debugging Information Entity}
 %
 % The following example also uses options
-\newacronym[shortplural={OSes}, firstplural={operating systems (OSes)}]{OS}{OS}{operating system}
+\newacronym[shortplural={OSes}, firstplural={operating systems (OSes)}]{OS}{OS}{Operating System}
 
 % note the use of a non-breaking dash in long text for the following acronym
 \newacronym{IQL}{IQL}{Independent Q‑Learning}
@@ -32,7 +34,7 @@
 
 \newacronym{LAN}{LAN}{Local Area Network}
 \newacronym{WAN}{WAN}{Wide Area Network}
-\newacronym{VM}{VM}{virtual machine}
+\newacronym{VM}{VM}{Virtual Machine}
 % note the use of a non-breaking dash in the following acronym
 \newacronym{WiFi}{Wi‑Fi}{Wireless Fidelity}
 
@@ -53,27 +55,27 @@
 \newacronym{FL}{FL}{Federated Learning}
 \newacronym{PFL}{PFL}{Personalized Federated Learning}
 \newacronym{DL}{DL}{Deep Learning}
-\newacronym{DNN}{DNN}{Deep Neaural Network}
+\newacronym{DNN}{DNN}{Deep Neural Network}
 \newacronym{CNN}{CNN}{Convolutional Neural Network}
 \newacronym{ML}{ML}{Machine Learning}
-\newacronym{TCDP}{tCDP}{truncated concentrated differential privacy}
+\newacronym{TCDP}{tCDP}{Truncated Concentrated Differential Privacy}
 % Algorithms
 \newacronym{SGD}{SGD}{Stochastic Gradient Descent}
 \newacronym{DPSGD}{DP-SGD}{Differentially Private Stochastic Gradient Descent}
 \newacronym{QSGD}{QSGD}{Quantized SGD}
 \newacronym{FEDAVG}{FedAvg}{Federated Averaging}
-\newacronym{FedProx}{FedProx}{FedProx}
+\newacronym[category=method]{FedProx}{FedProx}{Federated Optimization with a Proximal Term}
 \newacronym{SCAFFOLD}{SCAFFOLD}{Stochastic Controlled Averaging for Federated Learning}
 \newacronym{FedDyn}{FedDyn}{Federated Learning Based on Dynamic Regularization}
 \newacronym{HierFAVG}{HierFAVG}{Hierarchical Federated Averaging}
 \newacronym{Per-FedAvg}{Per-FedAvg}{Personalized Federated Averaging}
-\newacronym{FedNova}{FedNova}{FedNova}
-\newacronym{FedPer}{FedPer}{Federated learning with personalization layers}
-\newacronym{Ditto}{Ditto}{Ditto}
-\newacronym{pFedMe}{pFedMe}{Personalized federated learning with Moreau envelopes}
+\newacronym[category=method]{FedNova}{FedNova}{Federated Normalized Averaging}
+\newacronym{FedPer}{FedPer}{Federated Learning with Personalization Layers}
+\newacronym[category=method]{Ditto}{Ditto}{Fair and Robust Personalized Federated Learning}
+\newacronym{pFedMe}{pFedMe}{Personalized Federated Learning with Moreau Envelopes}
 \newacronym{Hier-pFedMe}{Hier-pFedMe}{Hierarchical Personalized Federated
 Learning with Moreau Envelopes}
-\newacronym{PHE-FL}{PHE-FL}{ Personalized Hierarchical Edge-enabled Federated
+\newacronym{PHE-FL}{PHE-FL}{ Personalized Hierarchical Edge-Enabled Federated
 Learning}
 \newacronym{FedRep}{FedRep}{Federated Representation Learning}
 \newacronym{FedBN}{FedBN}{Federated Learning on NON-IID
@@ -87,44 +89,49 @@ Features Via Local Batch Normalization}
 
 %backdoor attacks
 \newacronym{DBA}{DBA}{Distributed Backdoor Attacks}
-\newacronym{BADNET}{BADNET}{BADNET}
-\newacronym{BLENDED}{BLENDED}{BLENDED}
-\newacronym{Neurotoxin}{Neurotoxin}{Neurotoxin}
-\newacronym{CerP}{CerP}{Cerberus poisoning attack}
-\newacronym{BadPFL}{Bad-PFL}{backdoor attack against personalized federated learning}
+\newacronym[category=method]{BadNets}{BadNets}{Backdoor Attack with a Fixed Patch Trigger}
+\newacronym[category=method]{Blended}{Blended}{Backdoor Attack with a Blended Image Trigger}
+\newacronym{SIG}{SIG}{Sinusoidal Signal}
+\newacronym[category=method]{PGDBkd}{PGD-Bkd}{Backdoor Attack with Projected Gradient Descent}
+\newacronym[category=method]{IBA}{IBA}{Irreversible Backdoor Attack}
+\newacronym[category=method]{PFedBA}{PFedBA}{Stealthy Backdoor Attack against Personalized Federated Learning}
+\newacronym[category=method]{SoDa}{SoDa}{Stealthy Backdoor Attack with Out-of-Distribution Data}
+\newacronym[category=method]{Neurotoxin}{Neurotoxin}{Durable Backdoor Attack in Federated Learning}
+\newacronym{CerP}{CerP}{Cerberus Poisoning Attack}
+\newacronym{BadPFL}{Bad-PFL}{Backdoor Attack against Personalized Federated Learning}
   
 % backdoor defense
 %robust-aggregate
-\newacronym{Krum}{Krum}{Krum Byzantine-robust aggregation rule}
-\newacronym{Multi-Krum}{Multi-Krum}{multi-Krum Byzantine-robust aggregation rule}
-\newacronym{TrimmedMean}{Trimmed-Mean}{coordinate-wise trimmed mean aggregation}
-\newacronym{CoordMedian}{Median}{coordinate-wise median aggregation}
-\newacronym{Bulyan}{Bulyan}{Bulyan Byzantine-robust aggregation rule}
+\newacronym[category=method]{Krum}{Krum}{Krum Byzantine-Robust Aggregation Rule}
+\newacronym[category=method]{Multi-Krum}{Multi-Krum}{Multi-Krum Byzantine-Robust Aggregation Rule}
+\newacronym{TrimmedMean}{Trimmed-Mean}{Coordinate-Wise Trimmed Mean Aggregation}
+\newacronym{CoordMedian}{Median}{Coordinate-Wise Median Aggregation}
+\newacronym[category=method]{Bulyan}{Bulyan}{Bulyan Byzantine-Robust Aggregation Rule}
 \newacronym{RFA}{RFA}{Robust Federated Aggregation}
 % anomaly detection
-\newacronym{FoolsGold}{FoolsGold}{sybil-resistant defense via update similarity}
-\newacronym{FLAME}{FLAME}{federated learning backdoor mitigation via clustering,
-  clipping and noising}
-\newacronym{DeepSight}{DeepSight}{backdoor mitigation through deep model
-  inspection}
-\newacronym{CrowdGuard}{CrowdGuard}{client-assisted federated backdoor detection}
-\newacronym{FLDetector}{FLDetector}{malicious client detection via update
-  consistency}
-\newacronym{FLTrust}{FLTrust}{Byzantine-robust federated learning via trust
-  bootstrapping}
+\newacronym[category=method]{FoolsGold}{FoolsGold}{Sybil-Resistant Defense via Update Similarity}
+\newacronym[category=method]{FLAME}{FLAME}{Federated Learning Backdoor Mitigation via Clustering,
+  Clipping and Noising}
+\newacronym[category=method]{DeepSight}{DeepSight}{Backdoor Mitigation through Deep Model
+  Inspection}
+\newacronym[category=method]{CrowdGuard}{CrowdGuard}{Client-Assisted Federated Backdoor Detection}
+\newacronym[category=method]{FLDetector}{FLDetector}{Malicious Client Detection via Update
+  Consistency}
+\newacronym[category=method]{FLTrust}{FLTrust}{Byzantine-Robust Federated Learning via Trust
+  Bootstrapping}
 % smoothing
-\newacronym{NC}{NC}{norm clipping}
-\newacronym{RLR}{RLR}{robust learning rate}
-\newacronym{CRFL}{CRFL}{certifiably robust federated learning}
-\newacronym{LeadFL}{LeadFL}{client self-defense against model poisoning}
+\newacronym{NC}{NC}{Norm Clipping}
+\newacronym{RLR}{RLR}{Robust Learning Rate}
+\newacronym{CRFL}{CRFL}{Certifiably Robust Federated Learning}
+\newacronym[category=method]{LeadFL}{LeadFL}{Client Self-Defense against Model Poisoning}
 % backdoor removal
-\newacronym{FLPurifier}{FLPurifier}{backdoor defense via decoupled contrastive
-  training}
-\newacronym{BadCleaner}{BadCleaner}{backdoor defense via multi-teacher
-  distillation}
+\newacronym[category=method]{FLPurifier}{FLPurifier}{Backdoor Defense via Decoupled Contrastive
+  Training}
+\newacronym[category=method]{BadCleaner}{BadCleaner}{Backdoor Defense via Multi-Teacher
+  Distillation}
 % Data distribution
 \newacronym{IID}{IID}{Independent and Identically Distributed}
-\newacronym{NONIID}{Non-IID}{Not Independent and Identically Distributed}
+\newacronym{NONIID}{non-IID}{Not Independent and Identically Distributed}
 % Normalization
 \newacronym{BN}{BN}{Batch Normalization}
 \newacronym{GN}{GN}{Group Normalization}
@@ -144,19 +151,39 @@ Features Via Local Batch Normalization}
 
 
 %metrics
-\newacronym{ASR}{ASR}{attack success rate}
+\newacronym{ASR}{ASR}{Attack Success Rate}
 \newacronym{TPR}{TPR}{True Positive Rate}
 \newacronym{FPR}{FPR}{False Positive Rate}
 \newacronym{ACC}{ACC}{Accuracy}
-\newacronym{AUROC}{AUROC}{Area Under the Receiver Operating Characteristic curve}
+\newacronym{AUROC}{AUROC}{Area Under the Receiver Operating Characteristic Curve}
 \newacronym{TV}{TV}{Total Variation}
 
 %defenses and optimization used in Chapter 4
 \newacronym{PGD}{PGD}{Projected Gradient Descent}
 \newacronym{FGSM}{FGSM}{Fast Gradient Sign Method}
 \newacronym{SAU}{SAU}{Shared Adversarial Unlearning}
-\newacronym{TRADES}{TRADES}{TRadeoff-inspired Adversarial DEfense via Surrogate-loss minimization}
+\newacronym{TRADES}{TRADES}{TRadeoff-Inspired Adversarial DEfense via Surrogate-Loss Minimization}
 % HDBSCAN is defined at the end of this file
 
 
 \newacronym{HDBSCAN}{HDBSCAN}{Hierarchical Density-Based Spatial Clustering of Applications with Noise}
+
+%named defenses and frameworks (related work)
+\newacronym[category=method]{BNGuard}{BNGuard}{Defense That Clusters Clients by Batch-Normalization Statistics}
+\newacronym[category=method]{CCS}{CCS}{Personalized Backdoor Defense with Adversarial Training and Clustering of Batch-Normalization Statistics}
+\newacronym[category=method]{SHIELD}{SHIELD}{Secure Aggregation against Poisoning in Hierarchical Federated Learning}
+\newacronym[category=method]{RoHFL}{RoHFL}{Robust Hierarchical Federated Learning}
+\newacronym[category=method]{SHFL}{SHFL}{Secure Hierarchical Federated Learning Framework}
+\newacronym[category=method]{FoggyTrust}{FoggyTrust}{Robust Federated Learning with Hierarchical Trust Networks}
+\newacronym[category=method]{FLVaccin}{FLVaccin}{Hierarchical Federated Learning with Vaccination-Calibrated Adaptive Quarantine}
+\newacronym[category=method]{FeatShield}{FeatShield}{Isolation of Malicious Feature Extractors}
+\newacronym[category=method]{PFLALP}{PFL-ALP}{Personalized Federated Learning with Attention-Based Local Purification}
+\newacronym[category=method]{RaSA}{RaSA}{Robust and Adaptive Secure Aggregation}
+\newacronym[category=method]{FedEM}{FedEM}{Federated Expectation Maximization}
+
+%other
+\newacronym{OOD}{OOD}{Out-of-Distribution}
+\newacronym{GPU}{GPU}{Graphics Processing Unit}
+\newacronym{CPU}{CPU}{Central Processing Unit}
+\newacronym{AI}{AI}{Artificial Intelligence}
+\newacronym{ReLU}{ReLU}{Rectified Linear Unit}
